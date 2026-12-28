@@ -1,0 +1,455 @@
+"use strict";
+
+const PAGE = 48;
+const $ = id => document.getElementById(id);
+const FILTERS = ["type", "category", "author", "year", "sort"];
+let data, vocabulary, shown = PAGE, matches = [], listScroll = 0, request = 0;
+
+/* Creates an element. Strings become text, never HTML. */
+function el(tag, props, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props || {})) {
+    if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else if (key === "class") node.className = value;
+    else if (value !== undefined) node.setAttribute(key, value);
+  }
+  node.append(...children.filter(child => child != null));
+  return node;
+}
+
+const encodePath = path => path.split("/").map(encodeURIComponent).join("/");
+const rawUrl = path => data.raw + encodePath(path);
+const githubUrl = (kind, path) => `${data.github}/${kind}/${data.branch}/${encodePath(path)}`;
+/* "Name (alias) (alias)" -> "Name", so one author is one filter entry */
+const shortName = author => author.replace(/\s*\(.*$/, "").trim() || author;
+
+/* ---------- search ---------- */
+
+const words = text => (text || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+  .toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+
+function prepare() {
+  vocabulary = new Set();
+  const titles = new Map();
+  for (const { title } of data.projects) titles.set(title, (titles.get(title) || 0) + 1);
+  for (const project of data.projects) {
+    project.names = [...new Set(project.authors.map(shortName))];
+    /* several projects from one release share a title: tell them apart by folder */
+    project.label = titles.get(project.title) > 1 && words(project.folder).join() !== words(project.title).join()
+      ? `${project.folder} – ${project.title}` : project.title;
+    project.fields = [
+      [10, new Set(words(`${project.title} ${project.also || ""} ${project.folder}`))],
+      [6, new Set(words(project.authors.join(" ")))],
+      [4, new Set(words(`${project.type} ${project.category}`))],
+      [1, new Set(words(project.text))],
+    ];
+    for (const [, set] of project.fields) for (const word of set) vocabulary.add(word);
+  }
+}
+
+/* Is b at most `limit` typing mistakes (including swapped letters) from a? */
+function isClose(a, b, limit) {
+  if (Math.abs(a.length - b.length) > limit) return false;
+  let before = [], previous = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(previous[j] + 1, row[j - 1] + 1, previous[j - 1] + (a[i - 1] !== b[j - 1]));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], before[j - 2] + 1);
+    }
+    if (Math.min(...row) > limit) return false;
+    before = previous;
+    previous = row;
+  }
+  return previous[b.length] <= limit;
+}
+
+/* For each typed word: which words in the collection match it, and how well. */
+function expand(term) {
+  const found = new Map();
+  for (const word of vocabulary) {
+    if (word === term) found.set(word, 3);
+    else if (word.startsWith(term)) found.set(word, 2);
+    else if (term.length > 2 && word.includes(term)) found.set(word, 1);
+  }
+  if (!found.size && term.length > 3) {
+    const limit = term.length > 7 ? 2 : 1;
+    for (const word of vocabulary) if (isClose(term, word, limit)) found.set(word, 1);
+  }
+  return found;
+}
+
+function score(project, terms) {
+  let total = 0;
+  for (const term of terms) {
+    let best = 0;
+    for (const [weight, set] of project.fields) {
+      let quality = 0;
+      if (term.size < set.size) {
+        for (const [word, value] of term) if (value > quality && set.has(word)) quality = value;
+      } else {
+        for (const word of set) quality = Math.max(quality, term.get(word) || 0);
+      }
+      best = Math.max(best, weight * quality);
+    }
+    if (!best) return 0;
+    total += best;
+  }
+  return total;
+}
+
+/* ---------- list ---------- */
+
+const readState = () => {
+  const state = { q: $("q").value.trim() };
+  for (const name of FILTERS) state[name] = $(name).value;
+  return state;
+};
+
+const passes = (project, state, skip) =>
+  (skip === "type" || (state.type ? project.type === state.type : project.type !== "Pack")) &&
+  (skip === "category" || !state.category || project.category === state.category) &&
+  (skip === "author" || !state.author || project.names.includes(state.author)) &&
+  (skip === "year" || !state.year || String(project.year) === state.year);
+
+/* Fills a dropdown with only the choices that give results right now. */
+function fillSelect(name, label, values, selected, sorter) {
+  const counts = new Map();
+  for (const value of values) if (value) counts.set(String(value), (counts.get(String(value)) || 0) + 1);
+  if (selected && !counts.has(selected)) counts.set(selected, 0);
+  const options = [...counts].sort(sorter || ((a, b) => a[0].localeCompare(b[0], "en", { sensitivity: "base" })));
+  $(name).replaceChildren(el("option", { value: "" }, label),
+    ...options.map(([value, count]) => el("option", { value }, `${value} (${count})`)));
+  $(name).value = selected;
+}
+
+function updateList(state) {
+  const terms = words(state.q).map(expand);
+  const scores = new Map();
+  for (const project of data.projects) {
+    const value = terms.length ? score(project, terms) : 1;
+    if (value) scores.set(project, value);
+  }
+  const found = [...scores.keys()];
+  const choices = name => found.filter(project => passes(project, state, name));
+  fillSelect("type", "All except packs", choices("type").map(p => p.type), state.type, (a, b) => b[1] - a[1]);
+  fillSelect("category", "All categories", choices("category").map(p => p.category), state.category);
+  fillSelect("author", "All authors", choices("author").flatMap(p => p.names), state.author);
+  fillSelect("year", "All years", choices("year").map(p => p.year), state.year, (a, b) => b[0] - a[0]);
+
+  const byTitle = (a, b) => a.title.localeCompare(b.title, "en", { sensitivity: "base", numeric: true });
+  const when = project => project.date || (project.year ? `${project.year}-00-00` : "");
+  const byDate = direction => (a, b) => {
+    if (!when(a) || !when(b)) return !when(a) - !when(b) || byTitle(a, b);
+    return direction * when(a).localeCompare(when(b)) || byTitle(a, b);
+  };
+  /* without a search there is no best match: put entries with a picture first */
+  const best = (a, b) => scores.get(b) - scores.get(a) || !!b.image - !!a.image || byTitle(a, b);
+  matches = found.filter(project => passes(project, state))
+    .sort({ new: byDate(-1), old: byDate(1), az: byTitle }[state.sort] || best);
+
+  const packs = state.type ? 0 : found.filter(p => p.type === "Pack" && passes(p, state, "type")).length;
+  const noun = state.type === "Pack" ? "pack" : "project";
+  $("count").replaceChildren(`${matches.length} ${noun}${matches.length === 1 ? "" : "s"}`);
+  if (packs && (state.q || state.author || state.year)) {
+    $("count").append(", and ", el("a", { href: listHash({ ...state, type: "Pack", category: "" }) },
+      `${packs} author pack${packs === 1 ? "" : "s"}`));
+  }
+  $("clear").hidden = !(state.q || FILTERS.some(name => state[name]));
+  drawCards();
+}
+
+function picture(project) {
+  const box = el("div", { class: "shot" });
+  if (project.image) {
+    const image = el("img", { src: project.thumb || rawUrl(project.image), alt: "", loading: "lazy" });
+    image.addEventListener("error", () => image.replaceWith(el("span", { class: "none" }, "Picture unavailable")));
+    box.append(image);
+  } else if (project.code) {
+    box.append(el("pre", { "aria-hidden": "true" }, ...highlight(project.code)));
+  } else {
+    box.append(el("span", { class: "none" }, "No picture"));
+  }
+  return box;
+}
+
+function card(project) {
+  const facts = [project.type, project.category, project.year,
+    project.versions > 1 ? `${project.versions} versions` : ""].filter(Boolean).join(", ");
+  return el("li", {}, el("a", { class: "card", href: `#/p/${project.id}` },
+    picture(project),
+    el("div", { class: "card-text" },
+      el("h2", {}, project.label),
+      el("div", { class: "by" }, project.names.length ? `by ${project.names.join(", ")}` : "Author unknown"),
+      el("div", { class: "facts" }, facts))));
+}
+
+function drawCards() {
+  const list = $("results");
+  if (!matches.length) {
+    list.replaceChildren(el("li", { class: "empty" }, "Nothing matches. Try fewer words, or clear the filters."));
+  } else {
+    list.replaceChildren(...matches.slice(0, shown).map(card));
+  }
+  $("more").hidden = matches.length <= shown;
+}
+
+/* ---------- code viewer ---------- */
+
+const TOKENS = /(#\[[\s\S]*?\]#|#(?!include|ifdef|ifndef|else|endif)[^\n]*)|("(?:\\.|[^"\\])*")|(^@\w+|#(?:include|ifdef|ifndef|else|endif)\b)|\b(if|else|elseif|while|for|foreach|switch|case|default|break|continue|return|function|local|event|try|catch|do|let|const)\b|\b(\d+(?:\.\d+)?)\b|\b([a-z]\w*)(?=\s*\()|\b([A-Z]\w*)\b/gm;
+const CLASSES = ["c", "s", "d", "k", "n", "f", "v"];
+
+function highlight(code) {
+  const out = [];
+  let last = 0;
+  for (const match of code.matchAll(TOKENS)) {
+    if (match.index > last) out.push(code.slice(last, match.index));
+    out.push(el("span", { class: CLASSES[match.slice(1).findIndex(group => group !== undefined)] }, match[0]));
+    last = match.index + match[0].length;
+  }
+  out.push(code.slice(last));
+  return out;
+}
+
+async function fetchFile(path) {
+  const response = await fetch(rawUrl(path));
+  if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
+  return response;
+}
+
+const baseName = path => path.split("/").pop();
+/* dupes are packed data, so there is nothing to read in them */
+const isReadable = (path, size) => size < 1.5e6 && !/\/(advdupe2|adv_duplicator|dupes)\//i.test(path) &&
+  (/\.(txt|e2|lua|md|json|php|py|ini|cfg|vmf|obj)$/i.test(path) || !/\.[a-z]\w{0,4}$/i.test(baseName(path)));
+
+async function viewFile(path, viewer) {
+  const current = ++request;
+  viewer.replaceChildren(el("p", { role: "status" }, "Loading the file…"));
+  try {
+    const code = await (await fetchFile(path)).text();
+    if (current !== request) return;
+    const copy = el("button", { type: "button", onclick: async () => {
+      try {
+        await navigator.clipboard.writeText(code);
+        copy.textContent = "Copied";
+      } catch {
+        copy.textContent = "Copying was blocked";
+      }
+      setTimeout(() => { copy.textContent = "Copy code"; }, 2000);
+    } }, "Copy code");
+    const title = el("h2", { tabindex: "-1" }, baseName(path));
+    const plain = code.length > 200000 || /\.(json|vmf|obj|md)$/i.test(path);
+    viewer.replaceChildren(el("div", { class: "viewer-head" }, title, copy),
+      el("pre", { tabindex: "0" }, ...(plain ? [code] : highlight(code))));
+    viewer.scrollIntoView({ block: "start" });
+    title.focus({ preventScroll: true });
+  } catch (error) {
+    if (current === request) viewer.replaceChildren(el("p", { role: "alert" }, `Could not load this file. ${error.message}.`));
+  }
+}
+
+async function downloadFile(path, button) {
+  button.disabled = true;
+  try {
+    const url = URL.createObjectURL(await (await fetchFile(path)).blob());
+    el("a", { href: url, download: baseName(path) }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    button.textContent = "Download";
+  } catch {
+    button.textContent = "Failed, try again";
+  }
+  button.disabled = false;
+}
+
+/* ---------- project page ---------- */
+
+const fileSize = bytes => bytes < 1024 ? `${bytes} B` : bytes < 1048576 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1048576).toFixed(1)} MB`;
+
+/* Turns web addresses in plain text into links. */
+function linkify(text) {
+  return text.split(/(https?:\/\/[^\s)\]]+)/).map((part, i) => {
+    if (i % 2 === 0) return part;
+    let label = part;
+    try {
+      const url = new URL(part);
+      if (part.length > 60) label = url.hostname.replace(/^www\./, "") + "/…";
+    } catch { return part; }
+    return el("a", { href: part, rel: "noopener nofollow" }, label);
+  });
+}
+
+function sidebar(detail, version, project) {
+  const side = el("aside", { class: "side", "aria-label": "Details" });
+  let section, list;
+  for (const [heading, key, value] of version.meta) {
+    if (!list || heading !== section) {
+      section = heading;
+      list = el("dl");
+      side.append(el("h2", {}, heading || "Details"), list);
+    }
+    const isAuthor = /author$/i.test(key);
+    list.append(el("dt", {}, key || "Note"), el("dd", {}, ...(isAuthor
+      ? [el("a", { href: listHash({ author: shortName(value), type: project.type === "Pack" ? "Pack" : "" }), title: "Show everything by this author" }, value)]
+      : linkify(value))));
+  }
+  side.append(el("h2", {}, "How to use it"));
+  if (detail.target) {
+    side.append(el("p", {}, "Put the files in this folder inside your GarrysMod folder:"), el("p", {}, el("code", {}, detail.target)));
+  } else {
+    side.append(el("p", {}, "This holds different kinds of files. Look for folder names such as expression2 or advdupe2, and copy those into garrysmod/data."));
+  }
+  const title = encodeURIComponent(`Correction or removal: ${version.title}`);
+  const body = encodeURIComponent(`Folder: ${version.dir}\n\nWhat should change?\n`);
+  side.append(el("p", {}, el("a", { href: githubUrl("tree", version.dir) }, "Open this folder on GitHub")),
+    el("p", {}, el("a", { href: `${data.github}/issues/new?title=${title}&body=${body}` }, "Request a correction or removal")));
+  return side;
+}
+
+function fileList(version, viewer) {
+  const prefix = version.dir.length + 1;
+  return el("section", { class: "files" },
+    el("h2", {}, `Files (${version.files.length})`),
+    version.files.length ? el("ul", {}, ...version.files.map(([path, size]) => {
+      const name = path.slice(prefix);
+      const download = el("button", { type: "button", "aria-label": `Download ${name}`, onclick: () => downloadFile(path, download) }, "Download");
+      return el("li", {}, el("span", { class: "name" }, name), el("span", { class: "size" }, fileSize(size)),
+        isReadable(path, size) ? el("button", { type: "button", "aria-label": `View ${name}`, onclick: () => viewFile(path, viewer) }, "View") : null,
+        download);
+    })) : el("p", {}, "There are no files here, only this description."));
+}
+
+function drawVersion(detail, project, index) {
+  request++;
+  const version = detail.versions[index];
+  const prose = el("div", { class: "prose" });
+  /* escaped by build.py, which only lets its own tags through */
+  prose.innerHTML = version.html || "<p>No description was saved for this one.</p>";
+  for (const node of prose.querySelectorAll("[data-file]")) {
+    if (node.tagName === "IMG") node.src = rawUrl(node.dataset.file);
+    else node.href = githubUrl("blob", node.dataset.file);
+  }
+  const pictures = version.shown.length ? [] :
+    version.files.map(file => file[0]).filter(path => /\.(png|jpe?g|gif|webp)$/i.test(path)).slice(0, 6);
+  const viewer = el("section", { class: "viewer", "aria-label": "File contents" });
+  const switcher = detail.versions.length > 1 ? el("div", { class: "versions", role: "group", "aria-label": "Version" },
+    ...detail.versions.map((item, i) => el("button", {
+      type: "button", "aria-pressed": String(i === index),
+      onclick: () => {
+        drawVersion(detail, project, i);
+        $("project").querySelector('.versions [aria-pressed="true"]').focus();
+      },
+    }, item.label))) : null;
+
+  $("project").replaceChildren(
+    el("a", { class: "back", href: lastList }, "Back to results"),
+    el("h1", { tabindex: "-1" }, version.title),
+    ...(switcher ? [switcher] : []),
+    el("div", { class: "layout" },
+      el("div", { class: "body" },
+        pictures.length ? el("div", { class: "gallery" }, ...pictures.map(path => el("img", { src: rawUrl(path), alt: "", loading: "lazy" }))) : null,
+        prose, fileList(version, viewer), viewer),
+      sidebar(detail, version, project)));
+}
+
+async function showProject(id) {
+  const project = data.projects.find(item => item.id === id);
+  $("browse").hidden = true;
+  $("project").hidden = false;
+  window.scrollTo(0, 0);
+  const fail = message => $("project").replaceChildren(
+    el("a", { class: "back", href: lastList }, "Back to results"), el("p", { role: "alert" }, message));
+  if (!project) return fail("This project is not in the collection. It may have been moved or removed.");
+  document.title = `${project.title} | GModCollection`;
+  $("project").replaceChildren(el("p", { role: "status" }, "Loading…"));
+  try {
+    const response = await fetch(`data/${id}.json`);
+    if (!response.ok) throw new Error();
+    const detail = await response.json();
+    if (location.hash !== `#/p/${id}`) return;
+    drawVersion(detail, project, detail.main);
+    $("project").querySelector("h1").focus({ preventScroll: true });
+  } catch {
+    if (location.hash === `#/p/${id}`) fail("Could not load this project. Check your connection and reload the page.");
+  }
+}
+
+/* ---------- addresses: #/?q=mech&type=... and #/p/<id> ---------- */
+
+let lastList = "#/";
+
+function listHash(state) {
+  const params = new URLSearchParams();
+  for (const name of ["q", ...FILTERS]) if (state[name]) params.set(name, state[name]);
+  const text = params.toString();
+  return text ? `#/?${text}` : "#/";
+}
+
+function route() {
+  const id = location.hash.match(/^#\/p\/([\w-]+)$/);
+  if (id) {
+    if (!$("browse").hidden) listScroll = window.scrollY;
+    return showProject(id[1]);
+  }
+  request++;
+  const params = new URLSearchParams(location.hash.split("?")[1] || "");
+  const state = { q: params.get("q") || "" };
+  for (const name of FILTERS) state[name] = params.get(name) || "";
+  const returning = $("browse").hidden && listHash(state) === lastList;
+  if (!returning) shown = PAGE;
+  lastList = listHash(state);
+  $("project").hidden = true;
+  $("browse").hidden = false;
+  document.title = state.q ? `${state.q} | GModCollection` : "GModCollection";
+  if ($("q").value.trim() !== state.q) $("q").value = state.q;
+  $("sort").value = state.sort;
+  updateList(state);
+  window.scrollTo(0, returning ? listScroll : 0);
+}
+
+function changed() {
+  const state = readState();
+  lastList = listHash(state);
+  shown = PAGE;
+  history.replaceState(null, "", lastList);
+  updateList(state);
+}
+
+async function start() {
+  try {
+    const response = await fetch("data/index.json");
+    if (!response.ok) throw new Error();
+    data = await response.json();
+  } catch {
+    $("count").textContent = "The collection could not be loaded. Check your connection and reload the page.";
+    return;
+  }
+  /* build.py --serve hands out the local files, so unpublished work shows up too */
+  if (location.hostname === "localhost") data.raw = "raw/";
+  prepare();
+  $("repo").href = data.github;
+  let timer;
+  $("q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(changed, 120); });
+  $("search").addEventListener("submit", event => { event.preventDefault(); clearTimeout(timer); changed(); });
+  for (const name of FILTERS) {
+    $(name).addEventListener("change", () => {
+      if (name === "type") $("category").value = "";
+      changed();
+    });
+  }
+  $("clear").addEventListener("click", () => {
+    $("q").value = "";
+    for (const name of FILTERS) $(name).value = "";
+    changed();
+    $("q").focus();
+  });
+  $("more").addEventListener("click", () => {
+    const first = shown;
+    shown += PAGE;
+    drawCards();
+    $("results").children[first].querySelector("a").focus({ preventScroll: true });
+  });
+  window.addEventListener("hashchange", route);
+  route();
+}
+
+start();

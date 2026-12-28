@@ -1,0 +1,526 @@
+"""Builds the GModCollection search site from every info.md in the repo.
+
+    python site/build.py            build into site/dist
+    python site/build.py --serve    build, then preview on http://localhost:8777
+    python site/build.py --check    only list problems in the info.md files
+
+Only the standard library is required. If Pillow is installed, small
+thumbnails are made; without it the site loads the full-size images.
+"""
+import argparse
+import collections
+import concurrent.futures
+import datetime
+import functools
+import hashlib
+import html
+import http.server
+import json
+import os
+import re
+import shutil
+import urllib.parse
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+DIST = os.path.join(HERE, "dist")
+REPO = os.environ.get("GITHUB_REPOSITORY", "GMod-Creativity/GModCollection")
+BRANCH = os.environ.get("GITHUB_REF_NAME", "main")
+PORT = 8777
+
+# folder (relative to GarrysMod/garrysmod/) -> name on the site, where files go
+TYPES = {
+    "data/expression2": ("Expression 2", "garrysmod/data/expression2"),
+    "data/advdupe2": ("Advanced Duplicator 2", "garrysmod/data/advdupe2"),
+    "data/adv_duplicator": ("Advanced Duplicator", "garrysmod/data/adv_duplicator"),
+    "data/pac3": ("PAC3", "garrysmod/data/pac3"),
+    "data/starfall": ("Starfall", "garrysmod/data/starfall"),
+    "data/gpuchip": ("GPU", "garrysmod/data/gpuchip"),
+    "data/expadv2": ("Expression Advanced", "garrysmod/data/expadv2"),
+    "data/expadv3": ("Expression Advanced", "garrysmod/data/expadv3"),
+    "dupes": ("Dupe", "garrysmod/dupes"),
+    "maps": ("Map", "garrysmod/maps"),
+    "data/other/projects": ("Large project", ""),
+}
+CODE_TYPES = {"Expression 2", "Starfall", "GPU", "Expression Advanced"}
+VERSION = re.compile(
+    r"^(v?\d+(\.\d+)*( beta)?|var\d+|original|repurposed|fix(ed\b.*)?|updated?_edit"
+    r"|edit.*|.*_edit)$", re.I)
+IMAGE = re.compile(r"\.(png|jpe?g|gif|webp)$", re.I)
+JUNK = re.compile(r"(^|/)(thumbs\.db|desktop\.ini|\.gitignore|\.gitattributes)$", re.I)
+
+
+def native(rel):
+    """Real path for a repo path. The prefix lifts Windows' 260 character limit."""
+    path = os.path.join(ROOT, *rel.split("/"))
+    return "\\\\?\\" + path if os.name == "nt" else path
+
+
+def read(rel):
+    with open(native(rel), "rb") as f:
+        return f.read().decode("utf-8-sig", "replace").replace("\r\n", "\n")
+
+
+def list_files():
+    base = native("GarrysMod")
+    out = {}
+    for folder, _, names in os.walk(base):
+        for name in names:
+            full = os.path.join(folder, name)
+            rel = "GarrysMod/" + os.path.relpath(full, base).replace("\\", "/")
+            if not JUNK.search(rel):
+                out[rel] = os.path.getsize(full)
+    return out
+
+
+# --- markdown -------------------------------------------------------------
+# The descriptions were written by many people, so no HTML in them is trusted:
+# everything is escaped, and only the tags produced below reach the page.
+
+def is_web(url):
+    return re.match(r"https?://[^\s]+$", url, re.I) is not None
+
+
+class Markdown:
+    def __init__(self, folder, files):
+        self.folder, self.files, self.images = folder, files, []
+
+    def local(self, url):
+        path = urllib.parse.unquote(url.split("#")[0])
+        path = os.path.normpath(self.folder + "/" + path).replace("\\", "/")
+        return path if path in self.files else None
+
+    def image(self, alt, url):
+        url = html.unescape(url.strip().strip("<>"))
+        alt = html.escape(alt, True)
+        if is_web(url):
+            return (f'<img loading="lazy" referrerpolicy="no-referrer" '
+                    f'src="{html.escape(url, True)}" alt="{alt}">')
+        path = self.local(url)
+        if not path or not IMAGE.search(path):
+            return ""
+        self.images.append(path)
+        return f'<img loading="lazy" data-file="{html.escape(path, True)}" alt="{alt}">'
+
+    def link(self, label, url):
+        url = html.unescape(url.strip().strip("<>"))
+        if is_web(url):
+            return (f'<a href="{html.escape(url, True)}" rel="noopener nofollow">'
+                    f"{self.inline(label)}</a>")
+        path = self.local(url)
+        if path:
+            return f'<a data-file="{html.escape(path, True)}">{self.inline(label)}</a>'
+        return self.inline(label)
+
+    def inline(self, text):
+        kept = []
+
+        def keep(value):
+            kept.append(value)
+            return f"\x00{len(kept) - 1}\x00"
+
+        target = r"\((<[^>]+>|(?:[^()\s]|\([^()\s]*\))+)(?:\s+[^)]*)?\)"
+        text = text.replace("\x00", "")
+        text = re.sub(r"(`+)(.+?)\1",
+                      lambda m: keep(f"<code>{html.escape(m[2].strip())}</code>"), text)
+        text = re.sub(r"\\([\\`*_{}\[\]()#+.!<>~|-])", lambda m: keep(html.escape(m[1])), text)
+        text = re.sub(r"!\[([^\]]*)\]" + target, lambda m: keep(self.image(m[1], m[2])), text)
+        text = re.sub(r"<img\b[^>]*?\bsrc=\"([^\"]+)\"[^>]*>",
+                      lambda m: keep(self.image("", m[1])), text, flags=re.I)
+        text = re.sub(r"\[((?:[^\[\]]|\[[^\[\]]*\])*)\]" + target,
+                      lambda m: keep(self.link(m[1], m[2])), text)
+        text = re.sub(r"<?(https?://[^\s<>\x00]+[^\s<>\x00.,;:!?)'\"])>?",
+                      lambda m: keep(f'<a href="{html.escape(html.unescape(m[1]), True)}" '
+                                     f'rel="noopener nofollow">{html.escape(html.unescape(m[1]))}</a>'),
+                      text)
+        text = re.sub(r"<br\s*/?>", lambda m: keep("<br>"), text, flags=re.I)
+        text = re.sub(r"</?(p|b|i|u|em|strong|div|span|center|details|summary|a|img|sub|sup|h\d)\b[^>]*>",
+                      "", text, flags=re.I)
+        text = html.escape(html.unescape(text), False)
+        text = re.sub(r"\*\*(?=\S)(.+?)(?<=\S)\*\*", r"<strong>\1</strong>", text)
+        text = re.sub(r"(?<![\w*])\*(?=[^\s*])(.+?)(?<=[^\s*])\*(?![\w*])", r"<em>\1</em>", text)
+        text = re.sub(r"~~(.+?)~~", r"<del>\1</del>", text)
+        while "\x00" in text:
+            text = re.sub(r"\x00(\d+)\x00", lambda m: kept[int(m[1])], text)
+        return text
+
+    def render(self, text):
+        out, para = [], []
+        lines = re.sub(r"<!--.*?-->", "", text, flags=re.S).split("\n")
+        item = re.compile(r"^(\s*)([-*+]|\d+[.)])\s+(.*)$")
+
+        def flush():
+            if para:
+                body = "".join(self.inline(p.strip()) + ("<br>" if p.endswith("  ") else " ")
+                               for p in para).strip()
+                body = re.sub(r"(<br>\s*)+$", "", body)
+                if body:
+                    out.append(f"<p>{body}</p>")
+                para.clear()
+
+        i = 0
+        while i < len(lines):
+            line = lines[i]
+            fence = re.match(r"^\s*(`{3,}|~{3,})", line)
+            if fence:
+                flush()
+                block = []
+                i += 1
+                while i < len(lines) and not lines[i].strip().startswith(fence[1]):
+                    block.append(lines[i])
+                    i += 1
+                out.append("<pre><code>" + html.escape("\n".join(block)) + "</code></pre>")
+            elif re.match(r"^#{1,6}\s+\S", line):
+                flush()
+                level = min(6, max(3, len(line) - len(line.lstrip("#"))))
+                out.append(f"<h{level}>{self.inline(line.strip('# ').strip())}</h{level}>")
+            elif re.match(r"^\s*([-*_])(\s*\1){2,}\s*$", line):
+                flush()
+                out.append("<hr>")
+            elif line.lstrip().startswith(">"):
+                flush()
+                block = []
+                while i < len(lines) and lines[i].lstrip().startswith(">"):
+                    block.append(re.sub(r"^\s*> ?", "", lines[i]))
+                    i += 1
+                i -= 1
+                alert = re.match(r"^\[!(\w+)\]\s*$", block[0])
+                if alert:
+                    block[0] = f"**{alert[1].capitalize()}**  "
+                out.append("<blockquote>" + self.render("\n".join(block)) + "</blockquote>")
+            elif (line.count("|") > 1 and i + 1 < len(lines)
+                  and re.match(r"^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$", lines[i + 1])):
+                flush()
+                rows = []
+                while i < len(lines) and "|" in lines[i]:
+                    rows.append([c.strip() for c in lines[i].strip().strip("|").split("|")])
+                    i += 1
+                i -= 1
+                cells = lambda row, tag: "".join(f"<{tag}>{self.inline(c)}</{tag}>" for c in row)
+                out.append('<div class="scroll"><table><thead><tr>' + cells(rows[0], "th")
+                           + "</tr></thead><tbody>"
+                           + "".join(f"<tr>{cells(r, 'td')}</tr>" for r in rows[2:])
+                           + "</tbody></table></div>")
+            elif item.match(line):
+                flush()
+                stack = []
+                while i < len(lines):
+                    m = item.match(lines[i])
+                    if m:
+                        depth = len(m[1].expandtabs(4))
+                        tag = "ol" if m[2][0].isdigit() else "ul"
+                        while stack and depth < stack[-1][0]:
+                            out.append(f"</li></{stack.pop()[1]}>")
+                        if stack and depth <= stack[-1][0] + 1:
+                            out.append("</li><li>")
+                        else:
+                            out.append(f"<{tag}><li>")
+                            stack.append((depth, tag))
+                        out.append(self.inline(m[3]))
+                    elif lines[i].strip() and lines[i][0] in " \t":
+                        out.append(" " + self.inline(lines[i].strip()))
+                    else:
+                        break
+                    i += 1
+                i -= 1
+                while stack:
+                    out.append(f"</li></{stack.pop()[1]}>")
+            elif not line.strip():
+                flush()
+            else:
+                para.append(line)
+            i += 1
+        flush()
+        return "".join(out)
+
+
+# --- info.md --------------------------------------------------------------
+
+def find_date(value):
+    """dd-mm-yyyy as written, or None."""
+    try:
+        return datetime.datetime.strptime(value.strip(), "%d-%m-%Y").date()
+    except ValueError:
+        return None
+
+
+def parse_info(rel, files, warn):
+    text = read(rel)
+    folder = os.path.dirname(rel)
+    pack = "/packs/" in rel or "/addon-packs/" in rel or "/archive/" in rel
+    heading = re.search(r"^# (.+)$", text, re.M)
+    if not heading:
+        warn(rel, "has no '# Type - Title' heading")
+
+    start = re.search(r"^## Details\s*$", text, re.M)
+    if start:
+        end = re.search(r"^## (?!Details|Publication Info|Publisher)", text[start.end():], re.M)
+        cut = start.end() + end.start() if end else len(text)
+        details, body = text[start.end():cut], text[cut:]
+    else:
+        first = re.search(r"^## ", text, re.M)
+        cut = first.start() if first and re.search(r"^- Author:", text[:first.start()], re.M) else 0
+        details = re.sub(r"<!--.*?-->|^# .+$", "", text[:cut], flags=re.S | re.M)
+        body = re.sub(r"^# .+$", "", text[cut:], count=1, flags=re.M)
+    body = re.sub(r"^## Description\s*$", "", body, count=1, flags=re.M)
+    body = re.sub(r"\\?<No Description\\?>", "", body, flags=re.I)
+
+    meta, section, title, authors, date, year = [], "", "", [], None, None
+    accessed = None
+    for line in details.split("\n"):
+        head = re.match(r"^#{2,4}\s+(.+?)\s*$", line)
+        if head:
+            section = head[1]
+            continue
+        m = re.match(r"^- ([^:\n]{2,45}?)\s*:\s*(.*)$", line)
+        if not m:
+            if line.strip():
+                meta.append([section, "", line.strip().lstrip("- ")])
+            continue
+        raw_key, value = m[1], re.sub(r"\\([<>_*\[\]])", r"\1", m[2].strip())
+        key = re.sub(r"\s*\(dd-mm-yyyy\)", "", raw_key)
+        if not value:
+            continue
+        meta.append([section, key, value])
+        low = key.lower()
+        if low.endswith("author"):
+            authors.append(value)
+        elif low == "title" and not title:
+            title = value
+        elif "date" in low or "accessed" in low:
+            parsed = find_date(value)
+            if not parsed:
+                warn(rel, f"'{key}' is not a valid dd-mm-yyyy date: {value[:60]}")
+            elif parsed > datetime.date.today():
+                warn(rel, f"'{key}' is in the future: {value}")
+            if "accessed" in low:
+                accessed = accessed or parsed
+            elif low == "date" and not year:
+                date = parsed
+                found = re.search(r"(?<!\d)(20[0-2]\d)(?!\d)", value)
+                year = parsed.year if parsed else int(found[1]) if found else None
+    if date and accessed and date > accessed:
+        warn(rel, f"published ({date}) after it was accessed ({accessed})")
+    if not pack:
+        for name, value in (("Title", title), ("Author", authors), ("Date", year)):
+            if not value:
+                warn(rel, f"has no usable {name}")
+        if "source" not in " ".join(k.lower() for _, k, _ in meta):
+            warn(rel, "has no Source")
+    if not title:
+        title = heading[1].split(" - ", 1)[-1] if heading else os.path.basename(folder)
+
+    md = Markdown(folder, files)
+    rendered = md.render(body)
+    for m in re.finditer(r"!\[[^\]]*\]\(((?:[^()\s]|\([^()\s]*\))+)\)", re.sub(r"<!--.*?-->", "", body, flags=re.S)):
+        if not is_web(m[1]) and not md.local(html.unescape(m[1])):
+            warn(rel, f"image not found: {m[1][:90]}")
+    plain = html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", rendered))).strip()
+    prose = re.sub(r"<(h\d|a)\b.*?</\1>|<[^>]+>|\s", "", rendered)
+    if not pack and len(prose) < 15:
+        warn(rel, "has little or no description")
+    return {
+        "dir": folder, "title": title.strip(), "authors": authors, "meta": meta,
+        "date": date.isoformat() if date else None, "year": year, "pack": pack,
+        "html": rendered, "plain": plain, "images": md.images, "files": [],
+    }
+
+
+def version_key(info):
+    name = os.path.basename(info["dir"]).lower()
+    number = [int(n) for n in re.findall(r"\d+", name)[:3]] if re.match(r"v?\d", name) else []
+    return (0 if name == "original" else 1, number, name)
+
+
+def classify(folder):
+    rel = folder.replace("GarrysMod/garrysmod/", "", 1).split("/")
+    for depth in (3, 2, 1):
+        known = TYPES.get("/".join(rel[:depth]))
+        if known:
+            category = rel[depth] if known[1] and len(rel) > depth + 1 else ""
+            return known[0], category, known[1]
+    return "Other", "", ""
+
+
+def excerpt(info):
+    """First lines of the code, shown on cards that have no picture."""
+    for path, _ in info["files"]:
+        if re.search(r"\.(txt|e2|lua)$", path, re.I) or "." not in os.path.basename(path):
+            lines = [l.rstrip()[:58] for l in read(path)[:4000].split("\n") if l.strip()]
+            if len(lines) > 2:
+                return "\n".join(lines[:9])
+    return ""
+
+
+def collect():
+    files = list_files()
+    problems = []
+    warn = lambda path, message: problems.append((path, message))
+    infos = {}
+    for rel in files:
+        if rel.endswith("/info.md"):
+            info = parse_info(rel, files, warn)
+            infos[info["dir"]] = info
+
+    # every file belongs to the closest folder above it that has an info.md
+    for rel, size in files.items():
+        folder = os.path.dirname(rel)
+        while folder and folder not in infos:
+            folder = os.path.dirname(folder)
+        if folder:
+            if not rel.endswith("/info.md"):
+                infos[folder]["files"].append([rel, size])
+        elif os.path.dirname(rel) != "GarrysMod":
+            warn(rel, "is in a folder without an info.md, so it is not on the site")
+
+    groups = collections.defaultdict(list)
+    for folder, info in infos.items():
+        versioned = VERSION.match(os.path.basename(folder)) and not info["pack"]
+        groups[os.path.dirname(folder) if versioned else folder].append(info)
+
+    projects, details = [], {}
+    for folder, versions in sorted(groups.items()):
+        versions.sort(key=version_key)
+        numbered = re.match(r"v?\d", os.path.basename(versions[0]["dir"]), re.I)
+        main = versions[-1] if numbered and len(versions) > 1 else versions[0]
+        kind, category, target = classify(folder)
+        if main["pack"]:
+            kind, category, target = "Pack", "", ""
+        name = re.sub(r"[^a-z0-9]+", "-", os.path.basename(folder).lower()).strip("-")[:50]
+        pid = f"{name}-{hashlib.sha1(folder.encode()).hexdigest()[:6]}".lstrip("-")
+        pictures = [p for v in [main] + versions for p in v["images"]]
+        pictures += [f for v in [main] + versions for f, _ in v["files"] if IMAGE.search(f)]
+        authors = list(dict.fromkeys(a for v in versions for a in v["authors"]))
+        entry = {
+            "id": pid, "title": main["title"], "authors": authors, "type": kind,
+            "category": category, "year": versions[0]["year"], "date": versions[0]["date"],
+            "text": " ".join(dict.fromkeys(v["plain"] for v in versions))[:1800],
+            "folder": os.path.basename(folder), "versions": len(versions),
+            "files": sum(len(v["files"]) for v in versions),
+        }
+        other = {v["title"] for v in versions} - {main["title"]}
+        if other:
+            entry["also"] = " ".join(sorted(other))
+        if pictures:
+            entry["image"] = pictures[0]
+        elif kind in CODE_TYPES:
+            code = excerpt(main)
+            if code:
+                entry["code"] = code
+        projects.append(entry)
+        details[pid] = {
+            "id": pid, "folder": folder, "target": target, "main": versions.index(main),
+            "versions": [{
+                "label": os.path.basename(v["dir"]), "title": v["title"], "dir": v["dir"],
+                "meta": v["meta"], "html": v["html"], "files": sorted(v["files"]),
+                "shown": sorted(set(v["images"])),
+            } for v in versions],
+        }
+    return projects, details, problems
+
+
+# --- output ---------------------------------------------------------------
+
+def make_thumbnail(project):
+    from PIL import Image
+    target = os.path.join(DIST, "thumbs", project["id"] + ".webp")
+    source = native(project["image"])
+    try:
+        if not (os.path.exists(target) and os.path.getmtime(target) > os.path.getmtime(source)):
+            with Image.open(source) as image:
+                image.thumbnail((640, 640))
+                image.convert("RGB").save(target, "WEBP", quality=72)
+        project["thumb"] = f"thumbs/{project['id']}.webp"
+    except Exception as error:  # a damaged picture must not stop the build
+        print(f"  no thumbnail for {project['image']}: {error}")
+
+
+def write_json(path, value):
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(value, f, ensure_ascii=False, separators=(",", ":"))
+
+
+def build(projects, details):
+    os.makedirs(os.path.join(DIST, "thumbs"), exist_ok=True)
+    data = os.path.join(DIST, "data")
+    shutil.rmtree(data, ignore_errors=True)
+    os.makedirs(data)
+    for name in os.listdir(os.path.join(HERE, "static")):
+        shutil.copy(os.path.join(HERE, "static", name), DIST)
+    open(os.path.join(DIST, ".nojekyll"), "w").close()
+
+    try:
+        import PIL  # noqa: F401
+        with concurrent.futures.ThreadPoolExecutor(4) as pool:
+            list(pool.map(make_thumbnail, [p for p in projects if "image" in p]))
+    except ImportError:
+        print("Pillow is not installed: using full-size images on the cards")
+
+    branch = urllib.parse.quote(BRANCH, safe="")
+    write_json(os.path.join(data, "index.json"), {
+        "raw": f"https://raw.githubusercontent.com/{REPO}/{branch}/",
+        "github": f"https://github.com/{REPO}", "branch": branch, "projects": projects,
+    })
+    for pid, detail in details.items():
+        write_json(os.path.join(data, pid + ".json"), detail)
+
+
+def report(problems):
+    for path, message in problems:
+        print(f"{path}: {message}")
+    print(f"{len(problems)} problems in {len({p for p, _ in problems})} files")
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as f:
+            f.write(f"### {len(problems)} things to fix in the collection\n\n")
+            for path, message in problems:
+                f.write(f"- `{path.replace('GarrysMod/garrysmod/', '')}`: {message}\n")
+
+
+class Preview(http.server.SimpleHTTPRequestHandler):
+    """Serves dist, plus the repo files under /raw/ like GitHub does."""
+
+    # with the default HTTP/1.0, larger files sometimes stall halfway on Windows
+    protocol_version = "HTTP/1.1"
+
+    def translate_path(self, path):
+        clean = urllib.parse.unquote(path.split("?")[0].split("#")[0])
+        if clean.startswith("/raw/GarrysMod/") and ".." not in clean.split("/"):
+            return native(clean[len("/raw/"):])
+        return super().translate_path(path)
+
+    def guess_type(self, path):
+        kind = super().guess_type(path)
+        return kind if kind != "application/octet-stream" else "text/plain; charset=utf-8"
+
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
+    def log_message(self, *args):
+        pass
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    parser.add_argument("--serve", action="store_true")
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    projects, details, problems = collect()
+    if args.check:
+        return report(problems)
+    build(projects, details)
+    packs = sum(p["type"] == "Pack" for p in projects)
+    print(f"Built {len(projects) - packs} projects and {packs} packs into {DIST}")
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        report(problems)
+    else:
+        print(f"{len(problems)} problems found in the collection (list them with --check)")
+    if args.serve:
+        handler = functools.partial(Preview, directory=DIST)
+        print(f"Preview: http://localhost:{PORT}", flush=True)
+        http.server.ThreadingHTTPServer(("127.0.0.1", PORT), handler).serve_forever()
+
+
+if __name__ == "__main__":
+    main()

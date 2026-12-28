@@ -45,7 +45,17 @@ TYPES = {
 CODE_TYPES = {"Expression 2", "Starfall", "GPU", "Expression Advanced"}
 VERSION = re.compile(
     r"^(v?\d+(\.\d+)*( beta)?|var\d+|original|repurposed|fix(ed\b.*)?|updated?_edit"
-    r"|edit.*|.*_edit)$", re.I)
+    r"|edit.*|.*_edit|v\d+_edit.*)$", re.I)
+# where a project was found -> name in the "Found on" filter
+SITES = {
+    "wiremod.com": "Wiremod forum", "youtube.com": "YouTube", "youtu.be": "YouTube",
+    "pastebin.com": "Pastebin", "github.com": "GitHub", "gist.github.com": "GitHub",
+    "steamcommunity.com": "Steam Community", "reddit.com": "Reddit", "moddb.com": "ModDB",
+    "facepunch.com": "Facepunch", "gamebanana.com": "GameBanana",
+}
+# these only store files, so nobody would look for a project there
+FILE_HOSTS = re.compile(
+    r"(dropbox|dropboxusercontent|mediafire|drive\.google|mixtape|imgur|githubusercontent)\.", re.I)
 IMAGE = re.compile(r"\.(png|jpe?g|gif|webp)$", re.I)
 JUNK = re.compile(r"(^|/)(thumbs\.db|desktop\.ini|\.gitignore|\.gitattributes)$", re.I)
 
@@ -244,6 +254,22 @@ def find_date(value):
         return None
 
 
+def find_sites(text):
+    """Names of the websites in the Source lines, looking through web.archive.org."""
+    found = []
+    for value in re.findall(r"^- (?:Original )?Source\d?:\s*(.+)$", text, re.M):
+        value = re.sub(r"https?://web\.archive\.org/web/[^/]+/(?=http)", "", value)
+        url = re.search(r"https?://(?:www\.)?([^/\s:)]+)", value, re.I)
+        if url:
+            host = url[1].lower()
+            found.append(None if FILE_HOSTS.search(host) else SITES.get(host, host))
+        elif re.match(r"Wiremod Discord", value, re.I):
+            found.append("Wiremod Discord")
+        elif re.match(r"(ACF|Armored Combat Framework) Discord", value, re.I):
+            found.append("ACF Discord")
+    return list(dict.fromkeys(site for site in found if site))
+
+
 def parse_info(rel, files, warn):
     text = read(rel)
     folder = os.path.dirname(rel)
@@ -266,7 +292,7 @@ def parse_info(rel, files, warn):
     body = re.sub(r"\\?<No Description\\?>", "", body, flags=re.I)
 
     meta, section, title, authors, date, year = [], "", "", [], None, None
-    accessed = None
+    published = {}
     for line in details.split("\n"):
         head = re.match(r"^#{2,4}\s+(.+?)\s*$", line)
         if head:
@@ -278,7 +304,8 @@ def parse_info(rel, files, warn):
                 meta.append([section, "", line.strip().lstrip("- ")])
             continue
         raw_key, value = m[1], re.sub(r"\\([<>_*\[\]])", r"\1", m[2].strip())
-        key = re.sub(r"\s*\(dd-mm-yyyy\)", "", raw_key)
+        key = re.sub(r"\s*\((dd-)?mm-yyyy\)", "", raw_key)
+        month_only = "(mm-yyyy)" in raw_key and re.fullmatch(r"(0[1-9]|1[0-2])-\d{4}", value)
         if not value:
             continue
         meta.append([section, key, value])
@@ -289,18 +316,19 @@ def parse_info(rel, files, warn):
             title = value
         elif "date" in low or "accessed" in low:
             parsed = find_date(value)
-            if not parsed:
+            if not parsed and not month_only:
                 warn(rel, f"'{key}' is not a valid dd-mm-yyyy date: {value[:60]}")
-            elif parsed > datetime.date.today():
+            elif parsed and parsed > datetime.date.today():
                 warn(rel, f"'{key}' is in the future: {value}")
             if "accessed" in low:
-                accessed = accessed or parsed
-            elif low == "date" and not year:
+                if parsed and published.get(section) and published[section] > parsed:
+                    warn(rel, f"published ({published[section]}) after it was accessed ({parsed})")
+            elif low == "date":
+                published.setdefault(section, parsed)
+            if low == "date" and not year:
                 date = parsed
                 found = re.search(r"(?<!\d)(20[0-2]\d)(?!\d)", value)
                 year = parsed.year if parsed else int(found[1]) if found else None
-    if date and accessed and date > accessed:
-        warn(rel, f"published ({date}) after it was accessed ({accessed})")
     if not pack:
         for name, value in (("Title", title), ("Author", authors), ("Date", year)):
             if not value:
@@ -323,6 +351,7 @@ def parse_info(rel, files, warn):
         "dir": folder, "title": title.strip(), "authors": authors, "meta": meta,
         "date": date.isoformat() if date else None, "year": year, "pack": pack,
         "html": rendered, "plain": plain, "images": md.images, "files": [],
+        "sites": find_sites(text),
     }
 
 
@@ -381,8 +410,8 @@ def collect():
     projects, details = [], {}
     for folder, versions in sorted(groups.items()):
         versions.sort(key=version_key)
-        numbered = re.match(r"v?\d", os.path.basename(versions[0]["dir"]), re.I)
-        main = versions[-1] if numbered and len(versions) > 1 else versions[0]
+        numbered = [v for v in versions if re.match(r"v?\d", os.path.basename(v["dir"]), re.I)]
+        main = numbered[-1] if numbered else versions[0]
         kind, category, target = classify(folder)
         if main["pack"]:
             kind, category, target = "Pack", "", ""
@@ -393,7 +422,8 @@ def collect():
         authors = list(dict.fromkeys(a for v in versions for a in v["authors"]))
         entry = {
             "id": pid, "title": main["title"], "authors": authors, "type": kind,
-            "category": category, "year": versions[0]["year"], "date": versions[0]["date"],
+            "category": category, "sites": list(dict.fromkeys(s for v in versions for s in v["sites"])),
+            "year": versions[0]["year"], "date": versions[0]["date"],
             "text": " ".join(dict.fromkeys(v["plain"] for v in versions))[:1800],
             "folder": os.path.basename(folder), "versions": len(versions),
             "files": sum(len(v["files"]) for v in versions),

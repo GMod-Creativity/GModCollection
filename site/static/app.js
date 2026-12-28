@@ -2,7 +2,7 @@
 
 const PAGE = 48;
 const $ = id => document.getElementById(id);
-const FILTERS = ["type", "category", "author", "year", "sort"];
+const FILTERS = ["type", "category", "author", "site", "year", "sort"];
 let data, vocabulary, shown = PAGE, matches = [], listScroll = 0, request = 0;
 
 /* Creates an element. Strings become text, never HTML. */
@@ -110,6 +110,7 @@ const passes = (project, state, skip) =>
   (skip === "type" || (state.type ? project.type === state.type : project.type !== "Pack")) &&
   (skip === "category" || !state.category || project.category === state.category) &&
   (skip === "author" || !state.author || project.names.includes(state.author)) &&
+  (skip === "site" || !state.site || project.sites.includes(state.site)) &&
   (skip === "year" || !state.year || String(project.year) === state.year);
 
 /* Fills a dropdown with only the choices that give results right now. */
@@ -135,6 +136,8 @@ function updateList(state) {
   fillSelect("type", "All except packs", choices("type").map(p => p.type), state.type, (a, b) => b[1] - a[1]);
   fillSelect("category", "All categories", choices("category").map(p => p.category), state.category);
   fillSelect("author", "All authors", choices("author").flatMap(p => p.names), state.author);
+  const sites = choices("site").flatMap(p => p.sites);
+  fillSelect("site", "All websites", sites, state.site, (a, b) => b[1] - a[1]);
   fillSelect("year", "All years", choices("year").map(p => p.year), state.year, (a, b) => b[0] - a[0]);
 
   const byTitle = (a, b) => a.title.localeCompare(b.title, "en", { sensitivity: "base", numeric: true });
@@ -151,11 +154,18 @@ function updateList(state) {
   const packs = state.type ? 0 : found.filter(p => p.type === "Pack" && passes(p, state, "type")).length;
   const noun = state.type === "Pack" ? "pack" : "project";
   $("count").replaceChildren(`${matches.length} ${noun}${matches.length === 1 ? "" : "s"}`);
-  if (packs && (state.q || state.author || state.year)) {
+  if (packs && (state.q || state.author || state.site || state.year)) {
     $("count").append(", and ", el("a", { href: listHash({ ...state, type: "Pack", category: "" }) },
       `${packs} author pack${packs === 1 ? "" : "s"}`));
   }
-  $("clear").hidden = !(state.q || FILTERS.some(name => state[name]));
+  const filtered = Boolean(state.q || FILTERS.some(name => state[name]));
+  $("clear").hidden = !filtered;
+  /* on the start page: shortcuts to the websites with the most projects */
+  $("sites").hidden = filtered;
+  if (!filtered) {
+    $("sites").replaceChildren("Browse a website:", ...[...$("site").options].slice(1, 7)
+      .map(option => el("a", { href: listHash({ site: option.value }) }, option.textContent)));
+  }
   drawCards();
 }
 
@@ -291,6 +301,10 @@ function sidebar(detail, version, project) {
     list.append(el("dt", {}, key || "Note"), el("dd", {}, ...(isAuthor
       ? [el("a", { href: listHash({ author: shortName(value), type: project.type === "Pack" ? "Pack" : "" }), title: "Show everything by this author" }, value)]
       : linkify(value))));
+  }
+  if (project.sites.length) {
+    side.append(el("h2", {}, "Found on"), ...project.sites.map(site => el("p", {},
+      el("a", { href: listHash({ site, type: project.type === "Pack" ? "Pack" : "" }) }, `More from ${site}`))));
   }
   side.append(el("h2", {}, "How to use it"));
   if (detail.target) {

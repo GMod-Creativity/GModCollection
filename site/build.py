@@ -42,6 +42,15 @@ TYPES = {
     "maps": ("Map", "garrysmod/maps"),
     "data/other/projects": ("Large project", ""),
 }
+# "Pack Type" in the info.md of packs -> name on the site
+CONTENTS = {
+    "expression2": "Expression 2", "expression 2": "Expression 2", "e2files": "Expression 2",
+    "advdupe2": "Advanced Duplicator 2", "adv_duplicator": "Advanced Duplicator",
+    "starfall": "Starfall", "pac3": "PAC3", "pac3_editor": "PAC3", "expadv": "Expression Advanced",
+    "expadv2": "Expression Advanced", "cpuchip": "CPU", "gpuchip": "GPU", "spuchip": "SPU",
+    "fpgachip": "FPGA", "maps": "Map", "lua": "Lua", "php": "PHP", "python": "Python",
+    "obj": "3D model", "textures": "Textures",
+}
 CODE_TYPES = {"Expression 2", "Starfall", "GPU", "Expression Advanced"}
 VERSION = re.compile(
     r"^(v?\d+(\.\d+)*( beta)?|var\d+|original|repurposed|fix(ed\b.*)?|updated?_edit"
@@ -52,6 +61,8 @@ SITES = {
     "pastebin.com": "Pastebin", "github.com": "GitHub", "gist.github.com": "GitHub",
     "steamcommunity.com": "Steam Community", "reddit.com": "Reddit", "moddb.com": "ModDB",
     "facepunch.com": "Facepunch", "gamebanana.com": "GameBanana",
+    "dropbox.com": "Dropbox", "dl.dropbox.com": "Dropbox", "dl.dropboxusercontent.com": "Dropbox",
+    "mediafire.com": "MediaFire", "drive.google.com": "Google Drive",
 }
 # these only store files, so nobody would look for a project there
 FILE_HOSTS = re.compile(
@@ -270,6 +281,100 @@ def find_sites(text):
     return list(dict.fromkeys(site for site in found if site))
 
 
+def source_name(url):
+    """The website a link goes to, looking through web.archive.org."""
+    url = re.sub(r"https?://web\.archive\.org/web/[^/]+/(?=http)", "", url)
+    host = re.sub(r"^https?://(?:www\.)?|[/:?#].*$", "", url, flags=re.I).lower()
+    return SITES.get(host, host)
+
+
+def content_names(value):
+    """'expression2, advdupe2' -> ['Expression 2', 'Advanced Duplicator 2']"""
+    names = [CONTENTS.get(part.strip().lower(), part.strip()) for part in value.split(",")]
+    return list(dict.fromkeys(name for name in names if name))
+
+
+def tidy_pack(rendered):
+    """Turns the 'Date, Source, Pack Type' lists of packs into tags and one readable line."""
+    def written(value):
+        date = find_date(value)
+        return f"{date.day} {date:%B} {date.year}" if date else value
+
+    def tidy(match):
+        items = [re.fullmatch(r"([^:<]{2,45}?)\s*(?:\(dd-mm-yyyy\))?:\s*(.+)", item, re.S)
+                 for item in re.findall(r"<li>(.*?)</li>", match[1], re.S)]
+        if not all(items) or not {"Source", "Pack Type"} & {item[1] for item in items}:
+            return match[0]
+        text, tags, facts, sources, seen = [], "", [], [], collections.Counter()
+        for item in items:
+            key, value = item[1], item[2].strip()
+            link = re.fullmatch(r'<a href="([^"]+)"([^>]*)>.*?</a>', value, re.S)
+            if key == "Pack Type":
+                tags = "".join(f'<span class="type type-{re.sub("[^a-z0-9]+", "-", name.lower())}">{name}</span>'
+                               for name in content_names(value))
+            elif key == "Date":
+                facts.append(written(value))
+            elif "edited" in key.lower():
+                facts.append(f"Edited {written(value)}")
+            elif key == "Source Accessed":
+                facts.append(f"Saved {written(value)}")
+            elif key == "Source" and link:
+                name = html.escape(source_name(html.unescape(link[1])))
+                seen[name] += 1
+                number = f" ({seen[name]})" if seen[name] > 1 else ""
+                sources.append(f'<a href="{link[1]}"{link[2]}>{name}{number}</a>')
+            elif key == "Source":
+                sources.append(value)
+            elif key in ("Title", "Description"):
+                text.append(f"<p>{value}</p>")
+            else:
+                text.append(f"<p>{key}: {value}</p>")
+        if sources:
+            facts.append("Found on: " + ", ".join(sources))
+        return ((f'<p class="types">{tags}</p>' if tags else "") + "".join(text)
+                + "".join(f'<p class="pack-facts">{" &middot; ".join(facts)}</p>' for _ in facts[:1]))
+
+    rendered = re.sub(r"<ul>((?:(?!</?ul>).)*)</ul>", tidy, rendered, flags=re.S)
+    # "1. name" only helps when there is more than one part
+    if len(re.findall(r"<h\d>\d+\. ", rendered)) == 1:
+        rendered = re.sub(r"(<h\d>)\d+\. ", r"\1", rendered)
+    # the same tags are already below the title of the page
+    if rendered.count('<p class="types">') == 1:
+        rendered = re.sub(r'<p class="types">.*?</p>', "", rendered)
+    return rendered
+
+
+def recognise(files):
+    """What a pack holds, read from the start of its files. Looks at 60 files at most."""
+    texts = [rel for rel, _ in files if re.search(r"\.(txt|e2|lua)$", rel, re.I)]
+    found = collections.Counter()
+    for rel in texts[::max(1, -(-len(texts) // 60))]:
+        with open(native(rel), "rb") as f:
+            start = f.read(3000).decode("utf-8", "replace").lstrip("\ufeff")
+        if start.startswith("AD2F"):
+            found["Advanced Duplicator 2"] += 1
+        elif start.lstrip().startswith("[Info]"):
+            found["Advanced Duplicator"] += 1
+        elif re.search(r"^\s*--@", start, re.M):
+            found["Starfall"] += 1
+        elif re.search(r"^\s*@(name|inputs|outputs|persist|trigger|model)\b", start, re.M):
+            found["Expression 2"] += 1
+        elif start.lstrip().startswith("{") and re.search(r'\["?(children|self|ClassName)"?\]', start):
+            found["PAC3"] += 1
+        elif rel.lower().endswith(".lua"):
+            found["Lua"] += 1
+    return [name for name, _ in found.most_common()]
+
+
+def pack_contents(info, infos):
+    """The Pack Type of a pack: as written, as written for it in the pack above, or recognised."""
+    written = [name for value in info["pack_types"].values() for name in content_names(value)]
+    if not written:
+        above, folder = os.path.split(info["dir"])
+        written = content_names(infos[above]["pack_types"].get(folder.lower(), "")) if above in infos else []
+    return list(dict.fromkeys(written)) or recognise(info["files"])
+
+
 def parse_info(rel, files, warn):
     text = read(rel)
     folder = os.path.dirname(rel)
@@ -340,6 +445,16 @@ def parse_info(rel, files, warn):
 
     md = Markdown(folder, files)
     rendered = md.render(body)
+    pack_types = {}
+    if pack:
+        rendered = tidy_pack(rendered)
+        part = ""
+        for line in text.split("\n"):
+            head = re.match(r"^#{2,4} (?:\d+\. )?(.+?)\s*$", line)
+            kind = re.match(r"^- Pack Type:\s*(.+)$", line)
+            part = head[1].lower() if head else part
+            if kind:
+                pack_types[part] = kind[1]
     for m in re.finditer(r"!\[[^\]]*\]\(((?:[^()\s]|\([^()\s]*\))+)\)", re.sub(r"<!--.*?-->", "", body, flags=re.S)):
         if not is_web(m[1]) and not md.local(html.unescape(m[1])):
             warn(rel, f"image not found: {m[1][:90]}")
@@ -351,7 +466,7 @@ def parse_info(rel, files, warn):
         "dir": folder, "title": title.strip(), "authors": authors, "meta": meta,
         "date": date.isoformat() if date else None, "year": year, "pack": pack,
         "html": rendered, "plain": plain, "images": md.images, "files": [],
-        "sites": find_sites(text),
+        "sites": find_sites(text), "pack_types": pack_types,
     }
 
 
@@ -431,6 +546,8 @@ def collect():
         other = {v["title"] for v in versions} - {main["title"]}
         if other:
             entry["also"] = " ".join(sorted(other))
+        if kind == "Pack":
+            entry["contents"] = list(dict.fromkeys(name for v in versions for name in pack_contents(v, infos)))
         if pictures:
             entry["image"] = pictures[0]
         elif kind in CODE_TYPES:

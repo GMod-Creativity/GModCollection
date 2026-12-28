@@ -17,7 +17,7 @@
 - Date (dd-mm-yyyy): 02-11-2023
 - Source: https://github.com/RCmags/gmod-duplications
 - Source Accessed (dd-mm-yyyy): 06-09-2025
-- Pack Type: advdupe2, expression2
+- Pack Type: adv_duplicator, advdupe2, expression2
 
 ### 2. GmodOrnithopters-main
 

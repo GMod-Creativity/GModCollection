@@ -40,7 +40,7 @@ function prepare() {
     project.fields = [
       [10, new Set(words(`${project.title} ${project.also || ""} ${project.folder}`))],
       [6, new Set(words(project.authors.join(" ")))],
-      [4, new Set(words(`${project.type} ${project.category}`))],
+      [4, new Set(words(`${project.type} ${project.category} ${(project.contents || []).join(" ")}`))],
       [1, new Set(words(project.text))],
     ];
     for (const [, set] of project.fields) for (const word of set) vocabulary.add(word);
@@ -185,7 +185,8 @@ function picture(project) {
 
 /* the colour of each type is in style.css */
 const typeClass = type => `type type-${type.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
-const typeLabel = type => el("span", { class: typeClass(type) }, type);
+/* packs also show what is inside */
+const typeLabels = project => [project.type, ...(project.contents || [])].map(type => el("span", { class: typeClass(type) }, type));
 
 function card(project) {
   const facts = [project.category, project.year,
@@ -195,7 +196,7 @@ function card(project) {
     el("div", { class: "card-text" },
       el("h2", {}, project.label),
       el("div", { class: "by" }, project.names.length ? `by ${project.names.join(", ")}` : "Author unknown"),
-      el("div", { class: "facts" }, typeLabel(project.type), facts && el("span", {}, facts)))));
+      el("div", { class: "facts" }, ...typeLabels(project), facts && el("span", {}, facts)))));
 }
 
 function drawCards() {
@@ -304,9 +305,12 @@ async function downloadFile(path, button) {
 /* every file is loaded separately, so very large packs are left to GitHub */
 const ZIP_FILES = 500, ZIP_BYTES = 100 * 1048576;
 
-/* Saves all files of a version, with its info.md, as one zip. */
-async function downloadAll(version, name, button) {
-  const paths = [`${version.dir}/info.md`, ...version.files.map(file => file[0])];
+const tooLarge = files => files.length > ZIP_FILES || files.reduce((sum, file) => sum + file[1], 0) > ZIP_BYTES;
+
+/* Saves files of a version, with its info.md, as one zip. */
+async function downloadAll(version, files, name, button) {
+  button.dataset.label ||= button.textContent;
+  const paths = [`${version.dir}/info.md`, ...files.map(file => file[0])];
   const loaded = new Array(paths.length);
   let next = 0, done = 0, failed = false;
   const worker = async () => {
@@ -326,7 +330,7 @@ async function downloadAll(version, name, button) {
   try {
     await Promise.all(Array.from({ length: 6 }, worker));
     saveBlob(makeZip(loaded), `${name}.zip`);
-    button.textContent = "Download all (.zip)";
+    button.textContent = button.dataset.label;
   } catch {
     /* never save a zip with files missing */
     button.textContent = "Failed, try again";
@@ -382,27 +386,106 @@ function sidebar(detail, version, project) {
   return side;
 }
 
+/* ---------- file list ---------- */
+
+const byName = (a, b) => a.localeCompare(b, "en", { sensitivity: "base", numeric: true });
+
+function fileRow([path, size], name, viewer) {
+  const download = el("button", { type: "button", "aria-label": `Download ${name}`, onclick: () => downloadFile(path, download) }, "Download");
+  return el("li", {}, el("span", { class: "name" }, name), el("span", { class: "size" }, fileSize(size)),
+    isReadable(path, size) ? el("button", { type: "button", "aria-label": `View ${name}`, onclick: () => viewFile(path, viewer) }, "View") : null,
+    download);
+}
+
+/* The files as nested folders: { folders: Map(name -> folder), files: [[file, name]], all: [file] } */
+function fileTree(files, prefix) {
+  const folder = () => ({ folders: new Map(), files: [], all: [] });
+  const root = folder();
+  for (const file of files) {
+    const parts = file[0].slice(prefix).split("/");
+    const name = parts.pop();
+    let at = root;
+    at.all.push(file);
+    for (const part of parts) {
+      if (!at.folders.has(part)) at.folders.set(part, folder());
+      at = at.folders.get(part);
+      at.all.push(file);
+    }
+    at.files.push([file, name]);
+  }
+  return root;
+}
+
+/* Rows are only made when a folder is opened, because some packs have thousands of files. */
+function treeRows(tree, version, name, viewer, parent = version.dir) {
+  const folders = [...tree.folders].sort((a, b) => byName(a[0], b[0])).map(([label, folder]) => {
+    /* a folder with nothing but one other folder is shown as one step: a/b */
+    while (!folder.files.length && folder.folders.size === 1) {
+      const [[next, inner]] = folder.folders;
+      label += `/${next}`;
+      folder = inner;
+    }
+    const size = folder.all.reduce((sum, file) => sum + file[1], 0);
+    const details = el("details", {}, el("summary", {}, el("span", { class: "name" }, label),
+      el("span", { class: "size" }, `${folder.all.length} file${folder.all.length === 1 ? "" : "s"}, ${fileSize(size)}`)));
+    const fill = () => {
+      if (details.children.length > 1) return;
+      const path = `${parent}/${label}`;
+      const zip = el("button", { type: "button", onclick: () => downloadAll(version, folder.all, `${name} - ${label.replaceAll("/", " - ")}`, zip) }, "Download folder (.zip)");
+      details.append(el("ul", {},
+        /* a folder with everything in it already has the button above the list */
+        folder.all.length < 2 || folder.all.length === version.files.length ? null
+          : el("li", {}, tooLarge(folder.all) ? el("a", { href: githubUrl("tree", path) }, "Open this folder on GitHub") : zip),
+        ...treeRows(folder, version, name, viewer, path)));
+    };
+    details.addEventListener("toggle", fill);
+    /* nothing else to choose from, so open it right away */
+    if (tree.folders.size === 1 && !tree.files.length) {
+      fill();
+      details.open = true;
+    }
+    return el("li", { class: "folder" }, details);
+  });
+  return [...folders, ...tree.files.sort((a, b) => byName(a[1], b[1])).map(([file, label]) => fileRow(file, label, viewer))];
+}
+
+const FOUND_FILES = 100;
+
 function fileList(detail, version, viewer) {
   const prefix = version.dir.length + 1;
-  const size = version.files.reduce((sum, file) => sum + file[1], 0);
+  const files = version.files;
+  const size = files.reduce((sum, file) => sum + file[1], 0);
+  const folder = baseName(detail.folder).trim();
+  const name = detail.versions.length > 1 ? `${folder} - ${version.label}` : folder;
   let all = null;
-  if (version.files.length > ZIP_FILES || size > ZIP_BYTES) {
+  if (tooLarge(files)) {
     all = el("p", {}, "Too large to download at once here. ", el("a", { href: githubUrl("tree", version.dir) }, "Open it on GitHub"));
-  } else if (version.files.length > 1) {
-    const folder = baseName(detail.folder).trim();
-    const name = detail.versions.length > 1 ? `${folder} - ${version.label}` : folder;
-    all = el("button", { type: "button", onclick: () => downloadAll(version, name, all) }, "Download all (.zip)");
+  } else if (files.length > 1) {
+    all = el("button", { type: "button", onclick: () => downloadAll(version, files, name, all) }, "Download all (.zip)");
   }
-  return el("section", { class: "files" },
-    el("div", { class: "files-head" },
-      el("h2", {}, `Files (${version.files.length}${version.files.length ? `, ${fileSize(size)}` : ""})`), all),
-    version.files.length ? el("ul", {}, ...version.files.map(([path, size]) => {
-      const name = path.slice(prefix);
-      const download = el("button", { type: "button", "aria-label": `Download ${name}`, onclick: () => downloadFile(path, download) }, "Download");
-      return el("li", {}, el("span", { class: "name" }, name), el("span", { class: "size" }, fileSize(size)),
-        isReadable(path, size) ? el("button", { type: "button", "aria-label": `View ${name}`, onclick: () => viewFile(path, viewer) }, "View") : null,
-        download);
-    })) : el("p", {}, "There are no files here, only this description."));
+  const head = el("div", { class: "files-head" },
+    el("h2", {}, `Files (${files.length}${files.length ? `, ${fileSize(size)}` : ""})`), all);
+  if (!files.length) return el("section", { class: "files" }, head, el("p", {}, "There are no files here, only this description."));
+
+  const tree = el("ul", { class: "file-box" }, ...treeRows(fileTree(files, prefix), version, name, viewer));
+  if (files.length <= 10) return el("section", { class: "files" }, head, tree);
+
+  const found = el("ul", { class: "file-box", hidden: "" });
+  const status = el("p", { class: "size", role: "status" });
+  const search = el("input", { type: "search", placeholder: "Search these files", "aria-label": "Search these files", autocomplete: "off",
+    oninput: () => {
+      const terms = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+      const hits = terms.length ? files.filter(file => {
+        const path = file[0].slice(prefix).toLowerCase();
+        return terms.every(term => path.includes(term));
+      }) : [];
+      tree.hidden = terms.length > 0;
+      found.hidden = !hits.length;
+      found.replaceChildren(...hits.slice(0, FOUND_FILES).map(file => fileRow(file, file[0].slice(prefix), viewer)));
+      status.textContent = !terms.length ? "" : hits.length > FOUND_FILES
+        ? `${hits.length} files found, showing the first ${FOUND_FILES}` : `${hits.length} file${hits.length === 1 ? "" : "s"} found`;
+    } });
+  return el("section", { class: "files" }, head, search, status, tree, found);
 }
 
 /* ---------- pictures ---------- */
@@ -505,7 +588,7 @@ function drawVersion(detail, project, index) {
       history.state?.random && randomPool().some(p => p.id !== project.id)
         ? el("button", { type: "button", onclick: () => openRandom(project.id) }, "Another random") : null),
     el("h1", { tabindex: "-1" }, version.title),
-    typeLabel(project.type),
+    el("p", { class: "types" }, ...typeLabels(project)),
     ...(switcher ? [switcher] : []),
     el("div", { class: "layout" },
       el("div", { class: "body" },

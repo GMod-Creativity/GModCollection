@@ -9,6 +9,11 @@
 - YouTube: https://www.youtube.com/@stalker2602
 - Pastebin: https://pastebin.com/u/Stalker260
 
+### Edited
+
+- Edited by: EnoSkyFire
+- Edited on: 20-08-2026
+
 ### Publication Info
 
 - Title: GMOD: exoskeleton / mechsuit

@@ -2,6 +2,8 @@
 
 A collection with stuff for GMod
 
+**Search the collection:** <https://gmod-creativity.github.io/GModCollection/>
+
 This collection is for preservation, research, education, inspiration and creativity purposes.
 
 > [!NOTE]

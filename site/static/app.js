@@ -25,6 +25,8 @@ const shortName = author => author.replace(/\s*\(.*$/, "").trim() || author;
 
 /* ---------- search ---------- */
 
+/* asks if there is a newer version, so an update never shows old and new parts together */
+const FRESH = { cache: "no-cache" };
 const words = text => (text || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
   .toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
 
@@ -661,7 +663,7 @@ async function showProject(id) {
   visited.add(id);
   $("project").replaceChildren(el("p", { role: "status" }, "Loading…"));
   try {
-    const response = await fetch(`data/${id}.json`);
+    const response = await fetch(`data/${id}.json`, FRESH);
     if (!response.ok) throw new Error();
     const detail = await response.json();
     if (location.hash !== `#/p/${id}`) return;
@@ -716,7 +718,7 @@ function changed() {
 
 async function start() {
   try {
-    const response = await fetch("data/index.json");
+    const response = await fetch("data/index.json", FRESH);
     if (!response.ok) throw new Error();
     data = await response.json();
   } catch {

@@ -405,6 +405,77 @@ function fileList(detail, version, viewer) {
     })) : el("p", {}, "There are no files here, only this description."));
 }
 
+/* ---------- pictures ---------- */
+
+const isPictures = node => node.tagName === "P" && node.querySelector("img") && !node.textContent.trim() &&
+  [...node.children].every(child => child.tagName === "IMG" || child.tagName === "BR");
+
+/* Puts pictures that follow each other in one grid, so they do not fill the page one by one. */
+function groupPictures(prose) {
+  for (const first of [...prose.children]) {
+    if (first.parentNode !== prose || !isPictures(first)) continue;
+    const run = [first];
+    while (run[run.length - 1].nextElementSibling && isPictures(run[run.length - 1].nextElementSibling)) {
+      run.push(run[run.length - 1].nextElementSibling);
+    }
+    const images = run.flatMap(node => [...node.querySelectorAll("img")]);
+    if (images.length < 2) continue;
+    const grid = el("div", { class: "gallery" });
+    first.before(grid);
+    grid.append(...images);
+    run.forEach(node => node.remove());
+  }
+}
+
+/* Makes every picture open large when clicked. Pictures inside a link keep their link. */
+function makeZoomable(root) {
+  for (const image of root.querySelectorAll("img")) {
+    if (image.closest("a")) continue;
+    const button = el("button", { type: "button", class: "zoom", "aria-label": image.alt ? `Enlarge: ${image.alt}` : "Enlarge picture",
+      onclick: () => openPicture(button) });
+    image.replaceWith(button);
+    button.append(image);
+    image.addEventListener("error", () => button.remove());
+  }
+}
+
+let closePicture = () => {};
+
+function openPicture(button) {
+  const buttons = [...$("project").querySelectorAll(".zoom")];
+  let index = buttons.indexOf(button);
+  const large = el("img", { alt: "" });
+  const count = el("span", { role: "status" });
+  const show = step => {
+    index = (index + step + buttons.length) % buttons.length;
+    const image = buttons[index].querySelector("img");
+    large.src = image.src;
+    large.alt = image.alt || `Picture ${index + 1}`;
+    count.textContent = `${index + 1} of ${buttons.length}`;
+  };
+  const many = buttons.length > 1;
+  const dialog = el("dialog", { class: "lightbox", "aria-label": "Picture" }, large,
+    el("div", { class: "lightbox-bar" },
+      many ? el("button", { type: "button", onclick: () => show(-1) }, "Previous") : null,
+      many ? count : null,
+      many ? el("button", { type: "button", onclick: () => show(1) }, "Next") : null,
+      el("button", { type: "button", onclick: () => dialog.close() }, "Close")));
+  dialog.addEventListener("keydown", event => {
+    if (many && event.key === "ArrowLeft") show(-1);
+    if (many && event.key === "ArrowRight") show(1);
+  });
+  /* a click next to the picture closes it too */
+  dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
+  dialog.addEventListener("close", () => {
+    dialog.remove();
+    buttons[index].focus();
+  });
+  closePicture = () => dialog.close();
+  show(0);
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
 function drawVersion(detail, project, index) {
   request++;
   const version = detail.versions[index];
@@ -415,6 +486,7 @@ function drawVersion(detail, project, index) {
     if (node.tagName === "IMG") node.src = rawUrl(node.dataset.file);
     else node.href = githubUrl("blob", node.dataset.file);
   }
+  groupPictures(prose);
   const pictures = version.shown.length ? [] :
     version.files.map(file => file[0]).filter(path => /\.(png|jpe?g|gif|webp)$/i.test(path)).slice(0, 6);
   const viewer = el("section", { class: "viewer", "aria-label": "File contents" });
@@ -440,6 +512,7 @@ function drawVersion(detail, project, index) {
         pictures.length ? el("div", { class: "gallery" }, ...pictures.map(path => el("img", { src: rawUrl(path), alt: "", loading: "lazy" }))) : null,
         prose, fileList(detail, version, viewer), viewer),
       sidebar(detail, version, project)));
+  makeZoomable($("project").querySelector(".body"));
 }
 
 async function showProject(id) {
@@ -477,6 +550,7 @@ function listHash(state) {
 }
 
 function route() {
+  closePicture();
   const id = location.hash.match(/^#\/p\/([\w-]+)$/);
   if (id) {
     if (!$("browse").hidden) listScroll = window.scrollY;

@@ -25,5 +25,7 @@
 - fixes some holo scale issues that can differ based on server settings
 - the second leg now takes its own steps (`R2`), before both steps moved the first leg
 - picking up the second weapon now freezes that weapon (`Find2`) instead of the first one
+- the feet and the chip are now unfrozen after a second, before the feet stayed frozen and it could not walk
+- the seat is inside the mech again, a Wiremod update from April 2024 made it end up 95 units too high
 
-The last two changes have not been tested in the game yet.
+Walking and the seat have been tested in the game. Picking up the second weapon has not been tested yet.

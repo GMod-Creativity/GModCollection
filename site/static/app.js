@@ -38,7 +38,7 @@ function prepare() {
     project.label = titles.get(project.title) > 1 && words(project.folder).join() !== words(project.title).join()
       ? `${project.folder} – ${project.title}` : project.title;
     project.fields = [
-      [10, new Set(words(`${project.title} ${project.also || ""} ${project.folder}`))],
+      [10, new Set(words(`${project.title} ${project.also || ""} ${project.folder} ${project.name || ""}`))],
       [6, new Set(words(project.authors.join(" ")))],
       [4, new Set(words(`${project.type} ${project.category} ${(project.contents || []).join(" ")}`))],
       [1, new Set(words(project.text))],
@@ -194,7 +194,8 @@ function card(project) {
   return el("li", {}, el("a", { class: "card", href: `#/p/${project.id}` },
     picture(project),
     el("div", { class: "card-text" },
-      el("h2", {}, project.label),
+      el("h2", {}, project.name || project.label),
+      project.name ? el("div", { class: "post" }, `From: ${project.title}`) : null,
       el("div", { class: "by" }, project.names.length ? `by ${project.names.join(", ")}` : "Author unknown"),
       el("div", { class: "facts" }, ...typeLabels(project), facts && el("span", {}, facts)))));
 }
@@ -592,6 +593,13 @@ function lockNotice(version) {
     many ? el("details", {}, el("summary", {}, "Show what to change"), el("ul", {}, ...rows)) : el("ul", {}, ...rows));
 }
 
+/* The same script or dupe in a pack */
+function savedIn(version) {
+  if (!version.packs?.length) return null;
+  return el("p", { class: "saved" }, `Also saved in the ${version.packs.length > 1 ? "packs" : "pack"}: `,
+    ...version.packs.flatMap(([id, title], i) => [i ? ", " : "", el("a", { href: `#/p/${id}` }, title)]));
+}
+
 /* Ctrl+A in the code selects the code and not the whole page */
 function selectCode(event) {
   if (event.key.toLowerCase() !== "a" || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
@@ -629,13 +637,14 @@ function drawVersion(detail, project, index) {
       el("a", { class: "back", href: lastList }, "Back to results"),
       history.state?.random && randomPool().some(p => p.id !== project.id)
         ? el("button", { type: "button", class: "random", onclick: () => openRandom(project.id) }, "Another random") : null),
-    el("h1", { tabindex: "-1" }, version.title),
+    el("h1", { tabindex: "-1" }, project.name || version.title),
+    ...(project.name ? [el("p", { class: "post" }, `From the post: ${version.title}`)] : []),
     el("p", { class: "types" }, ...typeLabels(project)),
     ...(switcher ? [switcher] : []),
     el("div", { class: "layout" },
       el("div", { class: "body" },
         pictures.length ? el("div", { class: "gallery" }, ...pictures.map(path => el("img", { src: rawUrl(path), alt: "", loading: "lazy" }))) : null,
-        lockNotice(version), prose, fileList(detail, version, viewer), viewer),
+        lockNotice(version), prose, savedIn(version), fileList(detail, version, viewer), viewer),
       sidebar(detail, version, project)));
   makeZoomable($("project").querySelector(".body"));
 }
@@ -648,7 +657,7 @@ async function showProject(id) {
   const fail = message => $("project").replaceChildren(
     el("a", { class: "back", href: lastList }, "Back to results"), el("p", { role: "alert" }, message));
   if (!project) return fail("This project is not in the collection. It may have been moved or removed.");
-  document.title = `${project.title} | GModCollection`;
+  document.title = `${project.name || project.title} | GModCollection`;
   visited.add(id);
   $("project").replaceChildren(el("p", { role: "status" }, "Loading…"));
   try {

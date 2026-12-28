@@ -595,26 +595,45 @@ def posts(info):
     return keys
 
 
-def fingerprints(info, largest=1.5e6):
+def fingerprints(info):
     """What is in the scripts and dupes of a project, without looking at spaces and line ends."""
     found = set()
     for rel, size in info["files"]:
-        if 60 < size <= largest and re.search(r"(\.(txt|e2|lua)|/[^/.]+)$", rel, re.I):
+        if 60 < size < 1.5e6 and re.search(r"(\.(txt|e2|lua)|/[^/.]+)$", rel, re.I):
             with open(native(rel), "rb") as f:
                 found.add(hashlib.sha1(re.sub(rb"\s+|\xef\xbb\xbf", b"", f.read())).digest())
     return found
 
 
+def short(folder):
+    """The name of a folder. One called Base says nothing without the folder around it."""
+    return os.path.basename(os.path.dirname(folder) if folder.endswith("/Base") else folder)
+
+
+def name_projects(groups, projects):
+    """Projects from one post all have the title of that post, so those get the name of their folder."""
+    plain = lambda text: re.sub(r"[\W_]+", "", text).lower()
+    shared = collections.defaultdict(list)
+    for folder, entry in zip(sorted(groups), projects):
+        if entry["type"] != "Pack" and entry["authors"]:
+            shared[entry["type"], entry["authors"][0], plain(entry["title"])].append((short(folder), entry))
+    for (_, author, title), found in shared.items():
+        for name, entry in found if len(found) > 1 else []:
+            # not when the folder is only a version, or named after the author or the post
+            if not re.match(r"[vr]?\d[\d.]*( beta)?$|beta$", name, re.I) and plain(name) not in (title, plain(author.split(" (")[0])):
+                entry["name"] = name
+
+
 def link_packs(groups, projects, details):
-    """Adds links to the notes that say 'Part of a pack': to that pack, or to the rest of the same post."""
+    """Links the notes that say 'Part of a pack' to that pack, or to the rest of the same post.
+    Other projects get a list of the packs that hold the same script or dupe."""
     entries = dict(zip(sorted(groups), projects))
     noted = [(folder, v) for folder, versions in groups.items() for v in versions if not v["pack"] and PACK_NOTE.search(v["html"])]
-    largest = 1.2 * max((size for _, v in noted for _, size in v["files"] if size < 1.5e6), default=0)
-    packs = {folder: (posts(versions[0]), fingerprints(versions[0], largest)) for folder, versions in groups.items() if versions[0]["pack"]}
+    packs = {folder: versions[0] for folder, versions in groups.items() if versions[0]["pack"]}
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        packs = dict(zip(packs, zip(map(posts, packs.values()), pool.map(fingerprints, packs.values()))))
     others = {folder: set().union(*map(posts, versions)) for folder, versions in groups.items() if not versions[0]["pack"]}
     link = lambda folder, name: f'<a href="#/p/{entries[folder]["id"]}">{html.escape(name)}</a>'
-    # a folder called Base says nothing without the folder around it
-    short = lambda folder: os.path.basename(os.path.dirname(folder) if folder.endswith("/Base") else folder)
     for folder, info in noted:
         keys, content = posts(info), fingerprints(info)
         # a pack from the same post is certain, a pack with the same script in it comes second
@@ -633,6 +652,16 @@ def link_packs(groups, projects, details):
                 text += ". Also saved in the pack: " + ", ".join(link(p, entries[p]["title"]) for p in matches)
         page = details[entries[folder]["id"]]["versions"][groups[folder].index(info)]
         page["html"] = PACK_NOTE.sub(lambda m: text + ")" * m[0].endswith(")"), page["html"], count=1)
+    holders = collections.defaultdict(set)
+    for pack, (_, content) in packs.items():
+        for item in content:
+            holders[item].add(pack)
+    done = {id(info) for _, info in noted}
+    for folder in others:
+        for info, page in zip(groups[folder], details[entries[folder]["id"]]["versions"]):
+            if id(info) not in done:
+                found = set().union(*(holders.get(item, ()) for item in fingerprints(info)))
+                page["packs"] = [[entries[p]["id"], entries[p]["title"]] for p in sorted(found) if not any(q.startswith(p + "/") for q in found)]
 
 
 def collect():
@@ -703,6 +732,7 @@ def collect():
                 **dict(zip(("locks", "checked"), find_locks(sorted(v["files"])))),
             } for v in versions],
         }
+    name_projects(groups, projects)
     link_packs(groups, projects, details)
     return projects, details, problems
 

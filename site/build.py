@@ -578,6 +578,63 @@ def find_locks(files):
     return locks, complete
 
 
+PACK_NOTE = re.compile(r"Part of a pack\b\.?\)?", re.I)
+
+
+def posts(info):
+    """Keys that are the same for everything from one post: its address, or its author and title."""
+    keys = set()
+    for _, key, value in info["meta"]:
+        for url in re.findall(r"https?://[^\s)>\]\"]+", value) if key.lower() == "source" else []:
+            url = re.sub(r"^https?://(web\.archive\.org/web/[^/]*/(https?://)?)?(www\.)?", "", url).replace(":80/", "/").lower()
+            thread = re.search(r"wiremod\.com/forum/.*?/(\d+)-|wiremod\.com/t/[^/]*/(\d+)", url)
+            repo = re.match(r"github\.com/[^/]+/[^/#?]+", url)
+            keys.add(f"wiremod {thread[1] or thread[2]}" if thread else repo[0] if repo else url.split("#")[0].rstrip("/"))
+    if not info["pack"] and info["authors"]:
+        keys.update((info["authors"][0], value) for _, key, value in info["meta"] if key.lower() == "title")
+    return keys
+
+
+def fingerprints(info, largest=1.5e6):
+    """What is in the scripts and dupes of a project, without looking at spaces and line ends."""
+    found = set()
+    for rel, size in info["files"]:
+        if 60 < size <= largest and re.search(r"(\.(txt|e2|lua)|/[^/.]+)$", rel, re.I):
+            with open(native(rel), "rb") as f:
+                found.add(hashlib.sha1(re.sub(rb"\s+|\xef\xbb\xbf", b"", f.read())).digest())
+    return found
+
+
+def link_packs(groups, projects, details):
+    """Adds links to the notes that say 'Part of a pack': to that pack, or to the rest of the same post."""
+    entries = dict(zip(sorted(groups), projects))
+    noted = [(folder, v) for folder, versions in groups.items() for v in versions if not v["pack"] and PACK_NOTE.search(v["html"])]
+    largest = 1.2 * max((size for _, v in noted for _, size in v["files"] if size < 1.5e6), default=0)
+    packs = {folder: (posts(versions[0]), fingerprints(versions[0], largest)) for folder, versions in groups.items() if versions[0]["pack"]}
+    others = {folder: set().union(*map(posts, versions)) for folder, versions in groups.items() if not versions[0]["pack"]}
+    link = lambda folder, name: f'<a href="#/p/{entries[folder]["id"]}">{html.escape(name)}</a>'
+    # a folder called Base says nothing without the folder around it
+    short = lambda folder: os.path.basename(os.path.dirname(folder) if folder.endswith("/Base") else folder)
+    for folder, info in noted:
+        keys, content = posts(info), fingerprints(info)
+        # a pack from the same post is certain, a pack with the same script in it comes second
+        score = {p: 2 * bool(keys & k) + bool(content & c) for p, (k, c) in packs.items()}
+        best = max(score.values())
+        matches = sorted(p for p in score if best and score[p] == best)
+        matches = [p for p in matches if not any(q.startswith(p + "/") for q in matches)]
+        same = sorted((p for p, k in others.items() if p != folder and keys & k), key=lambda p: entries[p]["folder"].lower())
+        text = "Part of a pack"
+        if matches and (best >= 2 or not same):
+            text += ": " + ", ".join(link(p, entries[p]["title"]) for p in matches)
+        else:
+            if same:
+                text += ". From the same post: " + ", ".join(link(p, short(p)) for p in same)
+            if matches:
+                text += ". Also saved in the pack: " + ", ".join(link(p, entries[p]["title"]) for p in matches)
+        page = details[entries[folder]["id"]]["versions"][groups[folder].index(info)]
+        page["html"] = PACK_NOTE.sub(lambda m: text + ")" * m[0].endswith(")"), page["html"], count=1)
+
+
 def collect():
     files = list_files()
     problems = []
@@ -646,6 +703,7 @@ def collect():
                 **dict(zip(("locks", "checked"), find_locks(sorted(v["files"])))),
             } for v in versions],
         }
+    link_packs(groups, projects, details)
     return projects, details, problems
 
 

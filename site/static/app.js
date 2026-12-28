@@ -183,7 +183,7 @@ function picture(project) {
   return box;
 }
 
-/* every type has its own colour in style.css */
+/* the colour of each type is in style.css */
 const typeClass = type => `type type-${type.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 const typeLabel = type => el("span", { class: typeClass(type) }, type);
 
@@ -193,10 +193,9 @@ function card(project) {
   return el("li", {}, el("a", { class: "card", href: `#/p/${project.id}` },
     picture(project),
     el("div", { class: "card-text" },
-      typeLabel(project.type),
       el("h2", {}, project.label),
       el("div", { class: "by" }, project.names.length ? `by ${project.names.join(", ")}` : "Author unknown"),
-      el("div", { class: "facts" }, facts))));
+      el("div", { class: "facts" }, typeLabel(project.type), facts && el("span", {}, facts)))));
 }
 
 function drawCards() {

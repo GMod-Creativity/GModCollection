@@ -120,7 +120,7 @@ function fillSelect(name, label, values, selected, sorter) {
   if (selected && !counts.has(selected)) counts.set(selected, 0);
   const options = [...counts].sort(sorter || ((a, b) => a[0].localeCompare(b[0], "en", { sensitivity: "base" })));
   $(name).replaceChildren(el("option", { value: "" }, label),
-    ...options.map(([value, count]) => el("option", { value }, `${value} (${count})`)));
+    ...options.map(([value, count]) => el("option", { value, class: name === "type" ? typeClass(value) : undefined }, `${value} (${count})`)));
   $(name).value = selected;
 }
 
@@ -183,12 +183,17 @@ function picture(project) {
   return box;
 }
 
+/* every type has its own colour in style.css */
+const typeClass = type => `type type-${type.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+const typeLabel = type => el("span", { class: typeClass(type) }, type);
+
 function card(project) {
-  const facts = [project.type, project.category, project.year,
+  const facts = [project.category, project.year,
     project.versions > 1 ? `${project.versions} versions` : ""].filter(Boolean).join(", ");
   return el("li", {}, el("a", { class: "card", href: `#/p/${project.id}` },
     picture(project),
     el("div", { class: "card-text" },
+      typeLabel(project.type),
       el("h2", {}, project.label),
       el("div", { class: "by" }, project.names.length ? `by ${project.names.join(", ")}` : "Author unknown"),
       el("div", { class: "facts" }, facts))));
@@ -202,6 +207,28 @@ function drawCards() {
     list.replaceChildren(...matches.slice(0, shown).map(card));
   }
   $("more").hidden = matches.length <= shown;
+  $("random").hidden = !matches.length;
+}
+
+/* ---------- random project ---------- */
+
+const visited = new Set();
+
+/* what the filters show, or every project when the page was reloaded on a random one */
+const randomPool = () => matches.length ? matches : data.projects.filter(p => p.type !== "Pack");
+
+/* Opens one of the shown projects, and repeats none until all have been opened. */
+function openRandom(current) {
+  const others = randomPool().filter(p => p.id !== current);
+  let choices = others.filter(p => !visited.has(p.id));
+  if (!choices.length) {
+    others.forEach(p => visited.delete(p.id));
+    choices = others;
+  }
+  if (!choices.length) return;
+  /* the mark stays with this page in the browser history, also after Back or a reload */
+  history.pushState({ random: true }, "", `#/p/${choices[Math.floor(Math.random() * choices.length)].id}`);
+  route();
 }
 
 /* ---------- code viewer ---------- */
@@ -402,8 +429,12 @@ function drawVersion(detail, project, index) {
     }, item.label))) : null;
 
   $("project").replaceChildren(
-    el("a", { class: "back", href: lastList }, "Back to results"),
+    el("div", { class: "project-nav" },
+      el("a", { class: "back", href: lastList }, "Back to results"),
+      history.state?.random && randomPool().some(p => p.id !== project.id)
+        ? el("button", { type: "button", onclick: () => openRandom(project.id) }, "Another random") : null),
     el("h1", { tabindex: "-1" }, version.title),
+    typeLabel(project.type),
     ...(switcher ? [switcher] : []),
     el("div", { class: "layout" },
       el("div", { class: "body" },
@@ -421,6 +452,7 @@ async function showProject(id) {
     el("a", { class: "back", href: lastList }, "Back to results"), el("p", { role: "alert" }, message));
   if (!project) return fail("This project is not in the collection. It may have been moved or removed.");
   document.title = `${project.title} | GModCollection`;
+  visited.add(id);
   $("project").replaceChildren(el("p", { role: "status" }, "Loading…"));
   try {
     const response = await fetch(`data/${id}.json`);
@@ -503,6 +535,7 @@ async function start() {
     changed();
     $("q").focus();
   });
+  $("random").addEventListener("click", () => openRandom());
   $("more").addEventListener("click", () => {
     const first = shown;
     shown += PAGE;

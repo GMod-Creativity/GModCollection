@@ -479,7 +479,7 @@ def stamp_assets(page):
 
     with open(page, encoding="utf-8", newline="") as f:
         text = f.read()
-    text = re.sub(r'(href|src)="([\w-]+\.(?:css|js|svg))"', stamp, text)
+    text = re.sub(r'(href|src)="([\w-]+\.(?:css|js|svg|jpg))"', stamp, text)
     with open(page, "w", encoding="utf-8", newline="") as f:
         f.write(text)
 

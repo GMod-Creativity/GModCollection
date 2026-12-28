@@ -258,14 +258,51 @@ async function viewFile(path, viewer) {
   }
 }
 
+function saveBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  el("a", { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
 async function downloadFile(path, button) {
   button.disabled = true;
   try {
-    const url = URL.createObjectURL(await (await fetchFile(path)).blob());
-    el("a", { href: url, download: baseName(path) }).click();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    saveBlob(await (await fetchFile(path)).blob(), baseName(path));
     button.textContent = "Download";
   } catch {
+    button.textContent = "Failed, try again";
+  }
+  button.disabled = false;
+}
+
+/* every file is loaded separately, so very large packs are left to GitHub */
+const ZIP_FILES = 500, ZIP_BYTES = 100 * 1048576;
+
+/* Saves all files of a version, with its info.md, as one zip. */
+async function downloadAll(version, name, button) {
+  const paths = [`${version.dir}/info.md`, ...version.files.map(file => file[0])];
+  const loaded = new Array(paths.length);
+  let next = 0, done = 0, failed = false;
+  const worker = async () => {
+    while (next < paths.length && !failed) {
+      const i = next++;
+      try {
+        const bytes = new Uint8Array(await (await fetchFile(paths[i])).arrayBuffer());
+        loaded[i] = [`${name}/${paths[i].slice(version.dir.length + 1)}`, bytes];
+      } catch (error) {
+        failed = true;
+        throw error;
+      }
+      if (!failed) button.textContent = `Loading ${++done} of ${paths.length}`;
+    }
+  };
+  button.disabled = true;
+  try {
+    await Promise.all(Array.from({ length: 6 }, worker));
+    saveBlob(makeZip(loaded), `${name}.zip`);
+    button.textContent = "Download all (.zip)";
+  } catch {
+    /* never save a zip with files missing */
     button.textContent = "Failed, try again";
   }
   button.disabled = false;
@@ -319,10 +356,20 @@ function sidebar(detail, version, project) {
   return side;
 }
 
-function fileList(version, viewer) {
+function fileList(detail, version, viewer) {
   const prefix = version.dir.length + 1;
+  const size = version.files.reduce((sum, file) => sum + file[1], 0);
+  let all = null;
+  if (version.files.length > ZIP_FILES || size > ZIP_BYTES) {
+    all = el("p", {}, "Too large to download at once here. ", el("a", { href: githubUrl("tree", version.dir) }, "Open it on GitHub"));
+  } else if (version.files.length > 1) {
+    const folder = baseName(detail.folder).trim();
+    const name = detail.versions.length > 1 ? `${folder} - ${version.label}` : folder;
+    all = el("button", { type: "button", onclick: () => downloadAll(version, name, all) }, "Download all (.zip)");
+  }
   return el("section", { class: "files" },
-    el("h2", {}, `Files (${version.files.length})`),
+    el("div", { class: "files-head" },
+      el("h2", {}, `Files (${version.files.length}${version.files.length ? `, ${fileSize(size)}` : ""})`), all),
     version.files.length ? el("ul", {}, ...version.files.map(([path, size]) => {
       const name = path.slice(prefix);
       const download = el("button", { type: "button", "aria-label": `Download ${name}`, onclick: () => downloadFile(path, download) }, "Download");
@@ -361,7 +408,7 @@ function drawVersion(detail, project, index) {
     el("div", { class: "layout" },
       el("div", { class: "body" },
         pictures.length ? el("div", { class: "gallery" }, ...pictures.map(path => el("img", { src: rawUrl(path), alt: "", loading: "lazy" }))) : null,
-        prose, fileList(version, viewer), viewer),
+        prose, fileList(detail, version, viewer), viewer),
       sidebar(detail, version, project)));
 }
 

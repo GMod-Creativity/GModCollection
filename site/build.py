@@ -470,6 +470,20 @@ def write_json(path, value):
         json.dump(value, f, ensure_ascii=False, separators=(",", ":"))
 
 
+def stamp_assets(page):
+    """Adds ?v=<hash> to the page's own files. Browsers keep files for a while, and
+    without this a visitor can get a new page with an old stylesheet."""
+    def stamp(match):
+        with open(os.path.join(DIST, match[2]), "rb") as f:
+            return f'{match[1]}="{match[2]}?v={hashlib.sha1(f.read()).hexdigest()[:8]}"'
+
+    with open(page, encoding="utf-8", newline="") as f:
+        text = f.read()
+    text = re.sub(r'(href|src)="([\w-]+\.(?:css|js|svg))"', stamp, text)
+    with open(page, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
+
+
 def build(projects, details):
     os.makedirs(os.path.join(DIST, "thumbs"), exist_ok=True)
     data = os.path.join(DIST, "data")
@@ -477,6 +491,7 @@ def build(projects, details):
     os.makedirs(data)
     for name in os.listdir(os.path.join(HERE, "static")):
         shutil.copy(os.path.join(HERE, "static", name), DIST)
+    stamp_assets(os.path.join(DIST, "index.html"))
     open(os.path.join(DIST, ".nojekyll"), "w").close()
 
     try:

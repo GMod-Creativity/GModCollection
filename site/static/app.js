@@ -310,6 +310,8 @@ const tooLarge = files => files.length > ZIP_FILES || files.reduce((sum, file) =
 /* Saves files of a version, with its info.md, as one zip. */
 async function downloadAll(version, files, name, button) {
   button.dataset.label ||= button.textContent;
+  /* the buttons of folders have less room */
+  const short = "short" in button.dataset;
   const paths = [`${version.dir}/info.md`, ...files.map(file => file[0])];
   const loaded = new Array(paths.length);
   let next = 0, done = 0, failed = false;
@@ -323,7 +325,7 @@ async function downloadAll(version, files, name, button) {
         failed = true;
         throw error;
       }
-      if (!failed) button.textContent = `Loading ${++done} of ${paths.length}`;
+      if (!failed) button.textContent = `${short ? "" : "Loading "}${++done} of ${paths.length}`;
     }
   };
   button.disabled = true;
@@ -333,7 +335,7 @@ async function downloadAll(version, files, name, button) {
     button.textContent = button.dataset.label;
   } catch {
     /* never save a zip with files missing */
-    button.textContent = "Failed, try again";
+    button.textContent = short ? "Try again" : "Failed, try again";
   }
   button.disabled = false;
 }
@@ -428,15 +430,10 @@ function treeRows(tree, version, name, viewer, parent = version.dir) {
     const size = folder.all.reduce((sum, file) => sum + file[1], 0);
     const details = el("details", {}, el("summary", {}, el("span", { class: "name" }, label),
       el("span", { class: "size" }, `${folder.all.length} file${folder.all.length === 1 ? "" : "s"}, ${fileSize(size)}`)));
+    const path = `${parent}/${label}`;
     const fill = () => {
       if (details.children.length > 1) return;
-      const path = `${parent}/${label}`;
-      const zip = el("button", { type: "button", onclick: () => downloadAll(version, folder.all, `${name} - ${label.replaceAll("/", " - ")}`, zip) }, "Download folder (.zip)");
-      details.append(el("ul", {},
-        /* a folder with everything in it already has the button above the list */
-        folder.all.length < 2 || folder.all.length === version.files.length ? null
-          : el("li", {}, tooLarge(folder.all) ? el("a", { href: githubUrl("tree", path) }, "Open this folder on GitHub") : zip),
-        ...treeRows(folder, version, name, viewer, path)));
+      details.append(el("ul", {}, ...treeRows(folder, version, name, viewer, path)));
     };
     details.addEventListener("toggle", fill);
     /* nothing else to choose from, so open it right away */
@@ -444,7 +441,15 @@ function treeRows(tree, version, name, viewer, parent = version.dir) {
       fill();
       details.open = true;
     }
-    return el("li", { class: "folder" }, details);
+    /* a folder with everything in it already has the button above the list */
+    let action = null;
+    if (folder.all.length > 1 && folder.all.length < version.files.length) {
+      action = tooLarge(folder.all)
+        ? el("a", { class: "folder-action", href: githubUrl("tree", path), "aria-label": `Open ${label} on GitHub` }, "On GitHub")
+        : el("button", { type: "button", class: "folder-action", title: "Download this folder as .zip", "aria-label": `Download folder ${label} as zip`,
+          "data-short": "", onclick: () => downloadAll(version, folder.all, `${name} - ${label.replaceAll("/", " - ")}`, action) }, "Download");
+    }
+    return el("li", { class: "folder" }, details, action);
   });
   return [...folders, ...tree.files.sort((a, b) => byName(a[1], b[1])).map(([file, label]) => fileRow(file, label, viewer))];
 }
@@ -586,7 +591,7 @@ function drawVersion(detail, project, index) {
     el("div", { class: "project-nav" },
       el("a", { class: "back", href: lastList }, "Back to results"),
       history.state?.random && randomPool().some(p => p.id !== project.id)
-        ? el("button", { type: "button", onclick: () => openRandom(project.id) }, "Another random") : null),
+        ? el("button", { type: "button", class: "random", onclick: () => openRandom(project.id) }, "Another random") : null),
     el("h1", { tabindex: "-1" }, version.title),
     el("p", { class: "types" }, ...typeLabels(project)),
     ...(switcher ? [switcher] : []),

@@ -11,7 +11,7 @@
 ### Publication Info
 
 - Title: Death From Above
-- Date (dd-mm-yyyy): February 12, 2018
+- Date (dd-mm-yyyy): 12-02-2018
 - Source: Wiremod Discord: Contraptions Archived
 - Source Accessed (dd-mm-yyyy): 29-08-2025
 

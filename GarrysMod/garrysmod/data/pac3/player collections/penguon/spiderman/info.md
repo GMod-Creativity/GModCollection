@@ -11,7 +11,7 @@
 ### Publication Info
 
 - Title: Spider-Man Movement pac - gmod pac3
-- Date (dd-mm-yyyy):  20-08-2023
+- Date (dd-mm-yyyy): 20-08-2023
 - Source: https://www.youtube.com/watch?v=kvcFCJ3VWPc
 - Source: https://www.dropbox.com/scl/fi/8iy6j7bohec0zy7taufjk/spiderman-trimmed.txt?rlkey=u39wokgrkouxp9sd5wortwvo4&e=1&st=1k7qyiec&dl=0
 - Source Accessed (dd-mm-yyyy): 28-09-2025

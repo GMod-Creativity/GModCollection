@@ -8,7 +8,7 @@
 
 ### Publication Info
 
-- Date: June 10, 2024
+- Date (dd-mm-yyyy): 10-06-2024
 
 ## Description
 

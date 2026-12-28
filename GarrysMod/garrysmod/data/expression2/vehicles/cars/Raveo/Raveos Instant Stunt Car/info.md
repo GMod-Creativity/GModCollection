@@ -9,7 +9,7 @@
 ### Publication Info
 
 - Title: [E2] Raveos Instant Stunt Car!
-- Date (mm-yyyy): 20-01-2014
+- Date (dd-mm-yyyy): 20-01-2014
 - Source: https://web.archive.org/web/20150505013837/http://www.wiremod.com:80/forum/finished-contraptions/32629-e2-raveos-instant-stunt-car.html
 - Source Accessed (dd-mm-yyyy): 04-09-2025
 

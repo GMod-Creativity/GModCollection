@@ -9,7 +9,7 @@
 ### Publication Info
 
 - Title: HoloMech
-- Date (dd-mm-yyyy): 02-18-2010
+- Date (dd-mm-yyyy): 18-02-2010
 - Source: https://web.archive.org/web/20160504221317/http://www.wiremod.com:80/forum/finished-contraptions/18274-holomech.html
 - Source Accessed (dd-mm-yyyy): 04-09-2025
 

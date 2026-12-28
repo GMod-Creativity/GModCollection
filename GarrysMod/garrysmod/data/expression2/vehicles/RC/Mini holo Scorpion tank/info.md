@@ -10,7 +10,7 @@
 ### Publication Info
 
 - Title: Mini holo Scorpion tank
-- Date (mm-yyyy): 10-08-2015
+- Date (dd-mm-yyyy): 10-08-2015
 - Source: https://web.archive.org/web/20150924063608/http://www.wiremod.com:80/forum/finished-contraptions/34718-mini-holo-scorpion-tank.html
 - Source: https://pastebin.com/39gxNpvp
 - Source Accessed (dd-mm-yyyy): 30-08-2025

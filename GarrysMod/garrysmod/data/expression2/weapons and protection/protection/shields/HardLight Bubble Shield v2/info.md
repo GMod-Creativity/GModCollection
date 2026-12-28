@@ -15,6 +15,10 @@
 - Source: https://www.youtube.com/watch?v=JSQ7N1btUAc
 - Source Accessed (dd-mm-yyyy): 29-08-2025
 
+### GMod Collection Comment
+
+- GModCollection Comment: The saved code is not valid Expression 2 and does not match this description (no 8192hp, no 30 second duration), so it is probably not the author's real chip. The forum post had the real one attached as an Advanced Duplicator 2 file.
+
 ## Description
 
 I made a post a little while back of an experimental E2 of sort of a personal bubble shield that protects the player. After I dropped gmod for a bit and recently came back and saw how messy the original code was and how kinda buggy it was, I decided to remake it from the ground up, and even make it a public version!

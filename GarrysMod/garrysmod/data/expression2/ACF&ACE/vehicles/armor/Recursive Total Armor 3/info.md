@@ -23,7 +23,7 @@
 - Source: https://www.youtube.com/watch?v=p-cm2zwp9gI
 - Source Accessed (dd-mm-yyyy): 06-08-2025
 
-## Desciption
+## Description
 
 Video explaining the chip:  
 [YouTube - Garry's Mod: Wiremod Expression 2 (E2) Collection Download at Pastebin!](https://www.youtube.com/watch?v=p-cm2zwp9gI)

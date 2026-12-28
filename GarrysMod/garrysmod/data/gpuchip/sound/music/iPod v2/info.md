@@ -38,5 +38,5 @@ I decided to re-make my really old iPod that everyone seemed to like. This versi
 
 ### Images
 
-![image1](./data/adv_duplicator/gmflatgrass0020.jpg)
-![image2](./data/adv_duplicator/gmflatgrass0022.jpg)
+![image1](./gmflatgrass0020.jpg)
+![image2](./gmflatgrass0022.jpg)

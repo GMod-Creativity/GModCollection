@@ -157,7 +157,7 @@
 ### 15. PackTanks (Tanks)
 
 - Date (dd-mm-yyyy): 14-12-2022
-- Edited Date (dd-mm-yyyy): 17 dec 2022
+- Edited Date (dd-mm-yyyy): 17-12-2022
 - Source: https://steamcommunity.com/groups/construct17/discussions/0/3223871682619595496/
 - Source: https://drive.google.com/drive/folders/1fIIy5Yu5tkYL2WKgFpZfh2f41LcVFEnB
 - Source Accessed (dd-mm-yyyy): 19-07-2025

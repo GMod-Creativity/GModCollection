@@ -11,7 +11,7 @@
 ### Publication Info
 
 - Title: [Gmod] Pac3 Metro Outfits Showcase {DOWNLOADS}
-- Date (dd-mm-yyyy): 6-08-2017
+- Date (dd-mm-yyyy): 06-08-2017
 - Source: https://www.youtube.com/watch?v=HeRdgCJW2uc
 - Source: https://puu.sh/x3gSY/ae8d70a872.txt
 - Source: https://puu.sh/x3gSV/879d185b41.txt

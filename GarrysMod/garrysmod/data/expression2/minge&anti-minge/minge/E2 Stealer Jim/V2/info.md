@@ -10,7 +10,7 @@
 ### Publication Info
 
 - Title: E2 Stealer Fix/Update
-- Date: 10-06-2015
+- Date (dd-mm-yyyy): 10-06-2015
 - Source: https://web.archive.org/web/20150824182937/http://www.wiremod.com:80/forum/finished-contraptions/34505-e2-stealer-fix-update.html
 - Source: https://www.youtube.com/watch?v=cgOothTu8O4
 - Source Accessed (dd-mm-yyyy): 16-08-2025

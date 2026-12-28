@@ -11,7 +11,7 @@
 ### Publication Info
 
 - Title: [E2] Chat Encrypter
-- Date (dd-mm-yyyy): 08-16-2014
+- Date (dd-mm-yyyy): 16-08-2014
 - Source: https://web.archive.org/web/20150304054934/http://www.wiremod.com:80/forum/finished-contraptions/33452-e2-chat-encrypter.html
 - Source: https://web.archive.org/web/20161021181605/https://www.youtube.com/watch?v=6SP3-MoH2QY
 - Source Accessed (dd-mm-yyyy): 06-08-2025

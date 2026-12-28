@@ -16,7 +16,7 @@
 ## Description
 
 > [!Warning]
-> High ops when a lot of players.
+> High ops when there are a lot of players.
 
 I got bored a few days ago, and decided to make something based on one prop. It was an arrow prop from the SProps addon, it just looked too cool not to be used.  
 Anyway, this chip points to every player on the map, the arrows are also colored based on the players team color.  

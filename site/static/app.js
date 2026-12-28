@@ -376,6 +376,8 @@ function sidebar(detail, version, project) {
       el("a", { href: listHash({ site, type: project.type === "Pack" ? "Pack" : "" }) }, `More from ${site}`))));
   }
   side.append(el("h2", {}, "How to use it"));
+  side.append(el("p", {}, version.locks.length ? "SteamID or name: must be changed, see the notice on this page."
+    : version.checked ? "SteamID or name: nothing found that you have to change." : "SteamID or name: nothing found, but some dupes could not be checked."));
   if (detail.target) {
     side.append(el("p", {}, "Put the files in this folder inside your GarrysMod folder:"), el("p", {}, el("code", {}, detail.target)));
   } else {
@@ -564,6 +566,41 @@ function openPicture(button) {
   dialog.showModal();
 }
 
+/* What a script does when it is used by someone who is not its author; build.py finds these */
+const LOCK_EFFECTS = {
+  removes: "otherwise it removes or breaks itself",
+  duped: "only needed if you use it in a dupe, otherwise it removes itself there",
+  commands: "otherwise it runs console commands on your game",
+  sends: "otherwise it sends your name and SteamID to a website of the author, or delete that line",
+};
+
+function lockNotice(version) {
+  const files = new Map();
+  for (const lock of version.locks) files.set(lock[0], [...(files.get(lock[0]) || []), lock]);
+  if (!files.size) return null;
+  const rows = [...files].map(([path, locks]) => {
+    const [, line, by, , effect] = locks[0];
+    const lines = [...new Set(locks.map(lock => lock[1]))];
+    const values = [...new Set(locks.map(lock => lock[3]))];
+    const where = line ? `on line ${lines.join(" and ")}` : "in the chip inside this dupe";
+    return el("li", {}, el("strong", {}, baseName(path)), `: change `, ...values.flatMap((value, i) => [i ? " and " : "", el("code", {}, value)]),
+      ` ${where} to your own ${by === "name" ? "Steam name" : "SteamID"}, ${LOCK_EFFECTS[effect]}.`);
+  });
+  const many = rows.length > 3;
+  return el("section", { class: "notice", "aria-label": "Before you use it" },
+    el("h2", {}, many ? `${rows.length} files here check who uses them` : "Change this before you use it"),
+    many ? el("details", {}, el("summary", {}, "Show what to change"), el("ul", {}, ...rows)) : el("ul", {}, ...rows));
+}
+
+/* Ctrl+A in the code selects the code and not the whole page */
+function selectCode(event) {
+  if (event.key.toLowerCase() !== "a" || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
+  const code = event.currentTarget.querySelector("pre");
+  if (!code) return;
+  event.preventDefault();
+  getSelection().selectAllChildren(code);
+}
+
 function drawVersion(detail, project, index) {
   request++;
   const version = detail.versions[index];
@@ -577,7 +614,7 @@ function drawVersion(detail, project, index) {
   groupPictures(prose);
   const pictures = version.shown.length ? [] :
     version.files.map(file => file[0]).filter(path => /\.(png|jpe?g|gif|webp)$/i.test(path)).slice(0, 6);
-  const viewer = el("section", { class: "viewer", "aria-label": "File contents" });
+  const viewer = el("section", { class: "viewer", "aria-label": "File contents", onkeydown: selectCode });
   const switcher = detail.versions.length > 1 ? el("div", { class: "versions", role: "group", "aria-label": "Version" },
     ...detail.versions.map((item, i) => el("button", {
       type: "button", "aria-pressed": String(i === index),
@@ -598,7 +635,7 @@ function drawVersion(detail, project, index) {
     el("div", { class: "layout" },
       el("div", { class: "body" },
         pictures.length ? el("div", { class: "gallery" }, ...pictures.map(path => el("img", { src: rawUrl(path), alt: "", loading: "lazy" }))) : null,
-        prose, fileList(detail, version, viewer), viewer),
+        lockNotice(version), prose, fileList(detail, version, viewer), viewer),
       sidebar(detail, version, project)));
   makeZoomable($("project").querySelector(".body"));
 }

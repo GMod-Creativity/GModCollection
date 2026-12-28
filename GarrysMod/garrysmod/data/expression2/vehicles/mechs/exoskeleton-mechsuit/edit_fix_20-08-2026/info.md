@@ -18,7 +18,7 @@
 
 ### GMod Collection Comment
 
-- GModCollection Comment: This chip only works for its author. It removes itself unless your SteamID matches the one in the `owner():steamID()` check near the top.
+- GModCollection Comment: Change the SteamID on line 19 to your own before you use this chip, otherwise it removes itself.
 
 ## Description
 

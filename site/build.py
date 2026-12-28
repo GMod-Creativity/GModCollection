@@ -16,6 +16,7 @@ import hashlib
 import html
 import http.server
 import json
+import lzma
 import os
 import re
 import shutil
@@ -496,6 +497,87 @@ def excerpt(info):
     return ""
 
 
+# a quick look first, the full check is slow on large dupes
+CHECKS_NAME = re.compile(r":(?:steamID|name)\(\)\s*[!=]=|findPlayerBySteamID\(")
+# owner():steamID() != "STEAM_0:0:1", also through a variable that holds the owner
+QUOTE = "[\"\ufffd]"
+OWNER_CHECK = re.compile(
+    r"(?P<not>!\(\s*)?\b(?P<who>(?:entity\(\):)?owner\(\)|[A-Z]\w*)(?::(?P<by>steamID|name)\(\)\s*(?P<is>[!=]=)\s*|\s*!=\s*findPlayerBySteamID\()"
+    + QUOTE + r"(?P<value>[^\"\ufffd\n]+)" + QUOTE)
+
+
+def closing(text, start, pair):
+    """The place after the bracket that closes the one at start."""
+    depth = 0
+    for i in range(start, len(text)):
+        depth += (text[i] == pair[0]) - (text[i] == pair[1])
+        if not depth:
+            return i + 1
+    return len(text)
+
+
+def read_code(rel, size):
+    """The text of a script or dupe, or None when it can not be read."""
+    if size > 1.5e6 or not re.search(r"(\.(txt|e2|lua)|/[^/.]+)$", rel, re.I):
+        return ""
+    with open(native(rel), "rb") as f:
+        raw = f.read()
+    if raw.startswith(b"AD2F"):
+        try:
+            raw = lzma.LZMADecompressor(format=lzma.FORMAT_ALONE).decompress(raw[raw.index(b"\x5d\x00\x00"):], 20_000_000)
+        except (lzma.LZMAError, ValueError, EOFError):
+            return None
+    return raw.decode("utf-8", "replace")
+
+
+def read_all(files):
+    """Every script and dupe as (file, text), several at a time because unpacking dupes is slow."""
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        yield from zip((rel for rel, _ in files), pool.map(lambda file: read_code(*file), files))
+
+
+def find_locks(files):
+    """Scripts that only work for their author: ([[file, line, name or steamID, value, effect]], all files read?)."""
+    locks, complete = [], True
+    for rel, text in read_all(files):
+        if text is None:
+            complete = False
+            continue
+        if "owner()" not in text or not CHECKS_NAME.search(text):
+            continue
+        dupe = text.startswith("[Info]") or "/advdupe2" in rel.lower() or "\x00" in text[:2000]
+        # comments become spaces, so the line numbers stay right
+        text = re.sub(r"#\[[\s\S]*?(?:\]#|\Z)|^[ \t]*#(?!ifn?def|else|endif|include)[^\n]*", lambda m: re.sub(r"[^\n]", " ", m[0]), text, flags=re.M)
+        for check in OWNER_CHECK.finditer(text):
+            if check["is"] == "==" and not check["not"]:
+                continue
+            who = check["who"]
+            if not who.endswith("owner()") and not re.search(rf"\b{who}\s*=\s*owner\(\)", text):
+                continue
+            start = text.rfind("if", 0, check.start())
+            opening = text.find("(", start)
+            if start < 0 or opening > check.start():
+                continue
+            end = closing(text, opening, "()")
+            block = re.match(r"\s*\{", text[end:])
+            if end < check.end() or not block:
+                continue
+            condition, body = text[opening:end], text[end:closing(text, end + block.end() - 1, "{}")]
+            if re.search(r"httpRequest\(", body):
+                effect = "sends"
+            elif re.search(r"\bconcmd\(", body):
+                effect = "commands"
+            elif re.search(r"selfDestruct|propDelete\(|constraintBreak\(", body):
+                effect = "duped" if re.search(r"dupe(d|finished)\(\)", condition) and "first()" not in condition else "removes"
+            else:
+                continue
+            line = 0 if dupe else text.count("\n", 0, check.start()) + 1
+            lock = [rel, line, "name" if check["by"] == "name" else "SteamID", check["value"], effect]
+            if lock not in locks:
+                locks.append(lock)
+    return locks, complete
+
+
 def collect():
     files = list_files()
     problems = []
@@ -561,6 +643,7 @@ def collect():
                 "label": os.path.basename(v["dir"]), "title": v["title"], "dir": v["dir"],
                 "meta": v["meta"], "html": v["html"], "files": sorted(v["files"]),
                 "shown": sorted(set(v["images"])),
+                **dict(zip(("locks", "checked"), find_locks(sorted(v["files"])))),
             } for v in versions],
         }
     return projects, details, problems

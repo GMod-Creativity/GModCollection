@@ -16,6 +16,10 @@
 - Source: https://www.youtube.com/watch?v=HIF55g4cmRw
 - Source Accessed (dd-mm-yyyy): 18-08-2026
 
+### GMod Collection Comment
+
+- GModCollection Comment: This chip only works for its author. It removes itself unless your SteamID matches the one in the `owner():steamID()` check near the top.
+
 ## Description
 
 ![image1](./image1.jpg)

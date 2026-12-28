@@ -9,7 +9,7 @@
 ### Publication Info
 
 - Title: Custom Pod Controller
-- Date (mm-yyyy): 11-10-2021
+- Date (dd-mm-yyyy): 11-10-2021
 - Source: ACF Discord: help
 - Source Accessed (dd-mm-yyyy): 28-09-2025
 

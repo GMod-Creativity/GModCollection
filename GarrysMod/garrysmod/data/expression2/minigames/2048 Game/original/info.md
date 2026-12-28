@@ -9,7 +9,7 @@
 ### Publication Info
 
 - Title: [E2] 2048 Game
-- Date: 19-03-2014
+- Date (dd-mm-yyyy): 19-03-2014
 - Source: https://web.archive.org/web/20150304053004/http://www.wiremod.com:80/forum/finished-contraptions/32859-e2-2048-game.html
 - Source Accessed (dd-mm-yyyy): 16-08-2025
 

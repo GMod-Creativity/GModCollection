@@ -10,7 +10,7 @@
 
 - Title: Oscilloscope radar (uses a target finder not a ranger)
 - Date (dd-mm-yyyy): 16-01-2023
-- Source: Wiremod Discord: Contrpations
+- Source: Wiremod Discord: Contraptions
 - Source Accessed (dd-mm-yyyy): 29-08-2025
 
 ## Description

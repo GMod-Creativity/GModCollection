@@ -12,7 +12,7 @@
 ### Publication Info
 
 - Title: Dragon Tail pac3
-- Date (dd-mm-yyyy): 9-10-2017
+- Date (dd-mm-yyyy): 09-10-2017
 - Source: https://pastebin.com/YWeR2ied
 - Source Accessed (dd-mm-yyyy): 20-06-2025
 

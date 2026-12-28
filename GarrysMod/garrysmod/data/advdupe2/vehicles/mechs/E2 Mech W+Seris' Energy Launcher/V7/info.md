@@ -1,4 +1,4 @@
-# Advanced Duplicator 2 - [E2] Spy Camera
+# Advanced Duplicator 2 - E2 Mech V7 (released with [E2] Spy Camera)
 
 ## Details
 
@@ -12,7 +12,7 @@
 
 ### Publication Info
 
-- Title: [E2] Spy Camera
+- Title: E2 Mech V7 (released with [E2] Spy Camera)
 - Date (dd-mm-yyyy): 25-01-2014
 - Source: https://web.archive.org/web/20150501100152/https://www.wiremod.com/forum/finished-contraptions/32661-e2-spy-camera.html
 - Source: https://www.mediafire.com/file/iv25796we7g6920

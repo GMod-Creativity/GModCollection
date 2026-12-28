@@ -10,7 +10,7 @@
 ### Publication Info
 
 - Title: [E2] The Floor Is Lava!
-- Date: 07-08-2014
+- Date (dd-mm-yyyy): 07-08-2014
 - Source: https://web.archive.org/web/20150429022145/http://www.wiremod.com:80/forum/finished-contraptions/33415-e2-floor-lava.html
 - Source Accessed (dd-mm-yyyy): 17-08-2025
 

@@ -1,4 +1,4 @@
-# Advanced Duplicator 2 - [E2] Spy Camera
+# Advanced Duplicator - [E2] Spy Camera
 
 ## Details
 

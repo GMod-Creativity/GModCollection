@@ -15,7 +15,7 @@
 ### Publication Info
 
 - Title: [E2] Instant Chassis V2
-- Date (mm-yyyy): 08-10-2011
+- Date (dd-mm-yyyy): 08-10-2011
 - Source: https://web.archive.org/web/20150716034205/http://www.wiremod.com:80/forum/finished-contraptions/28138-e2-instant-chassis-v2.html
 - Source: https://pastebin.com/HFf13V01
 - Source Accessed (dd-mm-yyyy): 22-08-2025

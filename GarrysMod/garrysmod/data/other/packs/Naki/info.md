@@ -77,7 +77,7 @@
 ### 10. E2-Pets-by-Naki-main
 
 - Description: all of my e2 pets will be here
-- Date (dd-mm-yyyy): Sep 26-09-2021
+- Date (dd-mm-yyyy): 26-09-2021
 - Source: https://github.com/4naki/E2-Pets-by-Naki
 - Source Accessed (dd-mm-yyyy): 02-08-2025
 - Pack Type: expression2
@@ -156,7 +156,7 @@
 
 ### 21. metal-gear-ray-main
 
-- Date (dd-mm-yyyy): 01-10 2022
+- Date (dd-mm-yyyy): 01-10-2022
 - Source: https://github.com/4naki/metal-gear-ray
 - Source Accessed (dd-mm-yyyy): 02-08-2025
 - Pack Type: expression2

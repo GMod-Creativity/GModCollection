@@ -52,7 +52,7 @@
 ### 6. Podracer Cables and Power Coupling
 
 - Title: Podracer Cables and Power Coupling
-- Date (dd-mm-yyyy): Jul 08-07-2021
+- Date (dd-mm-yyyy): 08-07-2021
 - Source: https://pastebin.com/VwJdhLiK
 - Source Accessed (dd-mm-yyyy): 24-08-2025
 

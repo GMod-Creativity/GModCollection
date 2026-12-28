@@ -27,7 +27,7 @@
 ### 3. DakTek Gun Chip
 
 - Title: DakTek Gun Chip
-- Date (dd-mm-yyyy): May 30th, 2017
+- Date (dd-mm-yyyy): 30-05-2017
 - Source: https://pastebin.com/W34fCiSd
 - Source Accessed (dd-mm-yyyy): 10-01-2026
 

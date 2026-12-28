@@ -13,7 +13,7 @@
 - Date (dd-mm-yyyy): 29-01-2014
 - Source: https://web.archive.org/web/20150429011857/http://www.wiremod.com/forum/finished-contraptions/32672-e2-box-o-e2s-super-long-thread.html
 - Source: https://www.mediafire.com/?pobqbb3w5gz53j6
-- Date Accessed (dd-mm-yyyy): 22-08-2025
+- Source Accessed (dd-mm-yyyy): 22-08-2025
 
 ## [E2] Box o' E2's [Super long thread]
 

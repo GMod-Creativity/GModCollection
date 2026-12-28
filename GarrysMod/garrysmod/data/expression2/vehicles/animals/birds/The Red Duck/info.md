@@ -14,7 +14,7 @@
 ### Publication Info
 
 - Title: DUCKY BEST FRIEND V 1.0 ( 5 YEARS OLD, V2.0 SOON! )
-- Date (mm-yyyy): 01-08-2014
+- Date (dd-mm-yyyy): 01-08-2014
 - Source: https://steamcommunity.com/sharedfiles/filedetails/?id=294243127
 - Source Accessed (dd-mm-yyyy): 04-09-2025
 

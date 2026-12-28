@@ -9,9 +9,9 @@
 - YouTube: https://www.youtube.com/channel/UCfynRS2GwIwrOjcoj5_j3Eg
 - Github: https://github.com/IronManhood
 
-### Orignal Author
+### Original Author
 
-- Orignal Author: XninjazXxx (gato) (Devoided) (Azule)
+- Original Author: XninjazXxx (gato) (Devoided) (Azule)
 - Steam Profile: https://steamcommunity.com/profiles/76561198054661508
 - YouTube: https://www.youtube.com/channel/UC-6WOjHUNpGwkk3fVCfrhGQ
 
@@ -22,12 +22,12 @@
 - Source: https://web.archive.org/web/20150429092405/http://www.wiremod.com/forum/finished-contraptions/33095-e2-prop-shooter-remembers-things.html
 - Source Accessed (dd-mm-yyyy): 22-08-2025
 
-### Orignal Publication Info
+### Original Publication Info
 
-- Orignal Title: [E2]Prop Shooter That Remembers Things!
-- Orignal Date (dd-mm-yyyy): 27-05-2014
-- Orignal Source: https://web.archive.org/web/20150429092405/http://www.wiremod.com/forum/finished-contraptions/33095-e2-prop-shooter-remembers-things.html
-- Orignal Source Accessed (dd-mm-yyyy): 22-08-2025
+- Original Title: [E2]Prop Shooter That Remembers Things!
+- Original Date (dd-mm-yyyy): 27-05-2014
+- Original Source: https://web.archive.org/web/20150429092405/http://www.wiremod.com/forum/finished-contraptions/33095-e2-prop-shooter-remembers-things.html
+- Original Source Accessed (dd-mm-yyyy): 22-08-2025
 
 ## Description
 

@@ -1,14 +1,22 @@
+# Expression 2 - [E2] - Hologram Rubik's Cube - OmicroN
+
+## Details
+
+### Author
+
 - Author: OmicroN
 - Steam Profile: https://steamcommunity.com/profiles/76561197978386457
 - YouTube: https://www.youtube.com/@omicronium
 - Github: https://github.com/OmicroNiuM
-<!-- -->
+
+### Publication Info
+
 - Title: [E2] - Hologram Rubik's Cube - OmicroN
 - Date (dd-mm-yyyy): 12-06-2013
 - Source: https://web.archive.org/web/20150317212511/http://www.wiremod.com/forum/finished-contraptions/31876-e2-hologram-rubiks-cube-omicron.html
 - Source Accessed (dd-mm-yyyy): 11-08-2025
 
-## [E2] - Hologram Rubik's Cube - OmicroN
+## Description
 
 Hello people of Wiremod,
 

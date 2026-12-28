@@ -11,7 +11,7 @@
 ### Publication Info
 
 - Title: M12 Warthog - Halo series
-- Date (mm-yyyy): 14-01-2011
+- Date (dd-mm-yyyy): 14-01-2011
 - Source: https://web.archive.org/web/20160503034106/http://www.wiremod.com:80/forum/finished-contraptions/24367-m12-warthog-halo-series.html
 - Source: https://web.archive.org/web/20190819194046/http://www.cipher-ultra.com/gmod/land/warthog.html
 - Source: https://web.archive.org/web/20120522074317/http://www.garrysmod.org/downloads/?a=view&id=116434

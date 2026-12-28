@@ -15,7 +15,7 @@
 ### Publication Info
 
 - Title: [Tutorial] Gmod Prop Mech
-- Date (dd-mm-yyyy): Apr 11-04-2018
+- Date (dd-mm-yyyy): 11-04-2018
 - Source: https://www.youtube.com/watch?v=rjbTh37FkZ0
 - Source: https://www.mediafire.com/file/2pyhdmvh8v42vf7/Mech_Base.txt
 - Source Accessed (dd-mm-yyyy): 10-01-2025

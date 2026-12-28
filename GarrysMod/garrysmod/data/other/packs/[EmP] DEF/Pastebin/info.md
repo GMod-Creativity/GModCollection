@@ -141,7 +141,7 @@
 ### 19. CTMC v1.3.0
 
 - Title: CTMC v1.3.0
-- Date (dd-mm-yyyy): Apr 01-04-2020
+- Date (dd-mm-yyyy): 01-04-2020
 - Source: https://pastebin.com/DAnA5kAT
 - Source Accessed (dd-mm-yyyy): 21-08-2025
 

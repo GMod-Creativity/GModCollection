@@ -12,7 +12,7 @@
 ### Publication Info
 
 - Title: Character Poser
-- Date (dd-mm-yyyy): March 7, 2020
+- Date (dd-mm-yyyy): 07-03-2020
 - Source: Wiremod Discord
 - Source Accessed (dd-mm-yyyy): 06-08-2025
 

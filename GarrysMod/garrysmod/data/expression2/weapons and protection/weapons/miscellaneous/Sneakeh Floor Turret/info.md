@@ -6,6 +6,7 @@
 
 - Author: CATNIP7
 - YouTube: https://www.youtube.com/@TheCatnipify
+- YouTube: https://www.youtube.com/@IxXCatnipXxI
 
 ### Publication Info
 

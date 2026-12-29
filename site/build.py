@@ -502,7 +502,7 @@ def find_editors(versions):
 
 def split_author(author):
     """"Name (alias) (alias (x))" -> "Name", ["alias", "alias (x)"]; app.js does the same."""
-    found = re.match(r"(.+?)(?:\s*\((?:[^()]|\([^()]*\))+\))+\s*$", author)
+    found = re.match(r"(.+?)(?:\s+\((?:[^()]|\([^()]*\))+\))+\s*$", author)
     if not found:
         return author, []
     return found[1], [a.strip() for a in re.findall(r"\(((?:[^()]|\([^()]*\))+)\)", author[len(found[1]):])]

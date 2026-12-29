@@ -21,7 +21,7 @@ const encodePath = path => path.split("/").map(encodeURIComponent).join("/");
 const rawUrl = path => data.raw + encodePath(path);
 const githubUrl = (kind, path) => `${data.github}/${kind}/${data.branch}/${encodePath(path)}`;
 /* "Name (alias) (alias)" -> "Name", so one author is one filter entry */
-const shortName = author => author.match(/^(.+?)(?:\s*\((?:[^()]|\([^()]*\))+\))+\s*$/)?.[1] || author;
+const shortName = author => author.match(/^(.+?)(?:\s+\((?:[^()]|\([^()]*\))+\))+\s*$/)?.[1] || author;
 /* "Name (alias) (alias (x))" -> ["alias", "alias (x)"] */
 const aliasesOf = author => shortName(author) === author ? []
   : [...author.slice(shortName(author).length).matchAll(/\(((?:[^()]|\([^()]*\))+)\)/g)].map(match => match[1].trim());

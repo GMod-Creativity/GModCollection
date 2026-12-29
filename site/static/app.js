@@ -244,7 +244,7 @@ function fillSelect(name, label, values, selected, sorter) {
   if (selected && !counts.has(selected)) counts.set(selected, 0);
   const options = [...counts].sort(sorter || ((a, b) => a[0].localeCompare(b[0], "en", { sensitivity: "base" })));
   $(name).replaceChildren(el("option", { value: "" }, label),
-    ...options.map(([value, count]) => el("option", { value, class: name === "type" ? typeClass(value) : value === UNKNOWN ? "unknown" : undefined }, `${value} (${count})`)));
+    ...options.map(([value, count]) => el("option", { value, class: name === "type" ? typeClass(value) : value === UNKNOWN ? "unknown" : undefined }, `${name === "type" && value === "Pack" ? "Packs" : value} (${count})`)));
   $(name).value = selected;
 }
 
@@ -257,7 +257,7 @@ function updateList(state) {
   }
   const found = [...scores.keys()];
   const choices = name => found.filter(project => passes(project, state, name));
-  fillSelect("type", "All except packs", choices("type").map(p => p.type), state.type, (a, b) => b[1] - a[1]);
+  fillSelect("type", "All creations", choices("type").map(p => p.type), state.type, (a, b) => b[1] - a[1]);
   fillSelect("category", "All categories", choices("category").map(p => p.category), state.category);
   fillSelect("author", "All authors", choices("author").flatMap(p => p.names), state.author, (a, b) =>
     (b[0] === UNKNOWN) - (a[0] === UNKNOWN) || a[0].localeCompare(b[0], "en", { sensitivity: "base" }));
@@ -293,6 +293,11 @@ function updateList(state) {
   if (extra && matches.length) $("count").append(", and ", el("button", { type: "button", class: "link", onclick: openPacks }, extra));
   const filtered = Boolean(state.q || FILTERS.some(name => state[name]));
   $("clear").hidden = !filtered;
+  if (!filtered) {
+    const total = data.projects.filter(project => project.type === "Pack").length;
+    if (total) $("count").append(", and ", el("a", { href: listHash({ type: "Pack" }) }, `${total} packs`));
+  }
+  $("about-packs").hidden = state.type !== "Pack";
   /* on the start page: shortcuts to the websites with the most projects */
   $("sites").hidden = filtered;
   if (!filtered) {

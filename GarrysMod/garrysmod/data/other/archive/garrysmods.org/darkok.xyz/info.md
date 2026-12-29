@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: DarkOK (dark)
+- Author: DarkOK
+- Aliases: dark
 - Website: https://darkok.xyz/
 
 ### Publication Info

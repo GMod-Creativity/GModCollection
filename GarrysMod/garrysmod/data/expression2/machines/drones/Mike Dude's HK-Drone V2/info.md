@@ -4,14 +4,16 @@
 
 ### Author
 
-- Author: Mike Dude (Blaylock1988)
+- Author: Mike Dude
+- Aliases: Blaylock1988
 - Steam Profile: https://steamcommunity.com/profiles/76561197972933601
 - YouTube: https://www.youtube.com/user/Blaylock1988
 - Github: https://github.com/Blaylock1988
 
 ### Publisher
 
-- Publisher: Catcher (Lua) (WNxCatcher) (Catchertehsaver)
+- Publisher: Catcher
+- Aliases: Lua, WNxCatcher, Catchertehsaver
 - YouTube: [https://www.youtube.com/@catcher.](https://www.youtube.com/@catcher.)
 - Moddb: https://www.moddb.com/members/catchertehsaver
 

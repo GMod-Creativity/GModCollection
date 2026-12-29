@@ -11,7 +11,8 @@
 
 ### Original Author
 
-- Original Author: XninjazXxx (gato) (Devoided) (Azule)
+- Original Author: XninjazXxx
+- Aliases: gato, Devoided, Azule
 - Steam Profile: https://steamcommunity.com/profiles/76561198054661508
 - YouTube: https://www.youtube.com/channel/UC-6WOjHUNpGwkk3fVCfrhGQ
 

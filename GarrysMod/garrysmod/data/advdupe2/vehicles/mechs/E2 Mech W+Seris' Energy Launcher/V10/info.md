@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: ChupachuGames (coolerthanu9)
+- Author: ChupachuGames
+- Aliases: coolerthanu9
 - Steam Profile: https://steamcommunity.com/profiles/76561198023815430
 - Reddit: https://www.reddit.com/user/ChupachuGames/
 - YouTube: https://www.youtube.com/user/coolerthanu9

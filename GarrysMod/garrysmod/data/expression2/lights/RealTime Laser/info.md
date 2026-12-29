@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Hitman271 (radixdev)
+- Author: Hitman271
+- Aliases: radixdev
 - YouTube: https://www.youtube.com/@Hitman271
 
 ### Publication Info

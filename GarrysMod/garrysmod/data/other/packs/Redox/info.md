@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Redox (wrefgtzweve)
+- Author: Redox
+- Aliases: wrefgtzweve
 - Github: https://github.com/wrefgtzweve
 
 ## Packs

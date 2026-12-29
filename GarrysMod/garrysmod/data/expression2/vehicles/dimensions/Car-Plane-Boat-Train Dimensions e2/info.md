@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: JANS3NTJ333nl ([SSoM] JAN$3NT333 (NL)) (Jan)
+- Author: JANS3NTJ333nl
+- Aliases: [SSoM] JAN$3NT333 (NL), Jan
 
 ### Publication Info
 

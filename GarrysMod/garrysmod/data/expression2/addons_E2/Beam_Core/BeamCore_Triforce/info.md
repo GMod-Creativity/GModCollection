@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Zenith (Zenny) (drusketh) ([Zenith]Games) (zenithgames)
+- Author: Zenith
+- Aliases: Zenny, drusketh, [Zenith]Games, zenithgames
 - Steam Profile: https://steamcommunity.com/profiles/76561198182338335
 - Reddit: https://www.reddit.com/user/Drusketh/
 

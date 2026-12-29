@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: tlarson911 (T_larson911)
+- Author: tlarson911
+- Aliases: T_larson911
 - Steam Profile: https://steamcommunity.com/profiles/76561197988253631
 - YouTube: https://www.youtube.com/@tlarson91119/
 

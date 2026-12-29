@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Spencer The Kid ([MG] Spencer)
+- Author: Spencer The Kid
+- Aliases: [MG] Spencer
 - Steam Profile: https://steamcommunity.com/profiles/76561198037073584
 
 ### Publication Info

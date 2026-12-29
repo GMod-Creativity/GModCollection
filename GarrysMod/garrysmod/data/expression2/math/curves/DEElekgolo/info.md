@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: DEElekgolo (wunkolo)
+- Author: DEElekgolo
+- Aliases: wunkolo
 - Steam Profile: https://steamcommunity.com/profiles/76561197991136523
 - YouTube: https://www.youtube.com/user/DEElekgolo
 - YouTube: https://www.youtube.com/@Wunkolo

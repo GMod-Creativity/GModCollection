@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: RedReaper (Red Reaper) (redreaper2020)
+- Author: RedReaper
+- Aliases: Red Reaper, redreaper2020
 - YouTube: https://www.youtube.com/@redreaper-xe6so
 
 ### Publication Info

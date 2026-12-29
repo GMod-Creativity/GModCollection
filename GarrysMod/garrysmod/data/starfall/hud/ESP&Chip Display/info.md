@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: galaxy (ZeroTut0rials) (GDOGS)
+- Author: galaxy
+- Aliases: ZeroTut0rials, GDOGS
 - Steam Profile: https://steamcommunity.com/profiles/76561198128391261
 - YouTube: https://www.youtube.com/@ZeroTut0rials
 

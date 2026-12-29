@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Whosdr (Whosy) (Whosdr [SASFur])
+- Author: Whosdr
+- Aliases: Whosy, Whosdr [SASFur]
 - Steam Profile: https://steamcommunity.com/profiles/76561197999166057
 - YouTube: https://www.youtube.com/@whosdr
 

@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: steak knife (Dr. Awkward)
+- Author: steak knife
+- Aliases: Dr. Awkward
 
 ### Publication Info
 

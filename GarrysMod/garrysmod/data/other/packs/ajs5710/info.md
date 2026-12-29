@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: ajs5710 (lego1042)
+- Author: ajs5710
+- Aliases: lego1042
 - Steam Profile: https://steamcommunity.com/profiles/76561197987652475
 - Github: https://github.com/ajs5710
 

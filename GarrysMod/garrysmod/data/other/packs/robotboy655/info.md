@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Rubat (Robotboy655) (Robot)
+- Author: Rubat
+- Aliases: Robotboy655, Robot
 - Steam Profile: https://steamcommunity.com/profiles/76561197996891752
 - YouTube: https://www.youtube.com/user/RobotBoy655
 - Github: https://github.com/robotboy655

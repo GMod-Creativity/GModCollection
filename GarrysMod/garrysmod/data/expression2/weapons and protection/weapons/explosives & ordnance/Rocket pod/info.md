@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Seris (AJ10017)
+- Author: Seris
+- Aliases: AJ10017
 - Steam Profile: https://steamcommunity.com/profiles/76561198000118795
 - YouTube: https://www.youtube.com/@Seris_/
 

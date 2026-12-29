@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: AVISIX (Sixmax)
+- Author: AVISIX
+- Aliases: Sixmax
 - Steam Profile: https://steamcommunity.com/profiles/76561198168543780
 - Github: https://github.com/AVISIX
 

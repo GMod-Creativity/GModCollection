@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Raveo (Chey)
+- Author: Raveo
+- Aliases: Chey
 
 ### Publication Info
 

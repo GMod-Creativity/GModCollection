@@ -4,7 +4,8 @@
 
 ### Author
 
-- Publisher: Catcher (Lua) (WNxCatcher) (Catchertehsaver)
+- Publisher: Catcher
+- Aliases: Lua, WNxCatcher, Catchertehsaver
 - YouTube: [https://www.youtube.com/@catcher.](https://www.youtube.com/@catcher.)
 - Moddb: https://www.moddb.com/members/catchertehsaver
 

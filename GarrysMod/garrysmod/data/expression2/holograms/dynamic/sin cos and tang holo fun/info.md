@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Epikly (^4epikly w^0ierd)
+- Author: Epikly
+- Aliases: ^4epikly w^0ierd
 
 ### Publication Info
 

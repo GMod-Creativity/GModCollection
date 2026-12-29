@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: csgdad (dad) (dad188)
+- Author: csgdad
+- Aliases: dad, dad188
 
 ### Publication Info
 

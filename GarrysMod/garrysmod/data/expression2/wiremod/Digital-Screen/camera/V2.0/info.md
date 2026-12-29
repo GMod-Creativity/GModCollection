@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: kira (dumbuz)
+- Author: kira
+- Aliases: dumbuz
 - Steam Profile: https://steamcommunity.com/profiles/76561198132259122
 - Github: https://github.com/dumbuz
 - Pastebin: https://pastebin.com/u/dumbuz

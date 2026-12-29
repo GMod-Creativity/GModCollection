@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: penguon (Penguin) (pasta_penguinie)
+- Author: penguon
+- Aliases: Penguin, pasta_penguinie
 - Steam Profile: https://steamcommunity.com/profiles/76561198121215700
 - YouTube: https://www.youtube.com/@penguon4747
 

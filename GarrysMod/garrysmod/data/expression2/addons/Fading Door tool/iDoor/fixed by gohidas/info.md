@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: gohidas (adosikas)
+- Author: gohidas
+- Aliases: adosikas
 - Github: https://github.com/adosikas
 
 ### Original Author

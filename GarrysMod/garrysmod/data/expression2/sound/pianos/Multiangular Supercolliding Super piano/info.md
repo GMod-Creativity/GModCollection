@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: someguynamedpie (Somepotato)
+- Author: someguynamedpie
+- Aliases: Somepotato
 - Steam Profile: https://steamcommunity.com/profiles/76561197992915189
 
 ### Publication Info

@@ -377,6 +377,7 @@ const fileSize = bytes => bytes < 1024 ? `${bytes} B` : bytes < 1048576 ? `${Mat
 
 /* Turns web addresses in plain text into links. */
 function linkify(text) {
+  text = text.replace(/\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/g, "$1");
   return text.split(/(https?:\/\/[^\s)\]]+)/).map((part, i) => {
     if (i % 2 === 0) return part;
     let label = part;

@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: xznhj8129 (frogmane)
+- Author: xznhj8129
+- Aliases: frogmane
 - Github: https://github.com/xznhj8129
 
 ## Packs

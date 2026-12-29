@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Naki (Nakkitsunami) (dstmnaki) (4naki)
+- Author: Naki
+- Aliases: Nakkitsunami, dstmnaki, 4naki
 - Steam Profile: https://steamcommunity.com/profiles/76561198255904264/
 - Github: https://github.com/dstmnaki
 - YouTube: https://www.youtube.com/@dstmnaki

@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Uocjat (Uocky) (wolfie_the_muppet)
+- Author: Uocjat
+- Aliases: Uocky, wolfie_the_muppet
 
 ### Publication Info
 

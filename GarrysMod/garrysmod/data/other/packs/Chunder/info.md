@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Chunder (ChunderDownUndeR) (CDU) (Ollie 'Stegs')
+- Author: Chunder
+- Aliases: ChunderDownUndeR, CDU, Ollie 'Stegs'
 - Steam Profile: https://steamcommunity.com/profiles/76561198142474106
 - YouTube: https://www.youtube.com/@olliestegscdu4553
 - Discord: V e l c r o #1998

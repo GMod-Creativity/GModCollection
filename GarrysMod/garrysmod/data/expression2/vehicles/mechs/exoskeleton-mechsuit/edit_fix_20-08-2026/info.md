@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: STALKER (Danger_Calzone_) (CleverCabbage)
+- Author: STALKER
+- Aliases: Danger_Calzone_, CleverCabbage
 - Steam Profile: http://steamcommunity.com/profiles/76561197998945516
 - YouTube: https://www.youtube.com/@stalker2602
 - Pastebin: https://pastebin.com/u/Stalker260

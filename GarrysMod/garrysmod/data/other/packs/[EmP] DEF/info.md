@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: [EmP] DEF (ARaccoonNamedDEF) (xEmPx_DEF)
+- Author: [EmP] DEF
+- Aliases: ARaccoonNamedDEF, xEmPx_DEF
 - Steam Profile: https://steamcommunity.com/profiles/76561198100006970
 - Github: https://github.com/ARaccoonNamedDEF
 - YouTube: https://www.youtube.com/@FUNC_DEF

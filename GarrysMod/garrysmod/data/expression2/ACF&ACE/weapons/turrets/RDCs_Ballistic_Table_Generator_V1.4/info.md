@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: RedDeadlyCreeper (RDC)
+- Author: RedDeadlyCreeper
+- Aliases: RDC
 - Steam Profile: https://steamcommunity.com/profiles/76561198042326436
 - YouTube: https://www.youtube.com/@reddeadlycreeper
 - Github: https://github.com/reddeadlycreeper

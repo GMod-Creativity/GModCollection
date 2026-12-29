@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Weem (some.beach)
+- Author: Weem
+- Aliases: some.beach
 
 ### Publication Info
 

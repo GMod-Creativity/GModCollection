@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: dogBaldwin (Boggard "Doggard" Loggardington)
+- Author: dogBaldwin
+- Aliases: Boggard "Doggard" Loggardington
 - Github: https://github.com/dogBaldwin
 
 ## Packs

@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Vurv (Vurv78)
+- Author: Vurv
+- Aliases: Vurv78
 - Steam Profile: https://steamcommunity.com/profiles/76561198151473160
 - Github: https://github.com/thevurv
 

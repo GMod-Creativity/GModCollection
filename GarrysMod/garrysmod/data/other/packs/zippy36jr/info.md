@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: zippy36jr (WiremodDropBox) (KingDaddleDingo) ({AsDn} [xDDGx] zippy36jr)
+- Author: zippy36jr
+- Aliases: WiremodDropBox, KingDaddleDingo, {AsDn} [xDDGx] zippy36jr
 - Steam Profile: https://steamcommunity.com/profiles/76561198085352917
 - Github: https://github.com/zippy36jr
 - Github Organization: https://github.com/WiremodDropBox

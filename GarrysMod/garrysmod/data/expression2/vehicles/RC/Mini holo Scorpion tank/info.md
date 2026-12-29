@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: DrHopper (ragondicon)
+- Author: DrHopper
+- Aliases: ragondicon
 - Pastebin: https://pastebin.com/u/ragondicon
 
 ### Publication Info

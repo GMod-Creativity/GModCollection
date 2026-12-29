@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: sabady (sabadyCZ)
+- Author: sabady
+- Aliases: sabadyCZ
 - Github: https://github.com/sabadyCZ
 - Steam Profile: https://steamcommunity.com/profiles/76561197988983496
 - YouTube: https://www.youtube.com/@sabady

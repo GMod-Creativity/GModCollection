@@ -415,6 +415,17 @@ def parse_info(rel, files, warn):
         if not value:
             continue
         low = key.lower()
+        if low in ("alias", "aliases"):
+            # from here on these are part of the name: "Name (alias) (alias)"
+            person = meta[-1] if meta and re.search(r"(author|publisher)$", meta[-1][1], re.I) else None
+            if not person:
+                warn(rel, "has an 'Aliases' line that is not right below an author or publisher")
+                continue
+            full = person[2] + "".join(f" ({alias.strip()})" for alias in value.split(",") if alias.strip())
+            if authors and person[1].lower().endswith("author"):
+                authors[-1] = full
+            person[2] = full
+            continue
         if low.endswith("author") and value.startswith("<"):
             if value != "<Unknown Author>":
                 warn(rel, f"'{value}' should be '<Unknown Author>'")

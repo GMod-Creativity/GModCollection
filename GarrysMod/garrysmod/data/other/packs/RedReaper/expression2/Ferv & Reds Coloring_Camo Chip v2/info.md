@@ -4,13 +4,15 @@
 
 ### Author
 
-- Author: Fervidusletum (Damnation)
+- Author: Fervidusletum
+- Aliases: Damnation
 - Steam Profile: https://steamcommunity.com/profiles/76561197961226486
 - YouTube: https://www.youtube.com/@fervidusletum
 
 ### Author 2
 
-- Author: RedReaper (Red Reaper) (redreaper2020)
+- Author: RedReaper
+- Aliases: Red Reaper, redreaper2020
 - YouTube: https://www.youtube.com/@redreaper-xe6so
 
 ### Publication Info

@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Alpha_Wolf (Alpha_Wolf.ãƒ¯ã‚¦)
+- Author: Alpha_Wolf
+- Aliases: Alpha_Wolf.ãƒ¯ã‚¦
 
 ### Publication Info
 

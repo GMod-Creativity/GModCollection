@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: XninjazXxx (gato) (Devoided) (Azule)
+- Author: XninjazXxx
+- Aliases: gato, Devoided, Azule
 - YouTube: https://www.youtube.com/channel/UC-6WOjHUNpGwkk3fVCfrhGQ
 
 ### Publication Info

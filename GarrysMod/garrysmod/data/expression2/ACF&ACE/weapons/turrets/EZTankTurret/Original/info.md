@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: SirDobbers (Dman) (Dmanbiker)
+- Author: SirDobbers
+- Aliases: Dman, Dmanbiker
 - Steam Profile: https://steamcommunity.com/profiles/76561197973187542
 - YouTube: https://www.youtube.com/channel/UCeJa31vAS60OlaW1xtPlBPw
 

@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Bubbus (Splambob)
+- Author: Bubbus
+- Aliases: Splambob
 - Github: https://github.com/bubbus
 - Steam Profile: https://steamcommunity.com/profiles/76561197970677684
 - YouTube: https://www.youtube.com/@Splambob

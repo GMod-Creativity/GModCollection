@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: H3xCat (edgarasf123)
+- Author: H3xCat
+- Aliases: edgarasf123
 - Steam Profile: https://steamcommunity.com/profiles/76561198000622892
 - YouTube: https://www.youtube.com/user/edgarasf123
 - Github: https://github.com/edgarasf123

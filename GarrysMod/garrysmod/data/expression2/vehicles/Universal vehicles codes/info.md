@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Versus (Badger130)
+- Author: Versus
+- Aliases: Badger130
 - Steam Profile: https://steamcommunity.com/profiles/76561197990481035
 - YouTube: https://www.youtube.com/@badger13013 
 

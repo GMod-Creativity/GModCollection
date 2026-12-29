@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Paper Clip (glmcd) (glmcdona21) (glmcdona)
+- Author: Paper Clip
+- Aliases: glmcd, glmcdona21, glmcdona
 - Steam Profile: https://steamcommunity.com/profiles/76561197990877852
 - YouTube: https://www.youtube.com/@glmcdona21
 

@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: John (John S. Goober)
+- Author: John
+- Aliases: John S. Goober
 
 ### Publisher
 

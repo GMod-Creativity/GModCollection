@@ -8,7 +8,8 @@
 
 ### Publisher
 
-- Publisher: The Architect of Order (Zan) (Zan The Avali)
+- Publisher: The Architect of Order
+- Aliases: Zan, Zan The Avali
 - Publisher Youtube: https://www.youtube.com/@Earth-To-Zan
 
 ### Publication Info

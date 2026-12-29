@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Meetric (Mee)
+- Author: Meetric
+- Aliases: Mee
 - Steam Profile: https://steamcommunity.com/profiles/76561198390576907
 
 ### Original Author

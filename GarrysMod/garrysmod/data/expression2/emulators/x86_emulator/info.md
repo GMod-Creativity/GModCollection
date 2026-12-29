@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Δp (pizza)
+- Author: Δp
+- Aliases: pizza
 - Steam Profile: https://steamcommunity.com/profiles/76561198433374055
 
 ### Publication Info

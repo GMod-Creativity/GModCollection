@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: clock (ClockEFFX)
+- Author: clock
+- Aliases: ClockEFFX
 - Steam Profile: https://steamcommunity.com/profiles/76561198029798501
 
 ### Publication Info

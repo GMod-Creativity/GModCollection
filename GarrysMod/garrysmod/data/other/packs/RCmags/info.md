@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: RCmags (XXXmags)
+- Author: RCmags
+- Aliases: XXXmags
 - Steam Profile: https://steamcommunity.com/profiles/76561197991496783
 - YouTube: https://www.youtube.com/@XXXmags
 - Github: https://github.com/RCmags

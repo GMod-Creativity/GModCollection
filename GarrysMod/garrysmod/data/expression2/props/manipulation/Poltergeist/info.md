@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: postman ([TBU-TEC] THE P)
+- Author: postman
+- Aliases: [TBU-TEC] THE P
 - Steam Profile: https://steamcommunity.com/profiles/76561197997916844
 - YouTube: https://www.youtube.com/@blankrofl
 

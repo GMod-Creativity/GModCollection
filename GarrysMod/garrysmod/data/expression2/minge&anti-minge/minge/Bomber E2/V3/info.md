@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: 31337 (Excidium De Corona)
+- Author: 31337
+- Aliases: Excidium De Corona
 - Steam Profile: STEAM_0:1:7175408 (Deleted Account)
 
 ### Publication Info

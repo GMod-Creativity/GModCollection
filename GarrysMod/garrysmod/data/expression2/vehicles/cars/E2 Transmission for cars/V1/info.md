@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Monty (Trueharmony) (LowlyForeskin)
+- Author: Monty
+- Aliases: Trueharmony, LowlyForeskin
 - YouTube: https://www.youtube.com/@lowlyestoftheforeskinest
 - Pastebin: https://pastebin.com/u/lowlyforskin
 

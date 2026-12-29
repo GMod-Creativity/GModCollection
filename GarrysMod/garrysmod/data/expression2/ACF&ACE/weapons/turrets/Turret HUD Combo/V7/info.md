@@ -11,7 +11,8 @@
 
 ### Publisher
 
-- Publisher: DeadlyMouse (DatDeadlyMouse)
+- Publisher: DeadlyMouse
+- Aliases: DatDeadlyMouse
 - Steam Profile: https://steamcommunity.com/profiles/76561198153057765
 - YouTube: https://www.youtube.com/channel/UCIbxVLSXiOJs-X4xF4Cd2QQ
 - YouTube: https://www.youtube.com/@datdeadlymouse3890

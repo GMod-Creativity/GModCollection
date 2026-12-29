@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Ultimaximus (valeriedesumo)
+- Author: Ultimaximus
+- Aliases: valeriedesumo
 - Steam Profile: http://steamcommunity.com/profiles/76561198025003452
 - YouTube: https://www.youtube.com/channel/UCx3u3OYZ99l3cF_cOpFmiTg
 - Github: https://github.com/valeriedesumo

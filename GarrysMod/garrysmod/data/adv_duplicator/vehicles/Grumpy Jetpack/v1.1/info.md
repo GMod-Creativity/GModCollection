@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: FridgeOats (Grumpy Hitler) (A Hunter) (yamclam)
+- Author: FridgeOats
+- Aliases: Grumpy Hitler, A Hunter, yamclam
 - YouTube: https://www.youtube.com/@yamclam
 - Steam Profile: https://steamcommunity.com/profiles/76561197983180777
 

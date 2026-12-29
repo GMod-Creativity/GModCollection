@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Cloud (Sirshark10) (IG Holy Stephano)
+- Author: Cloud
+- Aliases: Sirshark10, IG Holy Stephano
 - Pastebin: https://pastebin.com/u/Sirshark10
 - Steam Profile: https://steamcommunity.com/profiles/76561198055508080
 

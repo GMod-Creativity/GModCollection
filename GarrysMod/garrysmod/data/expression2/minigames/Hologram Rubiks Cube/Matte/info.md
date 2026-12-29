@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Matte (azi777)
+- Author: Matte
+- Aliases: azi777
 - Steam Profile: https://steamcommunity.com/profiles/76561197993587755
 - YouTube: https://www.youtube.com/@azzi777
 

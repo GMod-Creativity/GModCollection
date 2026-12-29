@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Foton (Foton63rus)
+- Author: Foton
+- Aliases: Foton63rus
 - Steam Profile: https://steamcommunity.com/profiles/76561198031875647
 - YouTube: https://www.youtube.com/@Foton63rus
 

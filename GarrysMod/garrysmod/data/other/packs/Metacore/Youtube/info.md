@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Metacore (M. Core) (M_CORE) (Meta) (ELNO_Metacore)
+- Author: Metacore
+- Aliases: M. Core, M_CORE, Meta, ELNO_Metacore
 - Steam Profile: https://steamcommunity.com/profiles/76561198012705170
 - YouTube: https://www.youtube.com/@Metacore91
 - Pastebin: https://pastebin.com/u/M_Core

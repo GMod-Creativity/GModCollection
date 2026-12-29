@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Maci (Chuck Testa)
+- Author: Maci
+- Aliases: Chuck Testa
 - Steam Profile: https://steamcommunity.com/profiles/76561198042400651
 
 ### Publication Info

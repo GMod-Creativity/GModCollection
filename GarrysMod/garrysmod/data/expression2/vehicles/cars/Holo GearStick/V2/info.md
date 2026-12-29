@@ -4,7 +4,8 @@
 
 ### Author
 
-- Author: Monskiller (// Dak)
+- Author: Monskiller
+- Aliases: // Dak
 - Steam Profile: https://steamcommunity.com/profiles/76561198034202243
 
 ### Publication Info

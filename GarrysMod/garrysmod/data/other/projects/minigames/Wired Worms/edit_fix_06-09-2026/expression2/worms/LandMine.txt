@@ -1,0 +1,95 @@
+@name LandMine
+@inputs
+@outputs Explode Red BarrelCount Triggered Distance Time
+@persist BarrelArray:array ID
+@trigger
+
+GV = gTable("WormsGvars",1)
+signalSetGroup("Worms")
+
+
+if (first() | duped()) {
+    entity():setAlpha(0)
+    runOnSignal("client_to_client",1,1)
+    timer("barrelfind",10)
+    timer("check",1000)
+    ID      = entity():id()
+    Trigger = 0
+    Explode = 0
+}
+elseif ( clk("barrelfind") ) {
+    findByModel("models/props_c17/oildrum001.mdl")
+    BarrelArray = findToArray()
+    BarrelCount = BarrelArray:count()
+    timer("barrelfind",60000)
+}
+elseif ( clk("check") & !Triggered ) {
+    Distance = 1000
+    Position = entity():pos()
+    for (I=1, BarrelCount) {
+        Distance = min( Position:distance( BarrelArray[I,entity]:pos() ) , Distance )
+    }
+    if (Distance>1000) {
+        timer("check",5000)
+    }
+    elseif (Distance<200) {
+        Triggered=1
+        timer("countdown",10)
+        Time=11
+    }
+    else {
+        timer("check",2500)
+    }
+}
+elseif ( signalClk("Worms","client_to_client",1) ) {
+    
+    DamageID = signalSenderId() 
+    SignalArray = vonDecode( GV[DamageID,string] )
+    DamagePos    = SignalArray[2,vector]
+    DamageRange  = SignalArray[4,number]
+    DamageForce  = SignalArray[7,number]
+    DamageEnt    = SignalArray[8,number]
+    DamageLocal  = SignalArray[9,vector]
+    DamagePos    = DamageEnt ? entity(DamageEnt):toWorld(DamageLocal) : DamagePos
+    Position     = entity():pos()
+    Distance     = Position:distance(DamagePos)
+    if ( Distance < DamageRange ) {
+        Vector = (Position+vec(0,0,25)-DamagePos):normalized() * DamageForce * (DamageRange-Distance) / DamageRange * 10000   
+        entity():isWeldedTo():applyForce( Vector )
+    }
+}
+              
+elseif ( clk("countdown")) {
+    Time--
+    timer("countdown",500)
+    if (Time>0) {
+        Bleep = Time%2
+        if ( Bleep ) {
+            soundPlay(1,0.9,"HL1/fvox/buzz.wav")
+            Red = 255
+        }
+        else {
+            Red = 0
+        }
+    }
+    elseif (!Time) {
+        Explode = 1
+        SignalArray=array()
+        SignalArray[1,string] = "explosion"
+        SignalArray[2,vector] = entity():pos()
+        SignalArray[3,number] = 75
+        SignalArray[4,number] = 200
+        SignalArray[5,string] = "a landmine"
+        SignalArray[6,number] = 1          
+        SignalArray[7,number] = 10
+        
+        GV[ID,string] = vonEncode(SignalArray)
+        signalSend("client_to_client",1)
+        timer("cleanup",1000)
+        
+    }
+    else {
+        GV:removeString(ID:toString())
+        selfDestructAll()
+    }
+}

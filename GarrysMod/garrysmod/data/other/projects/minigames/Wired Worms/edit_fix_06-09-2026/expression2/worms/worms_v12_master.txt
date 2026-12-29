@@ -1,0 +1,241 @@
+@name Worms Master v12
+@inputs NewGame NewRound RoundTime AutoRound RoundDelay DisableSW
+@outputs [TeamNames E2Array Messages Ready]:array Teams InRound PlaceBoxes [Ammo Health]:vector
+@persist DelayName:string EntID Spawned Receiver:entity [HealthOptions AmmoOptions]:array
+
+RoundTime = RoundTime ? RoundTime : 30
+RoundDelay = RoundDelay ? RoundDelay : 5
+
+GV = gTable("WormsGvars",1)
+signalSetGroup("Worms")
+    timer("crate",50)
+    if ( clk("AutoNewRound") ) {
+        if (InRound) {
+            Messages:pushString("Round ended by user!\nNew round starting in 5 seconds.")
+            stoptimer("endofround")
+            signalSend("master_to_client",1)
+            GV["",string] = "round_end"
+        }
+        else {
+            Messages:pushString("New round starting in " +RoundDelay+ " seconds.")
+        }
+        PlaceBoxes=1
+        DelayName = "round start"
+        timer("delay",RoundDelay*1000)
+    }
+    elseif ( clk("crate") ) {
+    Curtime = curtime()
+    AbsCurtime = abs(Curtime%2-1)
+    if (Ammo) {
+        holoAng(   1, ang(0,Curtime*30,0) )
+        holoScale( 1, vec( 3 + AbsCurtime , 3 + AbsCurtime , 4-AbsCurtime ) )
+    }
+    if (Health) {
+        holoAng(   2, ang(0,Curtime*30,0) )
+        holoScale( 2, vec( 3 + AbsCurtime , 3 + AbsCurtime , 4-AbsCurtime ) )
+    }
+}
+else {        
+    if ( clk("endofround") ) {
+        InRound = 0
+        Messages:pushString("Round has ended! ")
+        signalSend("master_to_client",1)
+        timer("AutoNewRound",500)
+    }
+        
+    elseif (~NewGame & NewGame) {
+        Teams = 0 
+        signalSend("master_to_client",1)
+        GV["",string] = "register_request"
+    	
+        DelayName = "read_register_teams"
+        timer("delay",2000)
+    	
+        TeamNames = array()
+        Ready     = array()
+        Spawned   = 0
+        Ammo      = vec() 
+        Health    = vec()
+        holoAlpha( 1, 255)
+        holoAlpha( 2, 255)
+        Messages:pushString("Finding Players...")
+    }
+    elseif (~NewRound & NewRound ) {
+        if (InRound) {
+            Messages:pushString("Round ended by user!\nNew round starting in 5 seconds.")
+            stoptimer("endofround")
+            signalSend("master_to_client",1)
+            GV["",string] = "round_end"
+        }
+        else {
+            Messages:pushString("New round starting in " +RoundDelay+ " seconds.")
+        }
+        PlaceBoxes=1
+        DelayName = "round start"
+        timer("delay",RoundDelay*1000)
+    }   
+    elseif ( clk("delay") ) {
+        
+        if ( DelayName == "clear_gvar" ) {
+            GV:removeString("")
+        }
+        
+        elseif ( DelayName == "read_register_teams" ) {
+            findByClass("gmod_wire_expression2")
+            E2Array=findToArray()
+                    
+            Count = E2Array:count()
+            for( I=Count , 1, -1 ) {
+                ID = E2Array[ I ,entity]:id()
+                Name = GV[ID,string]
+                if (Name) {
+                    Teams++
+                    TeamNames:pushString(Name)
+                    Messages:pushString(Name + " registered.")
+                }
+                else {
+                    E2Array:removeEntity( I )
+                }       
+            }
+            GV:removeString("")
+            DelayName = "place worms"
+            timer("delay",1000)		
+        }
+    	
+        elseif ( DelayName == "place worms" ) {
+            signalSend("master_to_client",1)
+            Pos=entity():pos()
+            GV["",string] = "start_new_game@" + Teams:toString() + "@" +
+                                         round( Pos:x() ):toString() + "@" +
+                                         round( Pos:y() ):toString() + "@" +
+                                         round( Pos:z() ):toString()
+            DelayName = "clear_gvar"
+            timer("delay",100)
+            timer("SpawnCheck",1000)
+        }
+    	
+        elseif ( DelayName == "round start" ) {
+            signalSend("master_to_client",1)
+            GV["",string] = "round_start@" + RoundTime:toString()
+            DelayName = "clear_gvar"
+            timer("delay",100)
+            
+    		      timer("endofround",RoundTime*1000)
+            InRound = 1
+        }
+    }
+    elseif ( signalClk("pickup_ammo") ) {
+        signalSendDirect("give_ammo", signalSender() )
+        GV["",string] = ( DisableSW ? randint(0,5)*4 + 2 : randint(0,5)*4 + AmmoOptions[ randint(1,8) , number ] ):toString()
+        holoAlpha( 1, 0)
+        Ammo = vec()    
+    }
+    elseif ( signalClk("pickup_health") ) {
+        signalSendDirect("give_health", signalSender() )
+        GV["",string] = HealthOptions[ randint(1,10) , number ]:toString()
+        holoAlpha( 2, 0)
+        Health = vec()
+    }
+    elseif ( signalClk("worm_hit") & InRound ) {
+        Messages:pushString("Worm was hit! Round ends in 3 seconds.")
+        stoptimer("endofround")
+        timer("endofround",3000)
+    }
+           
+    if ( clk("SpawnCheck") ) {
+        for (I=1, E2Array:count()) {
+            if ( Ready[I,number] != 1 ) {
+                ID = E2Array[I,entity]:id()
+                Check = GV:removeString(ID:toString())
+                if (Check=="ready") {
+                    Ready[I,number] = 1
+                }
+                else {
+                    NotReady = 1
+                }
+            }
+        }
+        if (!NotReady) {
+            Messages:pushString(" All worms are spawned. Get ready! ")
+        }
+        else {
+            timer("SpawnCheck",3000)
+        }
+    }
+
+    elseif ( PlaceBoxes ) {
+        if (!Ammo) {
+            Crate=1
+        }
+        elseif (!Health) {
+            Crate=2
+        }
+        else {
+            PlaceBoxes = 0
+        }
+        if (Crate) {
+            WorldSize = sqrt( max( Teams, 2 ) )*1000
+            timer("placecrate",20)
+            if ( clk("placecrate") ) {
+                rangerFlags("WE")
+                RD=rangerOffset(WorldSize+50, entity():pos() + randvec( vec(-1,-1,1)*WorldSize , vec(1,1,1)*WorldSize ) ,vec(0,0,-1) )
+                if (RD:hit() & RD:hitNormal():z()>0.7 & (RD:entity():isFrozen() | !RD:entity()) ) {
+                    HitPos=RD:position()
+                    holoPos( Crate, HitPos - vec(0,0,10) )
+                    
+                    if ( !holoEntity(Crate):isUnderWater() ) {
+                        
+                        if (Crate == 1) {                        
+                            Ammo = HitPos + vec(0,0,20)
+                            holoAlpha( 1, 255)
+                            holoPos(   1, Ammo )
+                            signalSend("master_to_client",1)
+                            GV["",string] = "ammo_crate@" + round( Ammo:x() ):toString() + "@" +
+                                                    round( Ammo:y() ):toString() + "@" +
+                                                    round( Ammo:z() ):toString()
+                        }
+                        else {
+                            Health = HitPos + vec(0,0,20)
+                            holoAlpha( 2, 255)
+                            holoPos(   2, Health )
+                            signalSend("master_to_client",1)
+                            GV["",string] = "health_crate@" + round( Health:x() ):toString() + "@" +
+                                                      round( Health:y() ):toString() + "@" +
+                                                      round( Health:z() ):toString()
+    
+                        }
+                    }
+                }
+            }
+        }
+    }
+            
+    
+    elseif (first() | last() ) {
+        GV:clear()
+        holoDeleteAll()
+        holoCreate(1,vec(),vec(4,4,4),ang(),vec(255,150,70))
+        holoCreate(2,vec(),vec(4,4,4),ang(),vec(255,100,100),"icosphere")
+        holoMaterial(1,"models/XQM/WoodPlankTexture")
+        holoMaterial(2,"models/shiny")
+        runOnSignal("pickup_health",1,1)
+        runOnSignal("pickup_ammo",1,1)     
+        runOnSignal("worm_hit",1,1)     
+        HealthOptions = array( 15, 15, 15, 15, 15, 25, 25, 25, 50, 100)
+        AmmoOptions = array(  2,  2,  2,  2,  2,  3,  3,  4)
+        EntID = entity():id()*1000
+    }
+    
+    if (Messages:count()) {
+        timer("message",50)
+        if ( clk("message") ) {
+            String = "255@255@255@[ WORMS MASTER CHIP ] " + Messages:shiftString()
+            GV[EntID,string] = String
+            signalSend("message_service",1)       
+        }
+    }
+}
+if (duped()) {
+    reset()
+}
+

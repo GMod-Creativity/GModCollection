@@ -1,0 +1,175 @@
+@name Firin' Mah Lazer [sk89q]
+@inputs Light:wirelink Hoverdrive:wirelink
+@persist Radius Rate TempRate Run ChargingUp StartTime BasePos:vector BaseAng:angle
+@persist KillPos:vector KillStartTime LastAttack
+
+if (first() | duped()) {
+    Radius = 100
+    Rate = 1000
+    
+    Run = 0
+    ChargingUp = 0
+    KillStartTime = 0
+    
+    entity():setAlpha(0)
+    
+    Light["RGB", vector] = vec(0, 0, 0)
+    Light["GlowBrightness", number] = 0
+    Light["GlowSize", number] = 0
+    Light:entity():setAlpha(1)
+    Light:entity():setMass(50000)
+    rangerFilter(Light:entity())
+    
+    Hoverdrive["Sound", number] = 0
+    Hoverdrive:entity():setAlpha(1)
+    Hoverdrive:entity():setMass(100)
+    rangerFilter(Hoverdrive:entity())
+    
+    rangerPersist(1)
+    rangerFlags("WE")
+    rangerFilter(owner())
+    rangerFilter(Light:entity())
+    
+    runOnTick(1)
+} elseif (~Light) {
+    Light["RGB", vector] = vec(0, 0, 0)
+    Light["GlowBrightness", number] = 0
+    Light["GlowSize", number] = 0
+    Light:entity():setAlpha(1)
+    Light:entity():setMass(50000)
+    rangerFilter(Light:entity())
+} elseif (~Hoverdrive) {
+    Hoverdrive["Sound", number] = 0
+    Hoverdrive:entity():setAlpha(1)
+    Hoverdrive:entity():setMass(100)
+    rangerFilter(Hoverdrive:entity())
+} elseif (clk("Fire")) {
+    owner():soundPlay(99, 0, "HL1/ambience/particle_suck1.wav")
+    
+    for (I = 1, 6) {
+        holoCreate(I)
+        holoAlpha(I, 0)
+    }
+    
+    BasePos = owner():attachmentPos("mouth")
+    BaseAng = owner():eyeAngles()
+    TempRate = Rate
+    Run = 1
+    StartTime = curtime()
+    
+    timer("MakeTrails", 100)
+} elseif (clk("MakeTrails")) {
+    Light["RGB", vector] = vec(0, 0, 0)
+    Light["GlowBrightness", number] = 0
+    Light["GlowSize", number] = 0
+    
+    holoEntity(1):setTrails(500 * Radius / 100, 500 * Radius / 100, 2,
+                            "trails/laser", vec(0, 165, 214), 255)
+    holoEntity(2):setTrails(500 * Radius / 100, 500 * Radius / 100, 2,
+                            "trails/laser", vec(255, 255, 255), 255)
+    
+    for (I = 3, 6) {
+        holoEntity(I):setTrails(500 * Radius / 100, 500 * Radius / 100, 2,
+                                "trails/laser", vec(0, 255, 246), 255)
+    }
+} elseif (tickClk()) {
+    if ((owner():weapon():type() == "weapon_physcannon" | 
+        owner():weapon():type() == "weapon_crowbar") &
+        owner():keyAttack1() & !LastAttack) {
+        
+        Hoverdrive["JumpTarget", vector] = owner():toWorld(vec(300, 0, 300))
+        Hoverdrive["Jump", number] = 1
+        
+        if (Run) {
+            for (I = 1, 6) {
+                holoEntity(I):removeTrails()
+            }
+        }
+        
+        Run = 0
+        if (Light:entity()) {
+            ChargingUp = 1
+        } else {
+            ChargingUp = 1
+            timer("Fire", 0)
+        }
+    } elseif (Run) {
+        Z = (curtime() - StartTime) * TempRate
+        K = (curtime() - StartTime) / 0.003
+        
+        HeadPos = vec((curtime() - StartTime) * Rate, 0, 0):rotate(BaseAng) + BasePos
+        RD = rangerOffset(50, HeadPos, HeadPos - BasePos)
+        
+        if (RD:hit()) {
+            if (RD:distance() >= 25) {
+                TempRate = RD:distance() - 10
+            } else {
+                KillStartTime = curtime()
+                KillPos = RD:position() + vec(1, 0, 0):rotate(BaseAng) * 200
+                
+                BasePos = RD:position() + RD:hitNormal() * 10
+                V = RD:position() - HeadPos
+                BaseAng = (V - 2 * V:dot(RD:hitNormal()) * RD:hitNormal()):toAngle()
+                StartTime = curtime()
+                
+                for (I = 1, 6) {
+                    holoEntity(I):soundPlay(I * 2, 0, "ambient/energy/weld2.wav")
+                }
+                
+                TempRate = Rate
+            }
+        }
+        
+        Pos = vec(Z, Radius * sin(K), Radius * cos(K))
+        holoPos(1, Pos:rotate(BaseAng) + BasePos)
+        
+        Pos = vec(Z, 0, 0)
+        holoPos(2, Pos:rotate(BaseAng) + BasePos)
+        
+        Pos = vec(Z, Radius / 4, Radius / 4)
+        holoPos(3, Pos:rotate(BaseAng) + BasePos)
+        
+        Pos = vec(Z, -Radius / 4, Radius / 4)
+        holoPos(4, Pos:rotate(BaseAng) + BasePos)
+        
+        Pos = vec(Z, Radius / 4, -Radius / 4)
+        holoPos(5, Pos:rotate(BaseAng) + BasePos)
+        
+        Pos = vec(Z, -Radius / 4, -Radius / 4)
+        holoPos(6, Pos:rotate(BaseAng) + BasePos)
+        
+        E = Light:entity()
+        if (KillStartTime > 0) {
+            E:applyForce((KillPos - E:pos() - E:vel() * 0.015) * E:mass() * 40)
+            if (E:pos():distance(KillPos) < 20 | curtime() - KillStartTime > 0.1) {
+                KillStartTime = 0
+            }
+        } else {
+            if (HeadPos:distance(owner():pos()) > 200) {
+                E:applyForce((HeadPos + vec(1, 0, 0):rotate(BaseAng) * 20 - E:pos() - E:vel() * 0.015) * E:mass() * 40)
+            }
+        }
+        
+        if (E:pos():distance(HeadPos) < Rate + 200) {
+            Light["RGB", vector] = vec(0, 255, 246)
+            Light["GlowBrightness", number] = 4
+            Light["GlowSize", number] = 6000
+        } else {
+            Light["RGB", vector] = vec(0, 0, 0)
+            Light["GlowBrightness", number] = 0
+            Light["GlowSize", number] = 0
+        }
+    } else {
+        Pos = owner():toWorld(vec(500, 0, 20))
+        
+        E = Light:entity()
+        E:applyForce((Pos - E:pos() - E:vel() * 0.015) * E:mass() * 90)
+        
+        if (ChargingUp & E:pos():distance(Pos) < 550) {
+            ChargingUp = 0
+            timer("Fire", 0)
+        }
+    }
+    
+    LastAttack = owner():keyAttack1()
+}

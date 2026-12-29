@@ -1,0 +1,240 @@
+@name Turret
+@inputs
+@outputs Fire
+@persist Me:entity Target:entity HoverTarget:entity BaseProp:entity PropList:array UseFlag PropFindFlag ReportFlag
+
+interval(1)
+
+# ================
+# Set up constants
+# ================
+
+# Change this to '0' if you don't want the turret to shoot explosive props
+HuntExplosives = 1
+
+# How high the turret floats above you
+HeightOffset = 100
+
+# Deals with some primitive vector prediction calculations for moving targets
+LeadRate = 5.62
+
+# How far (in degress) off from target will the turret start to fire.
+Variance = 2.5
+
+AngularDeltaSmoother = 10
+AngularDeltaMultiplier = 90
+DeltaSmoother = 5
+DeltaMultiplier = 50
+Mass = 100
+
+# ====================
+# Initialize variables
+# ====================
+if (first()) {
+
+    # Set up the owner variable
+    Me = owner()
+    #HoverTarget = findPlayerByName("Bob")
+    HoverTarget = Me
+
+    # Find the first wire turret
+    findIncludePlayerProps(owner())    
+    findByClass("gmod_wire_turret")
+    BaseProp = find()
+    
+    # Set the mass of the BaseProp
+    BaseProp:setMass(Mass)
+
+    # Initialize some flags
+    UseFlag = 0
+    PlayerFindFlag = 0
+    ReportFlag = 0
+    
+}
+
+# =======================================
+# If someone dupes this chip, make it destroy itself
+# =======================================
+if (duped()) {
+    selfDestruct()
+}
+
+# =======================================
+# Check and clear timer flags here
+# =======================================
+if (clk("PropFindFlag")) {
+    PropFindFlag = 0
+}
+
+if (clk("ReportFlag")) {
+    ReportFlag = 0
+}
+
+# Initialize the fire variable
+Fire = 0
+
+# ================
+# Manual fire mode
+# ================
+if (Me:keyUse()) {
+    Fire = 1
+} else {
+    Fire = 0
+}
+
+
+# =================================================
+# If not manually firing, check for explosive props
+# =================================================
+
+if (!Fire & HuntExplosives) {
+
+    # User for reporting information during debugging
+    if (!ReportFlag) {
+        ReportFlag = 1
+        timer("ReportFlag", 2000)
+    }
+    
+    # Find the desired models to auto-attack
+    if ((!PropFindFlag)) {
+        PropFindFlag = 1
+        timer("PropFindFlag", 500)
+        findClearWhiteList()
+        findIncludeClass("npc_manhack")
+        findIncludeModel("models/props_c17/oildrum001_explosive.mdl")
+        findIncludeModel("models/props_junk/gascan001a.mdl")
+        findIncludeModel("models/props_phx/amraam.mdl")
+        findIncludeModel("models/props_phx/mk82.mdl")
+        findIncludeModel("models/props_phx/oildrum001_explosive.mdl")
+        findIncludeModel("models/props_phx/torpedo.mdl")
+        findIncludeModel("models/props_phx/ww2bomb.mdl")
+        findIncludeModel("models/props_phx/misc/flakshell_big.mdl")
+        findIncludeModel("models/props_phx/ball.mdl")
+        findInSphere(BaseProp:pos(), 20000)
+        findSortByDistance(BaseProp:pos())
+        PropList = findToArray()
+        ClosestProp = PropList:entity(1)
+        Target = ClosestProp
+    }
+
+    # Switch to the next target if the current target is dead
+    if (Target:health() <= 0) {
+        PropList:shift()
+        Target = PropList:entity(1)
+    }
+   
+    if (Target) {
+        Fire = 1
+    }
+}
+
+# =======================================
+# If no explosive props, check for minges
+# =======================================
+
+## Adding this functionality at a later time
+
+    
+# =========================
+# Track the selected target
+# =========================
+
+# Apply a primitve vector prediction to lead moving targets    
+LeadOffset = Target:vel() / LeadRate
+
+# Adjust fire position based on target type and status
+if (Target:type() == "player") {
+    if (Target:isCrouch()) {
+        DuckVector = vec(0,0,15)
+    } else {
+        DuckVector = vec(0,0,30)
+}
+} else {
+    DuckVector = Target:massCenterL() / 5
+}
+
+# Adjust the target vector based on what action I am performing
+if (Me:keyUse()) {
+    VectorToTarget = Me:aimPos() + DuckVector - BaseProp:pos() + LeadOffset
+} else {
+    VectorToTarget = Target:pos() + DuckVector - BaseProp:pos() + LeadOffset
+}
+
+# If no target, set target to my aim position
+if (!Target) {
+    TempVec = HoverTarget:vel()
+    VectorToTarget = Me:aimPos() - BaseProp:pos() - TempVec
+}
+
+# ========================
+# Calculate angular forces
+# ========================
+
+# Convert the vector to the target to angles
+AngleToTarget = VectorToTarget:toAngle()
+
+# Find the current angles of the turret object
+BaseAngles = BaseProp:angles()
+
+# Calculate the yaw and pitch to the target from the turret
+TargetYaw = AngleToTarget:yaw()
+BaseYaw = BaseProp:angles():yaw()
+if (TargetYaw - BaseYaw > 180) {
+    TargetYaw -= 360
+}
+
+TargetPitch = AngleToTarget:pitch()
+BasePitch = BaseProp:angles():pitch()
+if (TargetPitch - BasePitch > 180) {
+    TargetPitch -= 360
+}
+
+# If the turret is not aimed at the target, don't fire
+if ((abs(TargetPitch - BaseProp:angles():pitch()) > Variance) & (abs(TargetYaw - BaseProp:angles():yaw())) > Variance) {
+    if (!Me:keyUse()) {
+        Fire = 0
+    }
+}
+
+# Set the angular force based on the difference between the desired angles of the turret and the current angles.
+AngularForce = ang(TargetPitch, TargetYaw, AngleToTarget:roll()) - BaseProp:angles()
+
+AngularDelta = BaseProp:angVel() / AngularDeltaSmoother
+AngularForce = (AngularForce - AngularDelta) * AngularDeltaMultiplier
+
+# Apply the calculated force.
+BaseProp:applyAngForce(AngularForce)
+
+
+# =============================
+# Hover the turret over my head
+# =============================
+
+# Calculate the initial thrust vector
+Thrust = (HoverTarget:pos() - BaseProp:pos()) + BaseProp:massCenterL() + vec(0, 0, HeightOffset)
+
+# Calculate lead offset for predictive flight and add it to the initial thrust vector
+LeadOffset = HoverTarget:vel() / 4
+Thrust += LeadOffset
+
+# Calculate the X/Y planar distance for trajectory arc
+A = (HoverTarget:pos():x() - BaseProp:pos():x()) * (HoverTarget:pos():x() - BaseProp:pos():x())
+B = (HoverTarget:pos():y() - BaseProp:pos():y()) * (HoverTarget:pos():y() - BaseProp:pos():y())
+PlaneDistance = sqrt(A + B)    
+
+# Add vertical thrust based on planar distance to arc the projectile
+Thrust = Thrust + vec(0, 0, PlaneDistance / 3)
+
+# Calculate the thrust delta and apply it to the thrust vector
+Delta = BaseProp:vel() / DeltaSmoother
+Thrust = (Thrust - Delta) * DeltaMultiplier
+
+# Apply thrust multiplier based on calculated mass
+Multiplier = BaseProp:mass()/10
+if (Multiplier < 1) {
+    Multiplier = 1
+}
+Thrust = Thrust * Multiplier
+
+# Apply the thrust final thrust to the chip
+BaseProp:applyForce(Thrust)

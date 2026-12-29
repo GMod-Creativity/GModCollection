@@ -230,12 +230,12 @@ const readState = () => {
   return state;
 };
 
-const passes = (project, state, skip) =>
-  (skip === "type" || (state.type ? project.type === state.type : project.type !== "Pack")) &&
-  (skip === "category" || !state.category || project.category === state.category) &&
-  (skip === "author" || !state.author || project.names.includes(state.author)) &&
-  (skip === "site" || !state.site || project.sites.includes(state.site)) &&
-  (skip === "year" || !state.year || String(project.year) === state.year);
+const passes = (project, state, ...skip) =>
+  (skip.includes("type") || (state.type ? project.type === state.type : project.type !== "Pack")) &&
+  (skip.includes("category") || !state.category || project.category === state.category) &&
+  (skip.includes("author") || !state.author || project.names.includes(state.author)) &&
+  (skip.includes("site") || !state.site || project.sites.includes(state.site)) &&
+  (skip.includes("year") || !state.year || String(project.year) === state.year);
 
 /* Fills a dropdown with only the choices that give results right now. */
 function fillSelect(name, label, values, selected, sorter) {
@@ -256,7 +256,9 @@ function updateList(state) {
     if (value) scores.set(project, value);
   }
   const found = [...scores.keys()];
-  const choices = name => found.filter(project => passes(project, state, name));
+  /* packs count here too: otherwise an author with only packs seems to be missing */
+  const choices = name => found.filter(project => passes(project, state, name) ||
+    !state.type && project.type === "Pack" && passes(project, state, name, "type"));
   fillSelect("type", "All creations", choices("type").map(p => p.type), state.type, (a, b) => b[1] - a[1]);
   fillSelect("category", "All categories", choices("category").map(p => p.category), state.category);
   fillSelect("author", "All authors", choices("author").flatMap(p => p.names), state.author, (a, b) =>
@@ -273,12 +275,15 @@ function updateList(state) {
   };
   /* without a search there is no best match: put entries with a picture first */
   const best = (a, b) => scores.get(b) - scores.get(a) || !!b.image - !!a.image || byTitle(a, b);
-  matches = found.filter(project => passes(project, state))
-    .sort({ new: byDate(-1), old: byDate(1), az: byTitle }[state.sort] || best);
+  const sorter = { new: byDate(-1), old: byDate(1), az: byTitle }[state.sort] || best;
+  matches = found.filter(project => passes(project, state)).sort(sorter);
 
   const narrowed = state.q || state.author || state.site || state.year;
-  const packs = narrowed && (!state.type || state.type === "Pack")
+  let packs = narrowed && (!state.type || state.type === "Pack")
     ? found.filter(p => p.type === "Pack" && passes(p, state, "type")).sort(best) : [];
+  /* an author or website with only packs: show them as the results */
+  const onlyPacks = !state.q && !state.type && !matches.length && packs.length > 0;
+  if (onlyPacks) [matches, packs] = [packs.sort(sorter), []];
   let files = [];
   if (state.q && !state.category && (!state.type || state.type === "Pack")) {
     if (packFiles === undefined) loadPackFiles();
@@ -286,7 +291,7 @@ function updateList(state) {
       files = findFiles(words(state.q), terms, data.projects.filter(p => p.type === "Pack" && passes(p, state, "type")));
     }
   }
-  const noun = state.type === "Pack" ? "pack" : "creation";
+  const noun = state.type === "Pack" || onlyPacks ? "pack" : "creation";
   $("count").replaceChildren(`${matches.length} ${noun}${matches.length === 1 ? "" : "s"}`);
   const extra = packSummary(state.type === "Pack" ? [] : packs, files);
   /* without projects, the message right below already says this */
@@ -297,7 +302,7 @@ function updateList(state) {
     const total = data.projects.filter(project => project.type === "Pack").length;
     if (total) $("count").append(", and ", el("a", { href: listHash({ type: "Pack" }) }, `${total} packs`));
   }
-  $("about-packs").hidden = state.type !== "Pack";
+  $("about-packs").hidden = state.type !== "Pack" && !onlyPacks;
   /* on the start page: shortcuts to the websites with the most projects */
   $("sites").hidden = filtered;
   if (!filtered) {

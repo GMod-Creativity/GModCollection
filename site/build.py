@@ -550,7 +550,7 @@ def classify(folder):
     for depth in (3, 2, 1):
         known = TYPES.get("/".join(rel[:depth]))
         if known:
-            category = rel[depth] if known[1] and len(rel) > depth + 1 else ""
+            category = rel[depth] if len(rel) > depth + 1 else ""
             return known[0], category, known[1]
     return "Other", "", ""
 

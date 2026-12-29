@@ -286,7 +286,7 @@ function updateList(state) {
       files = findFiles(words(state.q), terms, data.projects.filter(p => p.type === "Pack" && passes(p, state, "type")));
     }
   }
-  const noun = state.type === "Pack" ? "pack" : "project";
+  const noun = state.type === "Pack" ? "pack" : "creation";
   $("count").replaceChildren(`${matches.length} ${noun}${matches.length === 1 ? "" : "s"}`);
   const extra = packSummary(state.type === "Pack" ? [] : packs, files);
   /* without projects, the message right below already says this */
@@ -805,7 +805,8 @@ function drawVersion(detail, project, index) {
         ? el("button", { type: "button", class: "random", onclick: () => openRandom(project.id) }, "Another random") : null),
     el("h1", { tabindex: "-1" }, project.name || version.title),
     ...(project.name ? [el("p", { class: "post" }, `From the post: ${version.title}`)] : []),
-    el("p", { class: "types" }, ...typeLabels(project)),
+    el("p", { class: "types" }, ...typeLabels(project),
+      project.category ? el("a", { class: "category", href: listHash({ type: project.type, category: project.category }), title: "Show everything in this category" }, project.category) : null),
     ...(switcher ? [switcher] : []),
     el("div", { class: "layout" },
       el("div", { class: "body" },
@@ -835,7 +836,7 @@ async function showProject(id, chosen) {
   window.scrollTo(0, 0);
   const fail = message => $("project").replaceChildren(
     el("a", { class: "back", href: lastList }, "Back to results"), el("p", { role: "alert" }, message));
-  if (!project) return fail("This project is not in the collection. It may have been moved or removed.");
+  if (!project) return fail("This creation is not in the collection. It may have been moved or removed.");
   document.title = `${project.name || project.title} | GModCollection`;
   visited.add(id);
   $("project").replaceChildren(el("p", { role: "status" }, "Loading…"));
@@ -849,7 +850,7 @@ async function showProject(id, chosen) {
     if (index >= 0) return showChosenFile(detail.versions[index], chosen);
     $("project").querySelector("h1").focus({ preventScroll: true });
   } catch {
-    if (location.hash === address) fail("Could not load this project. Check your connection and reload the page.");
+    if (location.hash === address) fail("Could not load this creation. Check your connection and reload the page.");
   }
 }
 

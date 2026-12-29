@@ -696,6 +696,21 @@ function makeZoomable(root) {
   }
 }
 
+/* The picture from the search results, small beside the title, to recognise what was clicked.
+   A click opens the large one further down the page. */
+function headPicture(project) {
+  if (!project.image) return null;
+  const image = el("img", { src: project.thumb || rawUrl(project.image), alt: "" });
+  const large = () => [...$("project").querySelectorAll(".zoom")]
+    .find(zoom => zoom.querySelector("img").src === new URL(rawUrl(project.image), location.href).href);
+  const button = el("button", { type: "button", class: "head-picture", "aria-label": "Enlarge picture",
+    onclick: () => { if (large()) openPicture(large()); } }, image);
+  /* the large one can be missing, for example in another version */
+  queueMicrotask(() => { button.disabled = !large(); });
+  image.addEventListener("error", () => button.remove());
+  return button;
+}
+
 let closePicture = () => {};
 
 function openPicture(button) {
@@ -803,10 +818,11 @@ function drawVersion(detail, project, index) {
       el("a", { class: "back", href: lastList }, "Back to results"),
       history.state?.random && randomPool().some(p => p.id !== project.id)
         ? el("button", { type: "button", class: "random", onclick: () => openRandom(project.id) }, "Another random") : null),
-    el("h1", { tabindex: "-1" }, project.name || version.title),
-    ...(project.name ? [el("p", { class: "post" }, `From the post: ${version.title}`)] : []),
-    el("p", { class: "types" }, ...typeLabels(project),
-      project.category ? el("a", { class: "category", href: listHash({ type: project.type, category: project.category }), title: "Show everything in this category" }, project.category) : null),
+    el("div", { class: "project-head" }, headPicture(project), el("div", {},
+      el("h1", { tabindex: "-1" }, project.name || version.title),
+      ...(project.name ? [el("p", { class: "post" }, `From the post: ${version.title}`)] : []),
+      el("p", { class: "types" }, ...typeLabels(project),
+        project.category ? el("a", { class: "category", href: listHash({ type: project.type, category: project.category }), title: "Show everything in this category" }, project.category) : null))),
     ...(switcher ? [switcher] : []),
     el("div", { class: "layout" },
       el("div", { class: "body" },

@@ -1,0 +1,27 @@
+# Expression 2 - Hologram tool
+
+## Details
+
+### Author
+
+- Author: Foton
+- YouTube: https://www.youtube.com/@Foton63rus
+
+### Publication Info
+
+- Title: Hologram tool
+- Date (dd-mm-yyyy): 03-04-2011
+- Source: https://web.archive.org/web/20111222173346/http://www.wiremod.com:80/forum/finished-contraptions/25418-hologram-tool.html
+- Source: https://www.youtube.com/watch?v=N9yD7RQbS5Y
+- Source Accessed (dd-mm-yyyy): 29-12-2026
+
+## Description
+
+A tool with an EGP screen to place and change holograms: position, angle, color, shadow, parent and animation. Wire `A` to the screen. `R` resets it.
+
+It needs `holoModelAny` and an E2 extension with `holoAnim()`.
+
+Video:  
+[YouTube - hologramm_tool.avi](https://www.youtube.com/watch?v=N9yD7RQbS5Y)
+
+![image1](./image1.jpg)

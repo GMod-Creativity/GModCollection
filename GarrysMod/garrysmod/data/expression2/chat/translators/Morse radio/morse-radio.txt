@@ -1,0 +1,104 @@
+@name Morse radio
+@inputs Modebutton TextToSend:string
+@outputs Textdec:string Mode C S
+@persist A Morse:string T I GT:gtable Mode Textrec:string C S
+@trigger 
+@model models/props_lab/citizenradio.mdl
+
+if(first()){
+    #include "include/morse"
+    #include "include/morsedecode"
+    
+    A=5 # This is the measure of speed - the lower number, the faster
+    # it goes. Don't make it lower than 4, or sounds will merge.
+    Text="Irol test"
+    Textrec=""
+    Morse=morseText(Text)
+    
+    T=1
+    C=0
+    S=0
+    soundPlay(1,0,"/synth/12_5_pwm_440.wav")
+    runOnTick(1)
+    runOnChat(1)
+    GT=gTable("morse",1)
+    Mode=1 # 1 - receiving, 2 - sending, 3 - idle
+}
+if(changed(Mode)){
+    T=1
+}
+if(tickClk()){
+    I++
+    if(I%A==0){
+        I=0
+        if(Mode==2){
+            GT["morse",string]=Morse:sub(T,T)
+            T++
+            if(T>Morse:length()+15){
+                Mode=3
+                runOnTick(0)
+            }
+        }
+        elseif(Mode==1){
+            Rec=GT["morse",string]
+            Textrec+=Rec
+            if(Rec=="1"){
+                S=1 # S - Has the message started yet?
+                C=0 # C - number of consecutive 0's
+            }
+            elseif(S){
+                C++
+            }
+            if(C>10){ # if 10 consecutive 0's, then end of message
+                Textdec=morseDecode(Textrec)
+                Mode=1
+                print("Received message: "+Textdec)
+                print(Textrec)
+                S=0
+                C=0
+                Textrec=""
+            }
+        }
+    }
+}
+if(Mode==2){
+    soundVolume(1,1*Morse:sub(T,T):toNumber())
+}
+elseif(Mode==1){
+    soundVolume(1,GT["morse",string]:toNumber())
+}
+
+if(chatClk(owner())|(~Modebutton&Modebutton!=0)){
+    if(chatClk(owner())){
+        Said=lastSaid():explode(" ")
+        if(Said[1,string]:sub(0,1)=="!"){
+            hideChat(1)
+            printColor(vec(0,255,255),"[Morse radio] Hidden command: "+lastSaid())
+        }
+    }
+    else{
+        MB=1 # This execution is caused by Modebutton input
+    }
+    if(Said[1,string]=="!radio"|(MB&Modebutton==2)){
+        Text=lastSaid():sub(7):upper()
+        if(MB){
+            Text=TextToSend
+        }
+        Morse=morseText(Text) # Example use: "!radio sos" - will make 
+        T=1                   # it transmit sos message.
+        Mode=2
+        runOnTick(1)
+    }
+    if(Said[1,string]=="!receive"|(MB&Modebutton==1)){
+        Textrec=""
+        T=1
+        Mode=1
+        runOnTick(1)
+        C=0
+        S=0
+    }
+    if(Said[1,string]=="!off"|(MB&Modebutton==3)){
+        Mode=3
+        runOnTick(0)
+    }
+}

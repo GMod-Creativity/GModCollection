@@ -1,0 +1,23 @@
+# Advanced Duplicator - Big Rig Save and ADV-DUP's
+
+## Details
+
+### Author
+
+- Author: ZeosPantera
+- Aliases: [VG] ZeosPanter
+
+### Publication Info
+
+- Title: Big Rig Save and ADV-DUP's
+- Date (dd-mm-yyyy): 17-07-2007
+- Source: https://gmods.org/view/34315
+- Source Accessed (dd-mm-yyyy): 29-12-2026
+
+## Description
+
+Four versions of a big truck: 2.0, 2.5 and two files of 3.0.
+
+The folder `save` has the original save game of the author, on the map gm_construct. Put its files in `garrysmod/save`.
+
+![image1](./image1.png)

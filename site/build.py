@@ -605,11 +605,10 @@ def read_all(files):
 
 
 def find_locks(files):
-    """Scripts that only work for their author: ([[file, line, name or steamID, value, effect]], all files read?)."""
-    locks, complete = [], True
+    """Scripts that only work for their author: [[file, line, name or steamID, value, effect]]."""
+    locks = []
     for rel, text in read_all(files):
         if text is None:
-            complete = False
             continue
         if "owner()" not in text or not CHECKS_NAME.search(text):
             continue
@@ -643,7 +642,7 @@ def find_locks(files):
             lock = [rel, line, "name" if check["by"] == "name" else "SteamID", check["value"], effect]
             if lock not in locks:
                 locks.append(lock)
-    return locks, complete
+    return locks
 
 
 PACK_NOTE = re.compile(r"Part of a pack\b\.?\)?", re.I)
@@ -801,7 +800,7 @@ def collect():
                 "label": os.path.basename(v["dir"]), "title": v["title"], "dir": v["dir"],
                 "meta": v["meta"], "html": v["html"], "files": sorted(v["files"]),
                 "shown": sorted(set(v["images"])),
-                **dict(zip(("locks", "checked"), find_locks(sorted(v["files"])))),
+                "locks": find_locks(sorted(v["files"])),
             } for v in versions],
         }
     name_projects(groups, projects)

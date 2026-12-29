@@ -546,8 +546,7 @@ function sidebar(detail, version, project) {
       el("a", { href: listHash({ site, type: project.type === "Pack" ? "Pack" : "" }) }, `More from ${site}`))));
   }
   side.append(el("h2", {}, "How to use it"));
-  side.append(el("p", {}, version.locks.length ? "SteamID or name: must be changed, see the notice on this page."
-    : version.checked ? "SteamID or name: nothing found that you have to change." : "SteamID or name: nothing found, but some dupes could not be checked."));
+  if (version.locks.length) side.append(el("p", {}, "SteamID or name: must be changed, see the notice on this page."));
   if (detail.target) {
     side.append(el("p", {}, "Put the files in this folder inside your GarrysMod folder:"), el("p", {}, el("code", {}, detail.target)));
   } else {

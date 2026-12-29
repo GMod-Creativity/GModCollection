@@ -1,0 +1,182 @@
+@name XAntiSpam v1.0 (by Derp)
+@inputs 
+@persist LastEnt:entity Count
+@trigger none
+
+@persist OffendingPlayer:entity
+
+# Storage arrays
+@persist [HighestIDsSeenSoFar LastEnts Counts Players]:array
+
+# User-set constants
+@persist PlayerUpdateInterval NotificationInterval TargetAdmins TargetSuperAdmins SpawnProp
+@persist GoodBehaviorRate PunishmentAmount [NotificationCommand PunishmentString]:string
+
+# Ticks
+@persist NotificationTick PlayerUpdateTick
+
+# ----- User-settable functions -----
+
+# This function "punishes" the prop they last spawned (AKA does something to it)
+function punishPlayerProp(Prop:entity)
+{
+    # Your code here
+}
+
+# ----- First-run stuff (constants + etc...) -----
+if(first())
+{
+    # --- User settings ---
+    # You can change these numbers and string constants to your liking.
+    PlayerUpdateInterval=60         # How often to update the list of players, in seconds
+    
+    # Notifications
+    NotificationInterval=300        # Notification interval, in seconds
+    NotificationCommand="ulx csay \"This server is protected by XAntiSpam v1.0, an E2-based antispam system. Available at wiremod.com.\""
+    # ^^^ The command to execute every notification interval
+
+    # Targeting    
+    TargetAdmins=1                  # If 1, admins will be monitored; if 0, they won't be
+    TargetSuperAdmins=1             # If 1, superadmins will be monitored; if 0, they won't be
+    
+    # Punishment
+    PunishmentString="say !jail "   # The console command to execute upon the offender. This *must* end with a space (ex. "ulx kick ", not "ulx kick")
+
+    # Offense weights
+    SpawnProp=6                     # Amount of infraction points spawning a same-modelled prop twice in a row carries
+    GoodBehaviorRate=0.2            # Rate at which infraction points are reduced
+    PunishmentAmount=30             # Amount of infraction points necessary to trigger punishment
+    
+    # --- Constant modification ---
+    # DO NOT CHANGE
+    local C1 = (1000/60)            # 1000/60 = number of E2 ticks in a second / 2
+    PlayerUpdateInterval=round(PlayerUpdateInterval*C1)
+    NotificationInterval=round(NotificationInterval*C1)
+}
+
+# ---- Actual code ----
+# DO NOT CHANGE ANYTHING BELOW THIS LINE.
+interval(30)
+PlayerUpdateTick=mod(PlayerUpdateTick+1,PlayerUpdateInterval)
+if(PlayerUpdateTick==1)
+{
+    # Get players
+    Players=players()
+    
+    # Remove admins/superadmins as appropriate
+    local I = 1
+    while(I<Count)
+    {
+        Ply=Players:entity(I)
+        
+        # Ignore admins
+        if((TargetAdmins==0)*(Ply:isAdmin()))
+        {
+            Players:removeEntity(I)
+            continue # Don't add to I 
+        }
+        
+        # Ignore superadmins
+        if((TargetSuperAdmins==0)&(Ply:isSuperAdmin()))
+        {
+            Players:removeEntity(I)
+            continue # Don't add to I 
+        }
+        
+        I+=1
+    }
+    
+    # Reset highest ID
+    for(J=1,Players:count())
+    {
+        HighestIDsSeenSoFar[J,number]=0
+    }
+}
+for(I=1,Players:count())
+{
+    # Get player's data
+    Ply=Players:entity(I)
+    LastEnt=LastEnts[I,entity]
+    
+    # Get data used
+    CurEnt=Ply:aimEntity()
+    CurEntID=CurEnt:id()
+    LastEntID=LastEnt:id()
+    
+    # Update player's data
+    # -- if Bool is true (here), Ply is not guilty
+    # -- the nested if statements = short circuiting (since E2 doesn't support it)
+    Bool=(CurEntID==0)
+    if(!Bool)
+    {
+        Bool=CurEntID==LastEntID
+        if(!Bool)
+        {
+            Bool=CurEnt:isFrozen()
+            if(!Bool)
+            {
+                Bool=CurEnt:type()!="prop_physics"
+                if(!Bool)
+                {
+                    Bool=CurEnt:parent():id()!=0
+                }
+            }
+        }
+    }
+    if(Bool)
+    {
+        Counts[I,number]=max(Counts[I,number]-GoodBehaviorRate,0)
+    }
+    else
+    {
+        # -- if Bool is true (here), Ply is guilty
+        # -- the nested if statements = short circuiting (since E2 doesn't support it)
+        Bool=(CurEnt:model()==LastEnt:model())
+        if(Bool)
+        {
+            Bool=(CurEntID>HighestIDsSeenSoFar[I,number])
+            if(Bool)
+            {
+                Bool=CurEnt:owner()==Ply
+                if(Bool)
+                {
+                    Counts[I,number]=Counts[I,number]+SpawnProp*max((CurEnt:boxSize():length()/80),1.3)
+                }
+            }
+        }
+    }
+    
+    # Administrative action
+    if(Counts[I,number]>PunishmentAmount)
+    {
+        # Punish player
+        concmd(PunishmentString + "\"" + Ply:name() + "\"")
+        Counts[I,number]=0
+        
+        # Notify player
+        OffendingPlayer=Ply
+        timer("notifyOffender",250)
+        
+        # Do something to their last spawned prop
+        punishPlayerProp(CurEnt)
+    }
+    
+    # Updates
+    LastEnts[I,entity]=CurEnt
+    HighestIDsSeenSoFar[I,number]=max(HighestIDsSeenSoFar[I,number],CurEntID)
+}
+
+# ----- (Serverwide) Notification -----
+NotificationTick=mod(NotificationTick+1,NotificationInterval)
+if(NotificationTick==1)
+{
+    concmd(NotificationCommand)
+}
+
+# ----- Offender notification -----
+if(clk("notifyOffender"))
+{
+    print("=D")
+    concmd("ulx psay \"" + OffendingPlayer:name() + "\" [XAntiSpam] Stop spamming!")
+    OffendingPlayer=noentity()
+}

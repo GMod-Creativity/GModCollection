@@ -1,0 +1,233 @@
+@name Adv. Prop Saver
+@persist [E]:entity [FileN LData PData Status]:string [Saves Props]:array [Data]:table 
+@persist Loading Save Load Spawn Parse N Speed CurN
+
+interval(100)
+
+if(fileLoaded() & !LData) {
+    LData = fileRead()
+    if(LData) {
+        Data = glonDecodeTable(LData)
+        if(!Props) {
+            Status = "ERROR: Cant decode data..."
+        } else {
+            if(!Data["Autor",string] | !Data["Count",number]) {
+                Status = "ERROR: File corrupted."
+            } else {
+                Status = "File "+FileN+" loaded."
+            }
+        }
+    } else {
+        Status = "ERROR: No loaded data..."
+    }
+    dColor("Bar_load",125,255,25,125)   
+    Loading = 0                         
+}
+
+if(first()) {
+    E = entity()
+    Speed = 4                           # Spawn props per second
+    
+    holoCreate(1)
+    holoCreate(2)
+    holoParent(1,E)
+    holoParent(2,E)
+    holoModel(1,"hqsphere2")
+    holoModel(2,"hqsphere2")
+    holoScaleUnits(1,vec(1,1,1)*300)
+    holoScaleUnits(2,-vec(1,1,1)*300)
+    holoColor(1,vec4(100,100,100,100))
+    holoColor(2,vec4(100,100,100,100))
+    
+    runOnFile(1)
+    fileList("")
+    dPanel("Main",vec2(100,100),vec2(200,400))
+    dText("Main","Advanced Prop Saver v2.0")
+    dListBox("Saves","Main",vec2(5,26),vec2(190,200))
+    dButton("Load","Main",vec2(5,300),vec2(90,25))
+    dButton("Save","Main",vec2(105,300),vec2(90,25))
+    dButton("Spawn","Main",vec2(5,330),vec2(190,35))
+    dTextBox("File","Main",vec2(5,230),90)
+    dButton("Scan","Main",vec2(105,230),vec2(90,20))
+    dSlider("Size","Main",vec2(5,260),190,100,1000)
+    dSetNval("Size",300)
+    dImage("Bar_back","Main","models/debug/debugwhite",vec2(5,370),vec2(190,20))
+    dColor("Bar_back",175,175,175,100)
+    dImage("Bar_load","Main","models/debug/debugwhite",vec2(5,370),vec2(190,20))
+    dColor("Bar_load",125,255,25,0)
+    dLabel("Status","Main",vec2(10,374))
+    
+    timer("check_files",1000)
+    Status = "Waiting..."
+}
+
+if(dClk() & !Loading & !Save & !Load & !Spawn & !Parse) {
+    Str = dClk()
+    if(Str == "Load") {
+        if(FileN) {
+            timer("file_load",1)
+            Loading = 1
+        } else {
+            dColor("Bar_load",255,25,25,125)
+            Status = "Please select file."
+        }
+    }
+    if(Str == "Save") {
+        Save = 1
+        N = 0
+    }
+    if(Str == "Scan") {
+        Scan = 1
+        N = 0
+    }
+    if(Str == "Spawn") {
+        Spawn = 1
+        N = 0
+    }
+}
+
+if(Scan) {
+    findIncludeClass("prop_*")
+    findInSphere(E:pos(),dNval("Size")/2)
+    findSortByDistance(E:pos())
+    Props = findToArray()
+    if(Props:count() > 0) {
+        Status = "Found "+Props:count()+" props. Parsing..."
+        Data = table()
+        timer("parse",1000)
+    } else {
+        Status = "Found 0 props. Skiping..."
+    }
+    Scan = 0
+}
+
+if(Parse) {
+    if(N<Props:count()) {
+        N++
+        V = Props[N,entity]
+        Data[N+"_model",string] = V:model()
+        Data[N+"_pos",vector] = E:toLocal(V:pos())
+        Data[N+"_ang",angle] = V:angles()
+        Data[N+"_col",vector] = V:getColor()
+        Data[N+"_mat",string] = V:getMaterial()
+        Data[N+"_skin",number] = V:getSkin()
+    } else {
+        Data["Autor",string] = owner():name()
+        Data["Count",number] = N
+        Parse = 0
+        PData = glonEncode(Data)
+        timer("parse2",1000)
+    }
+    timer("update",500)
+}
+
+if(Save) {
+    if(FileN) {
+        timer("save",1000)
+        Status = "Saving file "+FileN+"."
+    } else {
+        Status = "Please select file."
+    }
+    dColor("Bar_load",255,25,25,125)
+    Save = 0
+}
+
+if(Spawn) {
+    if(CurN < curtime()) {
+        if(N<Data["Count",number]) {
+            N++
+            L_model = Data[N+"_model",string]
+            L_pos = E:toWorld(Data[N+"_pos",vector])
+            L_ang = Data[N+"_ang",angle]
+            L_col = Data[N+"_col",vector]
+            L_mat = Data[N+"_mat",string]
+            L_skin = Data[N+"_skin",number]
+            Temp = propSpawn(L_model,L_pos,L_ang,1)
+            if(!Temp) {
+                N--
+                Status = "ERROR: Cant spawn prop."
+            } else {
+                timer("update2",500)
+                Temp:setColor(L_col)
+                Temp:setMaterial(L_mat)
+                Temp:setSkin(L_skin)
+            }
+            CurN = curtime()+(1/Speed)
+        } else {
+            stoptimer("update2")
+            dSize("Bar_load",vec2(190,20))
+            Spawn = 0
+            Status = "Done."
+        }
+    }
+}
+
+# Shit goes here...
+if(changed(Status)) {
+    dText("Status",Status)
+}
+
+if(changed(dSval("Saves"))) {
+    FileN = dSval("Saves")
+    dSetSval("File",FileN)
+}
+
+if(changed(dSval("File"))) {
+    FileN = dSval("File")
+}
+
+if(changed(dNval("Size"))) {
+    holoScaleUnits(1,vec(1,1,1)*dNval("Size"))
+    holoScaleUnits(2,-vec(1,1,1)*dNval("Size"))
+}
+
+if(clk("file_load")) {
+    if(!FileN:find(".txt")) {FileN += ".txt"}
+    fileLoad(FileN)
+    dColor("Bar_load",255,25,25,125)
+    LData = ""
+    Status = "Loading file "+FileN+"."
+}
+
+if(clk("parse")) {
+    Parse = 1
+    dColor("Bar_load",255,25,25,125)
+}
+
+if(clk("parse2")) {
+    dColor("Bar_load",125,255,25,125)
+    Status = "Done."
+}
+
+if(clk("update")) {
+    K = 190/Props:count()
+    dSize("Bar_load",vec2(N*K,20))
+    Status = "Parsing "+N+"/"+Props:count()+"."
+}
+
+if(clk("update2")) {
+    K = 190/Data["Count",number]
+    dSize("Bar_load",vec2(N*K,20))
+    Status = "Spawning "+N+"/"+Data["Count",number]+"."
+}
+
+if(clk("save")) {
+    if(!FileN:find(".txt")) {FileN += ".txt"}
+    fileWrite(FileN,PData)
+    dColor("Bar_load",125,255,25,125)
+    Status = "Saved."
+    fileList("")
+}
+
+if(clk("check_files")) {
+    timer("check_files",1000)
+    fileList("")
+}
+
+if(fileListClk()) {
+    if(Saves:count() != fileReadList():count()) {
+        Saves = fileReadList()
+        dArray("Saves",Saves)
+        Status = "File list updated."
+    }
+}

@@ -1,0 +1,96 @@
+@name Helicopter system
+@inputs W A S D Turn_l Turn_r Space Shift Active Power_up Power_down Elevator_up Elevator_down Sensor_control [Chassis Tail_rotor]:entity
+@outputs [No Ea So We Ta Ta_thruster El] [Con1 Dam1 Con2 Dam2 Con3 Dam3 Con4 Dam4 Con5 Dam5]
+@outputs [Collective P_cyclic R_cyclic Tail Elevator] [Engine Throttle RPM KPH MPH Gyro_sensor_pitch Gyro_sensor_roll Gyro_sensor_yaw_vel]
+@persist Rotor:entity Sound_pitch_mul Engine_sound_pitch_mul Power Max Rate Sensor_rate Gyro_sensor_yaw_rate S1 S2 S3
+@persist Collective_max Collective_rate Cyclic_max Cyclic_rate Tail_max Tail_rate Elevator_max Elevator_rate
+@model models/sprops/rectangles/size_3/rect_24x24x3.mdl
+
+interval(10)
+
+if(first() | dupefinished()){
+
+    Rotor = entity()
+    Rotor_sound = "acf_extra/airfx/helirotor.wav"
+    Tail_rotor_sound = "acf_extra/airfx/tailrottor.wav"
+    Sound_pitch_mul = 0.6
+    Power = 35
+    Max = 1850
+    Rate = 0.3
+    Engine_sound = "ambient/gas/steam_loop1.wav"
+    Engine_sound_pitch_mul = 1
+
+    Collective_max = 5
+    Collective_rate = 0.02
+
+    Cyclic_max = 2
+    Cyclic_rate = 0.1
+
+    Tail_max = 3
+    Tail_rate = 0.05
+
+    Elevator_max = 10
+    Elevator_rate = 0.3
+
+    Sensor_rate = 0.25   #Sensor hydraulic sensitivity
+    Gyro_sensor_yaw_rate = 0.02 #Sensor hydraulic sensitivity (Yaw Vel)
+
+    Con1 = 90000
+    Dam1 = 3500
+
+    Con2 = 500000
+    Dam2 = 4000
+
+    Con3 = 68000
+    Dam3 = 3000
+
+    Con4 = 90000
+    Dam4 = 3000
+
+    Con5 = 8000
+    Dam5 = 500
+
+    Engine = Throttle = No = Ea = So = We = Ta = El = 0
+    Rotor:soundPlay(1, 0, Rotor_sound), Tail_rotor:soundPlay(2, 0, Tail_rotor_sound), Rotor:soundPlay(3, 0, Engine_sound)
+}
+else{
+    No = 14 + Collective - P_cyclic - S1   #Swash plate north hydraulic
+    Ea = 14 + Collective + R_cyclic - S2   #Swash plate east  hydraulic
+    So = 14 + Collective + P_cyclic + S1   #Swash plate south hydraulic
+    We = 14 + Collective - R_cyclic + S2   #Swash plate west  Hydraulic
+    Ta = 14 - Tail + S3   #Tail rotor hydraulic
+    Ta_thruster = 25 * Tail - S3  #Tail thruster
+    El = 20 + Elevator   #Tail elevator hydraulic
+
+    Gyro_sensor_pitch = Chassis:angles():pitch()
+    S1 += clamp(Gyro_sensor_pitch / 5 * Sensor_control - S1, -Sensor_rate, Sensor_rate)
+
+    Gyro_sensor_roll = Chassis:angles():roll()
+    S2 += clamp((abs(Gyro_sensor_roll) > 90 ? 180 * sign(Gyro_sensor_roll) - Gyro_sensor_roll : Gyro_sensor_roll) / 5 * Sensor_control - S2, -Sensor_rate, Sensor_rate)
+
+    Gyro_sensor_yaw_vel = clamp(Chassis:angVel():yaw() / 6, -3, 3)
+    S3 += clamp(Gyro_sensor_yaw_vel * !(Turn_l | Turn_r) - S3, -Gyro_sensor_yaw_rate, Gyro_sensor_yaw_rate)
+}
+
+if(Space | Shift){Collective += clamp(Collective_max * (Space - Shift) - Collective, -Collective_rate, Collective_rate)}
+P_cyclic += clamp(Cyclic_max * (W - S) - P_cyclic, -Cyclic_rate, Cyclic_rate)
+R_cyclic += clamp(Cyclic_max * (A - D) - R_cyclic, -Cyclic_rate, Cyclic_rate)
+Tail += clamp(Tail_max * (Turn_l - Turn_r) - Tail, -Tail_rate, Tail_rate)
+if(Elevator_up | Elevator_down){Elevator += clamp((Elevator_up - Elevator_down) * Elevator_max - Elevator, -Elevator_rate, Elevator_rate)}
+
+Angvel = Rotor:angVel()
+RPM = round(abs(Angvel:yaw() / 6))
+KPH = round(toUnit("km/h", Rotor:vel():length()))
+MPH = round(toUnit("mi/h", Rotor:vel():length()))
+
+if(!Active){Engine += clamp(-Engine, -Rate, Rate), Throttle += clamp(-Throttle, -Rate * (Throttle + 1) / 100, Rate * (Throttle + 1) / 100)}
+else{
+    Engine += clamp(100 * !Power_down - Engine, -Rate, Rate)
+    if(Power_up | Power_down){Throttle += clamp(100 * !Power_down * (Engine == 100) - Throttle, -Rate * (Throttle + 1) / 100, Rate * (Throttle + 1) / 100)}
+}
+
+Rotor:applyAngForce((((ang(Throttle * Max / 100)) - Angvel) * Power - Angvel) * shiftL(ang(Rotor:inertia())) * ang(0, 1, 0) * (Throttle > 0))
+
+soundVolume(1, Throttle / 100), soundPitch(1, RPM * Sound_pitch_mul)
+soundVolume(2, Throttle / 100), soundPitch(2, RPM * Sound_pitch_mul)
+soundVolume(3, Engine / (Throttle * 2 + 100)), soundPitch(3, Engine * Engine_sound_pitch_mul)

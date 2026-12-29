@@ -1,0 +1,77 @@
+@name ACF Weapon CCIP
+@inputs Active Gun:entity MuzzleV Caliber Mass
+@outputs Position:vector FlightTime HitEnt InFlight
+@persist [P, V G]:vector Dt InFlight MuzzleV DragCoef Time 
+@persist Perf SimTime STime SimStart SimFinish PerfMod ActTime
+@trigger Gun MuzzleV Caliber Mass
+
+
+if (first() | inputClk())
+{
+    G = vec(0,0, -gravity())
+    DragCoef = ((3.1416 * (Caliber/2)^2)/10000)/Mass
+    Perf = 50
+    rangerPersist(1)
+    rangerFilter(Gun)
+    rangerDefaultZero(1)
+    runOnTick(1)
+}
+
+if (Active)
+{
+    Time = curtime()
+    Dt = $Time*15
+    PerfMod = clamp((FlightTime/10) + 5*changed(Active) + 0.4*$PerfMod - 0.8*(Gun:vel():length() +
+                     Gun:angVelVector():length() < 2 & ($Position):length() < 5), 0.005, 1)
+    
+    if (!InFlight)
+    {
+        Position = (P + Position)/2
+        FlightTime = ActTime
+        ActTime = 0
+        
+        SimTime2 = SimTime
+        SimTime = SimFinish-SimStart
+        Perf = clamp((SimTime + SimTime2) / 2 <= 0.135 ? Perf - $SimTime : Perf + $SimTime, 4, 50)
+        #Perf = clamp((FlightTime/2)*100, 5, 100)    
+        P = Gun:pos() + Gun:forward()*150
+        V = Gun:vel() + Gun:forward()*(39.37*MuzzleV)
+        
+        InFlight = 1
+        SimStart = curtime()
+
+    }
+
+    while(perf(Perf+5) & InFlight)
+    {    
+        P1 = P
+        V1 = V
+        A1 = G - (DragCoef * V1 * V:length() / 40)
+         
+        P2 = P1 + V1*Dt/2
+        V2 = V1 + A1*Dt/2
+        A2 = G - (DragCoef * V2 * V:length() / 40)
+        
+        P3 = P1 + V2*Dt/2
+        V3 = V1 + A2*Dt/2
+        A3 = G - (DragCoef * V3 * V:length() / 40)
+        
+        P4 = P1 + V3*Dt
+        V4 = V1 + A3*Dt
+        A4 = G - (DragCoef * V4 * V:length() / 40)
+        
+        P += (V1 + 2*V2 + 2*V3 + V4) * Dt/6
+        V += (A1 + 2*A2 + 2*A3 + A4) * Dt/6
+        
+        # Collision Detection
+        R = rangerOffset(P1-V/100, P)
+        InFlight = R:distance() != 0 | !P:isInWorld()? 0 : 1
+        if (!InFlight)
+        {
+            P = R:position()
+            HitEnt = R:entity() ? 1 : 0
+            SimFinish = curtime()
+        }        
+        ActTime += Dt
+    }
+}

@@ -5,6 +5,8 @@
 ### Author
 
 - Author: Sashi Degodeshi
+- Aliases: SashiHL2
+- Steam Profile: https://steamcommunity.com/profiles/76561197973172825
 
 ### Publication Info
 

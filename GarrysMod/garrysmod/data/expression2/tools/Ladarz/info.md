@@ -8,6 +8,7 @@
 - Aliases: VinceD70
 - Steam Profile: https://steamcommunity.com/profiles/76561197990020012
 - YouTube: https://www.youtube.com/@MrVinceDefash
+- Pastebin: https://pastebin.com/u/VinceD70
 
 ### Publication Info
 

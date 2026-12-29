@@ -315,8 +315,8 @@ def tidy_pack(rendered):
                                for name in content_names(value))
             elif key == "Date":
                 facts.append(written(value))
-            elif "edited" in key.lower():
-                facts.append(f"Edited {written(value)}")
+            elif "edit released" in key.lower():
+                facts.append(f"Edit released {written(value)}")
             elif key == "Source Accessed":
                 facts.append(f"Saved {written(value)}")
             elif key == "Source" and link:
@@ -645,6 +645,7 @@ def find_locks(files):
     return locks
 
 
+DUPE_TYPES = {"Advanced Duplicator", "Advanced Duplicator 2", "Dupe"}
 PACK_NOTE = re.compile(r"Part of a pack\b\.?\)?", re.I)
 
 
@@ -731,6 +732,20 @@ def link_packs(groups, projects, details):
                 page["packs"] = [[entries[p]["id"], entries[p]["title"]] for p in sorted(found) if not any(q.startswith(p + "/") for q in found)]
 
 
+def link_dupes(groups, projects, details):
+    """Links the code of a creation to its dupe and the other way round, when they are saved in different folders.
+    It is the same creation when the author, the title and the post (or title) are the same."""
+    plain = lambda text: re.sub(r"[\W_]+", "", text).lower()
+    shown = [(entry, info, page, posts(info), {plain(info["title"]), plain(short(info["dir"]))})
+             for folder, entry in zip(sorted(groups), projects) if entry["type"] in DUPE_TYPES | {"Expression 2"}
+             for info, page in zip(groups[folder], details[entry["id"]]["versions"])]
+    for entry, info, page, keys, names in shown:
+        dupe = entry["type"] in DUPE_TYPES
+        for other, info2, page2, keys2, names2 in shown:
+            if (other["type"] in DUPE_TYPES) != dupe and info["authors"][:1] == info2["authors"][:1] and keys & keys2 and names & names2:
+                page.setdefault("twins", []).append([other["id"], other["type"], page2["label"] if other["versions"] > 1 else ""])
+
+
 def collect():
     files = list_files()
     problems = []
@@ -805,6 +820,7 @@ def collect():
         }
     name_projects(groups, projects)
     link_packs(groups, projects, details)
+    link_dupes(groups, projects, details)
     return projects, details, problems
 
 

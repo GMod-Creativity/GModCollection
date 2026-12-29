@@ -781,6 +781,13 @@ function savedIn(version) {
     ...version.packs.flatMap(([id, title], i) => [i ? ", " : "", el("a", { href: `#/p/${id}` }, title)]));
 }
 
+/* The same creation in another folder: the code of a dupe, or the dupe of a code */
+function alsoAvailable(version) {
+  return (version.twins || []).map(([id, type, label]) => el("p", { class: "twin" },
+    el("a", { href: `#/p/${id}${label ? `?version=${encodeURIComponent(label)}` : ""}` },
+      type === "Expression 2" ? "Also available as Expression 2 code" : `Also available as a dupe${type === "Dupe" ? "" : ` (${type})`}`)));
+}
+
 /* Ctrl+A in the code selects the code and not the whole page */
 function selectCode(event) {
   if (event.key.toLowerCase() !== "a" || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
@@ -827,7 +834,7 @@ function drawVersion(detail, project, index) {
     el("div", { class: "layout" },
       el("div", { class: "body" },
         pictures.length ? el("div", { class: "gallery" }, ...pictures.map(path => el("img", { src: rawUrl(path), alt: "", loading: "lazy" }))) : null,
-        lockNotice(version), prose, savedIn(version), fileList(detail, version, viewer), viewer),
+        ...alsoAvailable(version), lockNotice(version), prose, savedIn(version), fileList(detail, version, viewer), viewer),
       sidebar(detail, version, project)));
   makeZoomable($("project").querySelector(".body"));
 }
@@ -844,7 +851,7 @@ function showChosenFile(version, path) {
   box.querySelector("h2").focus({ preventScroll: true });
 }
 
-async function showProject(id, chosen) {
+async function showProject(id, chosen, label) {
   const address = location.hash;
   const project = data.projects.find(item => item.id === id);
   $("browse").hidden = true;
@@ -862,7 +869,8 @@ async function showProject(id, chosen) {
     const detail = await response.json();
     if (location.hash !== address) return;
     const index = chosen ? detail.versions.findIndex(v => v.files.some(file => file[0] === `${v.dir}/${chosen}`)) : -1;
-    drawVersion(detail, project, index < 0 ? detail.main : index);
+    const wanted = label ? detail.versions.findIndex(v => v.label === label) : -1;
+    drawVersion(detail, project, index >= 0 ? index : wanted >= 0 ? wanted : detail.main);
     if (index >= 0) return showChosenFile(detail.versions[index], chosen);
     $("project").querySelector("h1").focus({ preventScroll: true });
   } catch {
@@ -870,7 +878,7 @@ async function showProject(id, chosen) {
   }
 }
 
-/* ---------- addresses: #/?q=mech&type=..., #/p/<id> and #/p/<id>?file=<path in a pack> ---------- */
+/* ---------- addresses: #/?q=mech&type=..., #/p/<id>, #/p/<id>?file=<path in a pack> and #/p/<id>?version=<name> ---------- */
 
 let lastList = "#/";
 
@@ -886,7 +894,8 @@ function route() {
   const id = location.hash.match(/^#\/p\/([\w-]+)(\?.*)?$/);
   if (id) {
     if (!$("browse").hidden) listScroll = window.scrollY;
-    return showProject(id[1], new URLSearchParams(id[2]).get("file"));
+    const params = new URLSearchParams(id[2]);
+    return showProject(id[1], params.get("file"), params.get("version"));
   }
   request++;
   const params = new URLSearchParams(location.hash.split("?")[1] || "");

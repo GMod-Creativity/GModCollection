@@ -19,3 +19,20 @@
 - Source: https://www.youtube.com/watch?v=MM7QJr6WSP0
 - Source Accessed (dd-mm-yyyy): 06-06-2025
 - Pack Type: expression2
+
+### 2. Fun and Usefull Pack
+
+- Title: [Expression 2] Fun and Usefull Pack =)
+- Description: Four chips from this post that are not in the E2 600 PACK: Kubes Game (stay on the colour that the chip names), Module 8Bk (cuts and pastes a building), E2 Finder (shows where all E2 chips are) and Explosion Simulator (only works on your own props). Most of them need PropCore.
+- Date (dd-mm-yyyy): 10-04-2011
+- Source: https://web.archive.org/web/20151019074929/http://www.wiremod.com/forum/finished-contraptions/25487-expression-2-fun-usefull-pack.html
+- Source: https://www.youtube.com/watch?v=cr4cW_0H-Z4
+- Source: https://www.youtube.com/watch?v=m02leeKqQEA
+- Source: https://www.youtube.com/watch?v=7kTexV6kJ-M
+- Source: https://www.youtube.com/watch?v=-akv7v1xT7E
+- Source Accessed (dd-mm-yyyy): 29-12-2026
+- Pack Type: expression2
+
+![Kubes Game](./image1.jpg)
+
+![Module 8Bk](./image2.jpg)

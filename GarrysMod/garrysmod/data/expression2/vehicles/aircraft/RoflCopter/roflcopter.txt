@@ -1,0 +1,252 @@
+@name Roflcopter
+@outputs Delta
+@inputs W A S D Alt Space Shift Active Light Mouse2 R [O O2]:entity
+@persist [Rotor Prop Le Ri WingL WingR Tail E Couch]:entity Mode Sound Throttle Taxi
+@persist [Int Mul]:angle Add MulA Dec Pitch Yaw Roll I Vel Dt:array Avg Sample
+
+#F = Engine (on/off)
+#Mouse1 = Fire (GCombat)
+#Mouse2 = Mode (Taxi/Flight)
+#TAXI CONTROLS:
+#  W = Forward
+#  A = Left
+#  S = Reverse
+#  D = Right
+#FLIGHT CONTROLS:
+#  R = Throttle Up
+#  Alt = Throttle Down
+#  W = Nose Down
+#  A = Roll Left
+#  S = Nose Up
+#  D = Roll Right
+#  Space = Yaw Right
+#  Shift = Yar Left
+
+Vel = Couch:angVelVector():length()
+Delta = ($Vel)
+Dt:pushNumber(-Delta)
+Sample = 0
+
+for (I = Dt:count() - 10, Dt:count()) {
+    #Avg += Dt[I, number]
+    if (Dt[I, number] > 190) {
+        Sample++
+    }
+}
+#Avg /= 10
+Time = -1
+
+if (Sample > 2) {
+    O:killPod()
+    O2:killPod()
+    Time++
+}
+
+
+if (first() | dupefinished()) {
+    runOnTick(1)
+    E = entity():isWeldedTo()
+    entity():setAlpha(0)
+    Sound = 50
+    Int = shiftL(ang(E:inertia())) * 800
+    rangerPersist(1)
+    rangerFilter(E:getConstraints())
+    rangerDefaultZero(1)
+    Mul = ang(1.4, 0.75, 1.7)
+    Taxi = MulA = 1
+    Dec = 0
+    
+    for (I = 1, 35) {
+        Data = E:isConstrainedTo("axis", I)
+        if (Data:model() == "models/props_c17/clock01.mdl") {
+            Rotor = Data
+        } elseif (Data:model() == "models/xeon133/racewheelskinny/race-wheel-35_s.mdl") {
+            Pos = E:toLocal(Data:pos()):y()
+            if (Pos > 0) {
+                Le = Data
+            } else {
+                Ri = Data
+            }
+        }
+    }
+    
+    for (I = 1, 35) {
+        Data = E:isConstrainedTo("weld", I)
+        if (Data:model() == "models/props_docks/dock03_pole01a_256.mdl") {
+            Tail = Data
+        } elseif (Data:model() == "models/props_c17/furniturecouch001a.mdl") {
+            Couch = Data
+            Prop = Couch:isConstrainedTo("axis")
+        } elseif (Data:model() == "models/hunter/plates/plate1x4.mdl") {
+            Pos = E:toLocal(Data:pos()):y()
+            if (Pos > 0) {
+                WingL = Data
+            } else {
+                WingR = Data
+            }
+        }
+    }
+}
+
+if (Active & ~Active) {
+    Str = "TAXI MODE              \n" +
+          "   W = Forward         \n" +
+          "   A = Left            \n" +
+          "   S = Backwards       \n" + 
+          "   D = Right           \n" + 
+          "Mouse2 = CHANGE MODE   \n" +
+          "Modes: Taxi and Flight"
+    O:printDriver(Str)
+}
+
+if (Mode) {
+    if (clk("1")) {
+        if (Rotor) {
+           Rotor:soundPlay(1, 2, "Vehicles/Airboat/fan_motor_start1.wav")
+        }
+        timer("2", 1700)
+    } elseif (clk("2")) {
+        Rotor:soundPlay(2, 0, "Vehicles/Airboat/fan_motor_idle_loop1.wav")
+        Prop:soundPlay(3, 0, "Vehicles/Airboat/fan_blade_idle_loop1.wav")
+        soundPitch(2, Sound)
+        soundPitch(3, Sound / 1.3)
+        timer("3", 10)
+    } elseif (clk("3")) {
+        soundPitch(2, Sound)
+        soundPitch(3, Sound)
+        Sound += 0.5
+        if (Sound < 100) {
+            timer("3", 50)
+        }
+    }
+    
+    
+    if (Rotor) {
+        Rotor:applyAngForce(ang(0, -Sound / 16, 0))
+    }
+    if (Prop) {
+        Prop:applyAngForce(ang(-Sound / 5, 0, 0))
+    }
+    
+    if (Mouse2 & ~Mouse2) {   
+        if (Taxi) {
+            Taxi = 0
+            Str = "FLIGHT MODE            \n" +
+                  "   W-S = Nose          \n" +
+                  "   A-D = Bank          \n" +
+                  "   R-Alt = Throttle    \n" +
+                  "   Space-Shift = Rudder"
+            O:printDriver(Str)
+        } else {
+            Trace = rangerOffset(28, E:toWorld(vec(0, 0, -20)), -E:up()):distance()
+            if (Trace) {
+                Taxi = 1
+                Throttle = 0
+                Str = "TAXI MODE              \n" +
+                      "   W = Forward         \n" +
+                      "   A = Left            \n" +
+                      "   S = Backwards       \n" + 
+                      "   D = Right           \n" + 
+                      "Mouse2 = CHANGE MODE   \n" +
+                      "Modes: Taxi and Flight"
+                O:printDriver(Str)
+            } else {
+                O:printDriver("Must be on the ground to enter taxi mode")
+            }
+        }
+    }
+    
+    if (Active) {
+        if (Taxi) {
+            LeAdd = (W - S) * 16000 + (D - A) * 4000
+            RiAdd = (S - W) * 16000 + (D - A) * 4000
+            if (LeAdd) {
+                Le:applyAngForce(ang(LeAdd, 0, 0))
+                Ri:applyAngForce(ang(RiAdd, 0, 0))
+            }
+        } else {
+            MulVel = min(E:velL():x() / 1500, 1)
+            Throttle = clamp(Throttle + (R - Alt) / 2, 0, 100)
+            E:applyForce((E:forward() * Throttle * (Sound / 100) * 85 * (Prop ? 1 : 0) - ((E:up() * E:velL():z()) * 25 * MulVel) * ((Rotor ? 1 : 0.5) - Dec) - E:vel() * 3) * 3)
+            
+            Pitch = clamp(W | S ? Pitch + (W - S) / 25 : Pitch - (Pitch / 20), -1, 1)
+            Yaw = clamp(Space | Shift ? Yaw + (Shift - Space) / 30 : Yaw - (Yaw / 20), -1, 1)
+            Roll = clamp(D | A ? Roll + (D - A) / 25 : Roll - (Roll / 20), -1, 1)
+            AngRoll = E:angles():roll()
+            E:applyAngForce(((ang(Pitch - abs(AngRoll) / 100, Yaw - AngRoll / 70, Roll * MulA + Add) * Mul * (MulVel * 1.5) - E:angVel() / 15) * Int * ang((Tail ? 1 : 0), (Tail ? 1 : 0), MulA) * min(E:velL():x() / 700, 1)))
+        }
+    } else {
+        Throttle = 0
+        Taxi = 1
+    }
+    
+    soundPitch(2, Sound + Throttle / 2)
+    soundPitch(3, Sound + Throttle / 1.7)
+    
+} elseif (clk("0")) {
+    soundPurge()
+    Rotor:soundPlay(4, 2, "Vehicles/Airboat/fan_motor_shut_off1.wav")
+    Sound = 50
+    Taxi = 1
+} elseif (clk("delete")) {
+    selfDestructAll()
+} else {
+    Rotor:applyAngForce(ang(0, -Rotor:angVel():yaw() / 30, 0))
+    Prop:applyAngForce(ang(-Prop:angVel():pitch() / 30, 0, 0))
+}
+
+#====================================================================
+
+if (Light & ~Light) {
+    Mode = !Mode
+    timer(toString(Mode), 10)
+}
+
+#====================================================================
+
+timer("check", 300)
+if (clk("check")) {
+    if (Couch & !(Couch:isWeldedTo(1) == E | Couch:isWeldedTo(2) == E)) {
+        O:printDriver("Vehicle destroyed")
+        Couch:soundPlay(4, 4, "ambient/energy/NewSpark11.wav")
+        Couch:soundPlay(11, 4, "ambient/energy/ion_cannon_shot1.wav")
+        Couch:soundPlay(12, 4, "Vehicles/v8/vehicle_impact_heavy3.wav")
+        Rotor = Le = Ri = WingL = WingR = Tail = Couch = Prop = noentity()
+        timer("delete", 15000)
+    } elseif (Prop & !Prop:hasConstraints("axis")) {
+        soundStop(3)
+        O:printDriver("Propeller lost")
+        Prop:soundPlay(5, 4, "Vehicles/v8/vehicle_impact_heavy3.wav")
+        Prop = noentity()
+    } elseif (Rotor & !Rotor:hasConstraints("axis")) {
+        soundStop(2)
+        O:printDriver("Rotor lost")
+        Rotor:soundPlay(6, 4, "Vehicles/v8/vehicle_impact_heavy3.wav")
+        Rotor = noentity()
+    } elseif (Le & !Le:hasConstraints("axis")) {
+        O:printDriver("Left wheel lost")
+        Le:soundPlay(7, 4, "Vehicles/v8/vehicle_impact_heavy3.wav")
+        Le = noentity()
+    } elseif (Ri & !Ri:hasConstraints("axis")) {
+        O:printDriver("Right wheel lost")
+        Ri:soundPlay(8, 4, "Vehicles/v8/vehicle_impact_heavy3.wav")
+        Ri = noentity()
+    } elseif (Tail & !Tail:hasConstraints("weld")) {
+        O:printDriver("Tail lost")
+        Tail:soundPlay(9, 4, "Vehicles/v8/vehicle_impact_heavy3.wav")
+        Tail = noentity()
+    } elseif (WingL & !WingL:hasConstraints("weld")) {
+        Dec += 0.25
+        MulA -= 0.5
+        O:printDriver("Left wing lost")
+        WingL:soundPlay(10, 4, "Vehicles/v8/vehicle_impact_heavy1.wav")
+        WingL = noentity()
+    } elseif (WingR & !WingR:hasConstraints("weld")) {
+        Dec += 0.25
+        MulA -= 0.5
+        O:printDriver("Right wing lost")
+        WingR:soundPlay(11, 2, "Vehicles/v8/vehicle_impact_heavy1.wav")
+        WingR = noentity()
+    }
+    Add = ((WingL ? 1 : 0) - (WingR ? 1 : 0)) * 0.9
+}

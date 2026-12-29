@@ -4,7 +4,7 @@
 
 ### Author
 
-- Author: <Unkown Author>
+- Author: \<Unknown Author\>
 
 ### Publisher
 

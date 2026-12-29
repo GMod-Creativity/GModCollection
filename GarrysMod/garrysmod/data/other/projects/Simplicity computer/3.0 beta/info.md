@@ -4,7 +4,7 @@
 
 ### Author
 
-- Author: tlarson911
+- Author: tlarson911 (T_larson911)
 - Steam Profile: http://steamcommunity.com/profiles/76561197988253631
 - YouTube: https://www.youtube.com/@tlarson91119/
 

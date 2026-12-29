@@ -1,0 +1,267 @@
+#                       888          888               888             
+#                       888          888               888             
+#                       888          888               888             
+#  .d8888b .d88b.   .d88888  .d88b.  88888b.   .d88b.  888888 .d8888b  
+# d88P"   d88""88b d88" 888 d8P  Y8b 888 "88b d88""88b 888    88K      
+# 888     888  888 888  888 88888888 888  888 888  888 888    "Y8888b. 
+# Y88b.   Y88..88P Y88b 888 Y8b.     888 d88P Y88..88P Y88b.       X88 
+#  "Y8888P "Y88P"   "Y88888  "Y8888  88888P"   "Y88P"   "Y888  88888P' 
+#
+#   Would you like to play a game?                                                                     
+#   CODEBOTS was developed by Filipe D.
+#   June 2010.
+#
+#   You are free to modify and redistribute CODEBOTS in any form you wish,
+#   as long as you credit the original author(s), and respect the original
+#   license.
+
+@name SmartBot
+@inputs HOLD KILL SENSOR1 SENSOR2 SENSOR3
+@outputs FORWARD LEFT RIGHT BACKWARD
+@persist [OPT SUB VAR]:table [STK Subroutine PROG]:array DELAY SubBusy FCondition CMP Ignore [SubName FileName]:string
+@trigger 
+
+    if(first()) {
+        
+        # SETTINGS:
+        OPT["DefaultDelay", number]     = 10                    # The default delay between operations.
+        OPT["BeepSound", string]        = "synth/square.wav"    # The sound used with the BEEP function.
+        OPT["RootFolder", string]       = "/codebots/"          # The root folder for all file functions.
+        OPT["LogFile", string]          = "output.txt"          # The file used with the LOG function.
+        
+        runOnChat(1)
+    }
+    
+    # CHAT INPUT - handles basic support for chat-command input to the stack.
+    # USE THE ' OPERATOR BEFORE YOUR LINE, SPLIT COMMANDS WITH COMMAS, EXAMPLE:
+    # ( 'print Hello world!, beep 150, beep 10 )
+    # CHAT INPUT does not overwrite the current script (if any):
+    # >>> WILL NOT WORK IF THE SCRIPT IS RUNNING IN A CLOSED LOOP <<<
+    LastSaid = lastSaid()
+    if(chatClk(owner())&LastSaid[1] == "'") {
+        Lines = LastSaid:sub(2):explode(",")
+        for(I=1, Lines:count()) {
+            STK:pushString(Lines[I, string])    
+        }
+    }
+    
+    # LOADFILE - handles file loading and execution:
+    if(clk("loadFile")) {
+        if(fileLoaded(FileName)) {
+            STK = fileRead(FileName):explode("\n")
+            STK:insertString(1, "loaded script file.")
+            fileRemove(FileName)
+        } else {
+            fileLoad(FileName)
+            timer("loadFile", 100)
+        } 
+    }
+    
+    # STACKDELAY - handles the main stack delay:
+    if(clk("StackDelay")) { 
+        DELAY = 0 
+    }
+    
+    # Kill, clears the stack:
+    if(KILL & ~KILL) { STK = array() FORWARD = BACKWARD = LEFT = RIGHT = 0}
+
+    # Stack processor:
+    if(STK:count() & !DELAY & !HOLD) {
+        
+        DELAY = OPT["DefaultDelay", number]
+        RAW = STK:removeString(1):trim()
+        
+        # COMMENT handler:
+        if(RAW[1] == "#") {
+            timer("StackDelay", DELAY) 
+            exit()    
+        }
+        
+        ARG = RAW:explode(" ")
+        COM = ARG:removeString(1):lower()
+        
+        # CONDITIONAL handlers:
+        if(FCondition) {
+            if(COM == "else" | COM == "endif" | COM == "elseif") {
+                FCondition = 0    
+            } else {
+                timer("StackDelay", DELAY) 
+                exit()
+            }
+        }
+        elseif(!FCondition & CMP) {
+            if(COM == "else") { Ignore = 1 }
+            elseif(Ignore & COM != "endif") {
+                timer("StackDelay", DELAY) 
+                exit()
+            }
+        }
+        
+        # VARIABLE handler:
+        # VARIABLES are called with the # prefix, and only support NUMBER values.
+        for(I=1, ARG:count()) {
+            K = ARG[I, string]
+            if(K[1] == "#") { 
+                ARG[I, string] = VAR[K:sub(2), number]:toString()    
+            }    
+        }
+        
+        # COMMON variables:         
+        A  = ARG[1, string]
+        B  = ARG[2, string]
+        An = ARG[1, string]:toNumber()
+        Bn = ARG[2, string]:toNumber()
+        
+        # SENSOR and SELF-AWARE inputs:
+        VAR["_sensor1", number] = SENSOR1
+        VAR["_sensor2", number] = SENSOR2
+        VAR["_sensor3", number] = SENSOR3
+        VAR["_speed", number] = entity():vel():length()
+        
+        # SUB - creates a new subroutine:
+        # >>> WARNING: LINEBREAKS ARE IMPORTANT <<<
+        
+        # ( SUB <name>
+        #   <code>
+        #   ENDSUB )
+        
+        if(SubBusy) {
+            if(COM == "endsub") {
+                SUB[SubName+"|END", number] = Subroutine:count()
+                SubName = ""
+                SubBusy = 0
+            } else {
+                Subroutine:pushString(RAW)
+            }    
+        }
+        elseif(SUB[COM, number]) {
+            Start = SUB[COM, number]
+            End   = SUB[COM+"|END", number]
+            I = End
+            while(I >= Start) {
+                STK:insertString(1, Subroutine[I, string])
+                I--    
+            }
+        }
+        elseif(COM == "sub") {
+            SubName = A:lower()
+            SUB[SubName, number] = Subroutine:count()+1
+            SubBusy = 1
+        }
+        
+        # VAR - creates/sets a variable ( VAR <name> <int value> )
+        elseif(COM == "var") {
+            VAR[A, number] = Bn
+        }
+        
+        # PRINT - prints a string to chat ( PRINT <string> )
+        elseif(COM == "print") {
+            printColor(vec(250,20,120), "[codebot:] ", vec(180,180,180), ARG:concat(" "))    
+        }
+        
+        # BEEP - emits a beeping sound ( BEEP <optional pitch> )
+        elseif(COM == "beep") {
+            Pitch = ARG[1, string]:toNumber() ?: 100
+            soundPlay(1, 0.2, OPT["BeepSound", string]) 
+            soundPitch(1, Pitch)   
+        }
+        
+        # SLEEP - holds the processor for a set amount of time ( SLEEP <milliseconds> )
+        elseif(COM == "sleep") {
+            DELAY = An    
+        }
+        
+        # note: All math functions create a new variable if it doesn't exist.
+        # ADD - adds a number to a variable ( ADD <var> <value> )
+        elseif(COM == "add") {
+            VAR[A, number] = VAR[A, number] + Bn   
+        }
+        
+        # SUBTRACT - subtracts a number from a variable ( SUBTRACT <var> <value> )
+        elseif(COM == "subtract") {
+            VAR[A, number] = VAR[A, number] - Bn    
+        }
+        
+        # MULTIPLY - multiplies a variable with a value ( MULTIPLY <var> <value> )
+        elseif(COM == "multiply") {
+            VAR[A, number] = VAR[A, number] * Bn    
+        }
+        
+        # DIVIDE - divides a variable with a value ( DIVIDE <var> <value> )
+        elseif(COM == "divide") {
+            VAR[A, number] = VAR[A, number] / Bn    
+        }
+        
+        # RANDOM - creates a new variable with an integer ( RANDOM <var> <min> <max> )
+        elseif(COM == "random") {
+            VAR[A, number] = randint(Bn, ARG[3, string]:toNumber())    
+        }
+        
+        # FILE - loads and runs a file (relative to RootFolder) ( FILE <filename> )
+        elseif(COM == "file") {
+            FileName = OPT["RootFolder", string] + A timer("loadFile", 100)
+        }
+        
+        # WRITE - writes a string to a file ( WRITE <filename> <string> )
+        elseif(COM == "write") {
+            fileWrite(OPT["RootFolder", string] + ARG:removeString(1), ARG:concat(" "))    
+        }
+        
+        # WRITELINE - writes a new line to a file ( WRITELINE <filename> <string> )
+        elseif(COM == "writeline") {
+            fileAppend(OPT["RootFolder", string] + ARG:removeString(1), "\n"+ARG:concat(" "))    
+        }
+        
+        # LOG - helper function, writes a time-stamped line to the default logfile:
+        # ( LOG <string> )
+        elseif(COM == "log") {
+            TimeStamp = "<" + time("hour") + ":" + time("min") + ":" + time("sec") + "> "
+            fileAppend(OPT["RootFolder", string] + OPT["LogFile", string], "\n"+TimeStamp+ARG:concat(" "))     
+        }
+        
+        # MOVEMENT - handles output in each direction ( <DIRECTION> <force> )
+        elseif(COM == "forward") { FORWARD = An }
+        elseif(COM == "backward") { BACKWARD = An }
+        elseif(COM == "left") { LEFT = An }
+        elseif(COM == "right") { RIGHT = An } 
+        
+        # STOP - stops all direction outputs ( STOP )
+        elseif(COM == "stop") { FORWARD = BACKWARD = LEFT = RIGHT = 0 }
+        
+        # IF-statement - a conditional statement
+        # >> WARNING - LINEBREAKS ARE IMPORTANT <<
+        
+        # ( IF <var/value> <operator> <var/value>
+        #   <code>
+        #   ELSEIF <var/value> <operator> <var/value>
+        #   <code>
+        #   ELSE
+        #   <code>
+        #   ENDIF )
+        
+        # OPERATORS:
+        # < , > , >= , <= , !=, =
+        # AND - used to check if TWO values are greater than 0, example:
+        # #var1 AND #var2
+        # OR - used to check if one of two values is greater than 0, example:
+        # #var1 OR #var2
+        
+        elseif(COM == "if" | COM == "elseif" ) {
+            Val1 = ARG[1, string]:toNumber()
+            Val2 = ARG[3, string]:toNumber()
+            Op   = ARG[2, string]:upper()
+            if(Op == "=")      { CMP = Val1 == Val2 }
+            elseif(Op == ">")  { CMP = Val1 > Val2  }
+            elseif(Op == "<")  { CMP = Val1 < Val2  }
+            elseif(Op == ">=") { CMP = Val1 >= Val2 }
+            elseif(Op == "<=") { CMP = Val1 <= Val2 }
+            elseif(Op == "!=") { CMP = Val1 != Val2 }
+            elseif(Op == "AND"){ CMP = Val1 & Val2  }
+            elseif(Op == "OR") { CMP = Val1 | Val2  }
+            FCondition = !CMP 
+        }
+        elseif(COM == "endif") { CMP = FCondition = Ignore = 0 }
+        
+        # DELAY:
+        timer("StackDelay", DELAY)
+    }

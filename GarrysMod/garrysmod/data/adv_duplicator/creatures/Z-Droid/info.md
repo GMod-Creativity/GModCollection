@@ -18,7 +18,7 @@
 
 A flying droid that follows you, fights and goes up in level. It gets experience when you or the droid kill NPCs, and learns new things at higher levels. Your level is saved, also when you remove the droid.
 
-This is the complete droid, for the first Advanced Duplicator. Only the code is in the `expression2` folder.
+This is the complete droid, for the first Advanced Duplicator. Its code starts at level 10. A slightly different version that starts at level 1 is in the `expression2` folder.
 
 ### Commands
 

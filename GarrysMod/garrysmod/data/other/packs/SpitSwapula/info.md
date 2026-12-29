@@ -5,6 +5,7 @@
 ### Author
 
 - Author: SpitSwapula
+- YouTube: https://www.youtube.com/@fluffypinkpandas
 - Github: https://github.com/SpitSwapula
 
 ## Packs

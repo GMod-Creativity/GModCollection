@@ -22,7 +22,7 @@
 ## Description
 
 > [!Note]
-> The expression 2 that belongs to this dupe is in the "expression2" folder.
+> This dupe is only the radio. The expression 2 that you need with it is in the "expression2" folder.
 
 ### Music Player v2.0
 

@@ -6,6 +6,7 @@
 
 - Author: jaz
 - Steam Profile: https://steamcommunity.com/profiles/76561198065099319
+- YouTube: https://www.youtube.com/@jazrbt
 
 ### Publication Info
 

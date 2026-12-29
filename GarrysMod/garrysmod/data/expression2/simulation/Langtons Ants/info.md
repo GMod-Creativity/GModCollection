@@ -5,6 +5,7 @@
 ### Author
 
 - Author: TalkingGoose
+- YouTube: https://www.youtube.com/@TalkingGoose
 
 ### Publication Info
 

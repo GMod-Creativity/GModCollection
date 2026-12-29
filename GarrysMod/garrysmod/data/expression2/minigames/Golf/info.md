@@ -6,6 +6,7 @@
 
 - Author: gorgutz345
 - Aliases: jona.fibiger
+- YouTube: https://www.youtube.com/@freddiegoettz
 
 ### Publication Info
 

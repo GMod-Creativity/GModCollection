@@ -21,7 +21,7 @@
 ## Description
 
 > [!Note]
-> This expression 2 is extracted from an advanced duplicator dupe.  
+> The code in the dupe is a little different from this expression 2.  
 > Check the "adv_duplicator" folder if you want the whole contraption.
 
 The Zeus Photon Torpedo Hovertank battling a carrier spaceship and its fighters. Yes, I suck at posing and went overboard with the effects

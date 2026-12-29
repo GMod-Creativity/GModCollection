@@ -18,4 +18,4 @@
 
 ## Description
 
-A bowling alley for 1 to 6 players, with the scores on screens. This is the complete bowling alley, for Advanced Duplicator 2. Only the code is in the `expression2` folder.
+A bowling alley for 1 to 6 players, with the scores on screens. This is the complete bowling alley, for Advanced Duplicator 2. A slightly different version of the code is in the `expression2` folder.

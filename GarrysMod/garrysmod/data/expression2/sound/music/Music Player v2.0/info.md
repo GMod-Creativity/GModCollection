@@ -22,7 +22,7 @@
 ## Description
 
 > [!Note]
-> The dupe that belongs to this expression 2 is in the "adv_duplicator" folder.
+> The dupe in the "adv_duplicator" folder is only the radio, without this expression 2. You need both.
 
 ### Music Player v2.0
 

@@ -7,6 +7,7 @@
 - Author: Donkie
 - Aliases: Donkasaurus
 - Steam Profile: https://steamcommunity.com/profiles/76561197993138946
+- YouTube: https://www.youtube.com/@dannnneman
 
 ### Publication Info
 
@@ -18,7 +19,7 @@
 
 ## Description
 
-A rocket launcher in the shape of the Javelin, made of holograms. It fires normal rockets that fly straight, so it does not lock on to a target. This is only the code. The dupe is in the `adv_duplicator` folder.
+A rocket launcher in the shape of the Javelin, made of holograms. It fires normal rockets that fly straight, so it does not lock on to a target. This is only the code. There is also a dupe in the `adv_duplicator` folder, but its code is a little different: this one checks in two more places which player is carrying the launcher.
 
 Hold the RPG of Half-Life 2 and walk over the back of the launcher to pick it up. Fire with the right mouse button. You drop it after every shot, and also when you switch to another weapon.
 

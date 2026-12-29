@@ -6,6 +6,7 @@
 
 - Author: gohidas
 - Aliases: adosikas
+- Github: https://github.com/adosikas
 
 ### Publication Info
 

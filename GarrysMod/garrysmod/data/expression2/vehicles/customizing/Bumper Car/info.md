@@ -5,6 +5,8 @@
 ### Author
 
 - Author: Moglizorz
+- Steam Profile: https://steamcommunity.com/profiles/76561197984909994
+- YouTube: https://www.youtube.com/@Mogliz0rz
 
 ### Publication Info
 

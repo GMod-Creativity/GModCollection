@@ -6,9 +6,9 @@
 
 - Author: Chaquator
 - Aliases: Sly Fox
+- Github: https://github.com/chaquator
 - Steam Profile: https://steamcommunity.com/profiles/76561198025785592
 - YouTube: https://www.youtube.com/@chaquator
-- Github: https://github.com/chaquator
 
 ### Publication Info
 

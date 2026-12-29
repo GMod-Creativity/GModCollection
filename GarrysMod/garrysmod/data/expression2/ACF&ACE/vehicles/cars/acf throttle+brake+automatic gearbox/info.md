@@ -5,6 +5,8 @@
 ### Author
 
 - Author: buder5
+- Steam Profile: https://steamcommunity.com/profiles/76561198010059730
+- YouTube: https://www.youtube.com/@buder5116
 <!-- -->
 - Title: little e2 acf throttle+brake+automatic gearbox
 - Date (dd-mm-yyyy): 02-10-2014

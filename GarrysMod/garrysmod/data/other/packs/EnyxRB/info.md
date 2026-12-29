@@ -5,6 +5,7 @@
 ### Author
 
 - Author: EnyxRB
+- Aliases: Enyx
 - Steam Profile: https://steamcommunity.com/profiles/76561197977307695
 - Github: https://github.com/EnyxRB
 - YouTube: https://www.youtube.com/@Enyx

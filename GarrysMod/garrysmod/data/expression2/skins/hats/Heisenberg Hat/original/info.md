@@ -5,6 +5,7 @@
 ### Author
 
 - Author: Captain Puddleboat
+- Steam Profile: https://steamcommunity.com/profiles/76561198053913970
 
 ### Publication Info
 

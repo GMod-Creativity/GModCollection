@@ -5,7 +5,7 @@
 ### Author
 
 - Author: Traine ZeroOne
-- Steam Profile: http://steamcommunity.com/profiles/76561198059511685
+- Steam Profile: https://steamcommunity.com/profiles/76561198059511685
 - YouTube: https://www.youtube.com/@Traine01
 
 ### Publication Info

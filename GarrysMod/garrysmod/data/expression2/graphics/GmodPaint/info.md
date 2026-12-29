@@ -5,6 +5,7 @@
 ### Author
 
 - Author: Donkie
+- Aliases: Donkasaurus
 - Steam Profile: https://steamcommunity.com/profiles/76561197993138946
 
 ### Publication Info

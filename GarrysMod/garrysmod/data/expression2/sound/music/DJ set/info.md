@@ -5,6 +5,7 @@
 ### Author
 
 - Author: Desmaize38
+- Steam Profile: https://steamcommunity.com/profiles/76561198040576554
 
 ### Publication Info
 

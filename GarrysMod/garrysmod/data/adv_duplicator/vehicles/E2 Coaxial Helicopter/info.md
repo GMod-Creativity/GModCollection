@@ -17,4 +17,4 @@
 
 A helicopter with two rotors that turn in opposite directions, controlled by one Expression 2 chip. It needs no weight tool, has landing suspension and keeps itself upright when it is on the ground.
 
-The dupe is for the first Advanced Duplicator. The Expression 2 code is also included as a separate file.
+This is the complete helicopter, for the first Advanced Duplicator. Only the code is in the `expression2` folder.

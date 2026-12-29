@@ -18,4 +18,4 @@
 
 ## Description
 
-A bowling alley for 1 to 6 players, with the scores on screens. The dupe is for Advanced Duplicator 2, the code is also included as a separate file.
+A bowling alley for 1 to 6 players, with the scores on screens. This is only the code. The complete bowling alley is in the `advdupe2` folder.

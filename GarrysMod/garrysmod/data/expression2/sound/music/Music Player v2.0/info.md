@@ -21,6 +21,9 @@
 
 ## Description
 
+> [!Note]
+> The dupe that belongs to this expression 2 is in the "adv_duplicator" folder.
+
 ### Music Player v2.0
 
 ![image1](./image1.jpg)

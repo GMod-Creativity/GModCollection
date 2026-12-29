@@ -16,6 +16,9 @@
 
 ## Description
 
+> [!Note]
+> The dupe that belongs to this expression 2 is in the "adv_duplicator" folder.
+
 Ahoy, everyone. This E2 finds all of the Watermelons on the map and gives them "Cone Hats". Special thanks to Adult Legs OLeary for helping me get the array working.
 
 ![image1](./image1.jpg)

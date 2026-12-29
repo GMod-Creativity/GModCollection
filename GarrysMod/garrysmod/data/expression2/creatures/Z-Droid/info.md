@@ -18,7 +18,7 @@
 
 A flying droid that follows you, fights and goes up in level. It gets experience when you or the droid kill NPCs, and learns new things at higher levels. Your level is saved, also when you remove the droid.
 
-`z-droid-dupe.txt` is the complete droid, for the first Advanced Duplicator. `z-droid.txt` is only the code.
+This is only the code. The complete droid is in the `adv_duplicator` folder.
 
 ### Commands
 

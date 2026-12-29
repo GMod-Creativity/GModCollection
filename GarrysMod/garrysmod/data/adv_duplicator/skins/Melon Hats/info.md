@@ -16,6 +16,9 @@
 
 ## Description
 
+> [!Note]
+> The expression 2 that belongs to this dupe is in the "expression2" folder.
+
 Ahoy, everyone. This E2 finds all of the Watermelons on the map and gives them "Cone Hats". Special thanks to Adult Legs OLeary for helping me get the array working.
 
 ![image1](./image1.jpg)

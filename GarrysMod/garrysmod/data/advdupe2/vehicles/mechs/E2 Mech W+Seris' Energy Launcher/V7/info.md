@@ -23,6 +23,9 @@
 
 ## Description
 
+> [!Note]
+> The Spy Camera from the same post is in the "adv_duplicator" folder.
+
 ### Spy Camera:
 
 I have created an E2 which spies on unsuspecting players. This dupe allows you to know where anyone is at all times and lets you uncover their malicious schemes. It's best application is spotting enemies in raids. However, you need to know the player's name and he needs to be in a somewhat open area for the camera to see.

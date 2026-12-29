@@ -13,7 +13,7 @@
 ### Edited
 
 - Edited by: EnoSkyFire
-- Edited on: 20-08-2026
+- Edit released: 20-08-2026
 
 ### Publication Info
 

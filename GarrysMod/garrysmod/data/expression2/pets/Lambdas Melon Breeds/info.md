@@ -29,4 +29,4 @@ A melon that talks, follows you and helps you fight. It is only code.
 
 ### Soldier Melon: Judgement
 
-A melon that drives a tank to the nearest player and opens the door. The dupe is for the first Advanced Duplicator. After pasting it, update the melon inside the tank with the code of `judgement-melon.txt`, which repairs the door and lets you leave out players with the `White` input.
+A melon that drives a tank to the nearest player and opens the door. The dupe of the tank is in the `adv_duplicator` folder. After pasting it, update the melon inside the tank with the code of `judgement-melon.txt`, which repairs the door and lets you leave out players with the `White` input.

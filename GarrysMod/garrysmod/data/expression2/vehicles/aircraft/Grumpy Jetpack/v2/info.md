@@ -23,8 +23,8 @@
 ## Description
 
 > [!Note]
-> This expression 2 is extracted from an advanced duplicator 2 dupe.  
-> Check the "advdupe2" folder if you want the whole contraption.
+> This expression 2 is extracted from an advanced duplicator dupe.  
+> Check the "adv_duplicator" folder if you want the whole contraption.
 
 Ok,
 

@@ -9,7 +9,7 @@
 ### Edited
 
 - Edited by: EnoSkyFire
-- Edited on: 24-09-2025
+- Edit released: 24-09-2025
 
 ### Publication Info
 

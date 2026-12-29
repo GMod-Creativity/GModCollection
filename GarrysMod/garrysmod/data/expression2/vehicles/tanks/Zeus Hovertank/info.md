@@ -20,6 +20,10 @@
 
 ## Description
 
+> [!Note]
+> This expression 2 is extracted from an advanced duplicator dupe.  
+> Check the "adv_duplicator" folder if you want the whole contraption.
+
 The Zeus Photon Torpedo Hovertank battling a carrier spaceship and its fighters. Yes, I suck at posing and went overboard with the effects
 
 And a couple ones with the new tank turret. Thanks to N3Xus Elite for building part of the pose for these screenshots:

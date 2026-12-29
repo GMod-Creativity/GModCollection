@@ -1,0 +1,209 @@
+@name Universal Lead Chip Ver. 1
+@inputs [Target Gun]:entity
+@outputs [LeadPos TP]:vector Fire BestTime
+@persist CT [TP TV TA]:vector RunTick
+@trigger none
+
+runOnTick(1)
+# Starter variables
+Type="normal"
+Iterations=2                # Number of iterations (Rough Accuracy in PHX units = (0.5 ^ Iterations) / (0.5 ^ Number of ticks between calculations))
+RunTick=0    # To run every tick, set this to 0; otherwise, set it to "mod(RunTick+1,[Number of ticks between calculations]). Note that this also affects accuracy significantly."
+TS=66                       # Ticks per second (default: 66)
+
+# Set to 1 if the gun is a GDC weapon
+if(1)
+{
+    Type="gdc"
+    
+    # These values are per-tick values
+    # Ideally get these values from the GDC .lua files for the projectile in question
+    SVScalar=500    #self.Entity:GetUp()*[SVScalar]
+    SVDrift=0.2     #self.Drift=[SVDrift]
+    SVDrop=-0.1     #self.Flightvector = self.Flightvector + (VectorRand():GetNormalized()*self.Drift) + Vector(0,0,[SVDrop])
+    
+    # Direction in which bullet will be fired
+    SVVector=-Gun:forward()
+    
+    # Shooting position
+    SP=Gun:massCenter()+Gun:right()*86#Gun:forward()*4
+    if(first()){holoCreate(1,SP)}
+    
+    #---- Calculate variables ----
+    SV=SVVector*SVScalar+vec(0,0,SVDrop)
+    SA=-SVVector*0.1 # GDC projectiles change their angles, resulting in a lower lateral velocity with each tick
+    
+}
+
+# Set to 1 if the gun is a normal projectile weapon
+if(0)
+{
+    Type="normal"
+    SV=vec()      # Enter shell muzzle velocity here (shell speed * direction of shot)
+    SP=Gun:pos()  # Enter shoot position (position of muzzle) here
+    SA=vec()      # Enter shell acceleration here
+}
+    
+# Set to 1 if the gun is a missile (in this case, the gun entity should be the missile)
+if(0)
+{
+    Type="missile"
+    SV=Gun:vel()
+    SP=Gun:pos()
+    SA=vec()      # Missiles are presumed to not accelerate
+}
+
+# Misc variables
+CT=curtime()
+
+# Target movement data (per second)
+TP=Target:pos()   # Target's current position
+TV=$TP*TS         # Target's current velocity
+TA=$TV*TS         # Target's current acceleration
+
+# --- Below is calculation code - Do not modify unless you know what you're doing ---
+
+# If Target's Velocity is nonzero and the run-tick is 0, run the lead estimation loop
+if((TV:length()>0)*(TV:length()<99999)*(RunTick==0))
+{
+    # Helps tell when to exit the loop (because loops can be buggy at times)
+    Exit=0
+    
+    # ROUTINE A: Estimation, part one
+    Ticks=1
+    
+    # Best case data
+    BestTick=1
+    BestDist=999999
+    
+    # If projectile data is on a per second basis, convert it to a per-tick basis
+    if(Type!="gdc")
+    {
+        SV=SV/TS
+        SA=SA/TS
+    }
+    
+    while(!Exit)
+    {
+        # Step 1: Calculate current positional data
+        TPos=TP + TV*(Ticks/TS) + 0.5*TA*(Ticks/TS)^2
+        SPos=SP + SV*Ticks + SA*(Ticks^2)
+        TMDist=TPos:distance(SPos)
+        
+        # Step 2: Calculate before data
+        TPosBefore = TPos - TV/TS - 0.5*TA*(1/TS)^2
+        SPosBefore = SPos - SV - 0.5*SA
+        
+        # Step 3: Calculate after data
+        TPosAfter = TPosBefore + TV*(2/TS) + 0.5*TA*(2/TS)^2
+        SPosAfter = SPosBefore + SV*2 + SA*2
+    
+        # Step 4: Calculate combined derivative data
+        TMDistBefore=TPosBefore:distance(SPosBefore)
+        TMDistAfter=TPosAfter:distance(SPosAfter)
+        
+        TMDistDeriv=(TMDistAfter-TMDistBefore)/2
+        
+        # Step 6: Keep records of current data
+        if(TMDist<BestDist)
+        {
+            # If a better solution has been found, update the records
+            BestDist=TMDist
+            BestTick=Ticks
+        }
+        else
+        {
+            #If the best solution has been found, don't bother continuing
+            Exit=1
+            break
+        }
+        
+        # Step 7: Predict next intercept point using the Newton-Raphson method
+        Ticks=round(Ticks - TMDist/TMDistDeriv)
+    }
+    
+    # Step 8: Calculate lead position
+    LeadPos = TP + TV*(BestTick/TS) + 0.5*TA*(BestTick/TS)^2
+    
+    # ROUTINE B: Re-estimate lead position if more than one iteration is called for
+    if(Iterations>1)
+    {
+        for(I=0,Iterations-2)
+        {
+            Ticks=1
+            
+            # Best case data
+            BestTick=1
+            BestDist=999999
+            
+            # Step 1: Recalculate necessary data
+            LDir=LeadPos-SP
+            LDirNorm=LDir:normalized()
+            SV=500*LDirNorm-vec(0,0,-0.1)
+            SA=-0.1*LDirNorm
+            Exit=0
+            
+            while(!Exit)
+            {
+                # Step 2: Calculate current positional data
+                TPos=TP + TV*(Ticks/TS) + 0.5*TA*(Ticks/TS)^2
+                SPos=SP + SV*Ticks + SA*(Ticks^2)
+                TMDist=TPos:distance(SPos)
+                
+                # Step 3: Calculate before data
+                TPosBefore = TPos - TV/TS - 0.5*TA*(1/TS)^2
+                SPosBefore = SPos - SV - 0.5*SA
+                
+                # Step 4: Calculate after data
+                TPosAfter = TPosBefore + TV*(2/TS) + 0.5*TA*(2/TS)^2
+                SPosAfter = SPosBefore + SV*2 + SA*2
+            
+                # Step 5: Calculate combined derivative data
+                TMDistBefore=TPosBefore:distance(SPosBefore)
+                TMDistAfter=TPosAfter:distance(SPosAfter)
+                
+                TMDistDeriv=(TMDistAfter-TMDistBefore)/2
+                
+                # Step 6: Keep records of current data
+                if(TMDist<BestDist)
+                {
+                    # If a better solution has been found, update the records
+                    BestDist=TMDist
+                    BestTick=Ticks
+                }
+                else
+                {
+                    #If the best solution has been found, don't bother continuing
+                    Exit=1
+                    break
+                }
+                
+                # Step 7: Predict next intercept point (again using the Newton-Raphson method)
+                Ticks=round(Ticks - TMDist/TMDistDeriv)
+            }
+            
+            # Step 8: Calculate lead position
+            LeadPos = TP + TV*(BestTick/TS) + 0.5*TA*(BestTick/TS)^2
+        }
+    }
+    
+    BestTime=(BestTick-1)/66
+}
+elseif(Target)
+{
+    # If velocity is nil, output the current target position
+    LeadPos=TP
+    BestTime=99999
+}
+else
+{
+    # Output a nil lead position if there is no target
+    LeadPos=vec()
+    BestTime=99999
+}
+
+# GDC drop compensation
+if((Type=="gdc")*changed(LeadPos))
+{
+    LeadPos=LeadPos-vec(0,0,BestTick*SVDrop)
+}

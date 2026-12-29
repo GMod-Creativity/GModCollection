@@ -11,7 +11,7 @@
 ### Edited
 
 - Edited by: team2fed
-- Edited on: 06-09-2026
+- Edit released: 06-09-2026
 - Steam Profile: https://steamcommunity.com/profiles/76561199387328180
 
 ### Publication Info

@@ -18,7 +18,7 @@
 
 ## Description
 
-A rocket launcher in the shape of the Javelin, made of holograms. It fires normal rockets that fly straight, so it does not lock on to a target. The dupe is for the first Advanced Duplicator.
+A rocket launcher in the shape of the Javelin, made of holograms. It fires normal rockets that fly straight, so it does not lock on to a target. This is only the code. The dupe is in the `adv_duplicator` folder.
 
 Hold the RPG of Half-Life 2 and walk over the back of the launcher to pick it up. Fire with the right mouse button. You drop it after every shot, and also when you switch to another weapon.
 

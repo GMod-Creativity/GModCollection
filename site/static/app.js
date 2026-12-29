@@ -3,7 +3,7 @@
 const PAGE = 48;
 const $ = id => document.getElementById(id);
 const FILTERS = ["type", "category", "author", "site", "year", "sort"];
-let data, vocabulary, shown = PAGE, matches = [], listScroll = 0, request = 0;
+let data, vocabulary, shown = PAGE, shownFiles, shownPacks, packsOpen = false, matches = [], listScroll = 0, request = 0;
 
 /* Creates an element. Strings become text, never HTML. */
 function el(tag, props, ...children) {
@@ -84,29 +84,148 @@ function expand(term) {
   return found;
 }
 
+/* How well one typed word matches the best of these fields of a project. */
+function fieldScore(fields, term) {
+  let best = 0;
+  for (const [weight, set] of fields) {
+    let quality = 0;
+    if (term.size < set.size) {
+      for (const [word, value] of term) if (value > quality && set.has(word)) quality = value;
+    } else {
+      for (const word of set) quality = Math.max(quality, term.get(word) || 0);
+    }
+    best = Math.max(best, weight * quality);
+  }
+  return best;
+}
+
 function score(project, terms) {
   let total = 0;
   for (const term of terms) {
-    let best = 0;
-    for (const [weight, set] of project.fields) {
-      let quality = 0;
-      if (term.size < set.size) {
-        for (const [word, value] of term) if (value > quality && set.has(word)) quality = value;
-      } else {
-        for (const word of set) quality = Math.max(quality, term.get(word) || 0);
-      }
-      best = Math.max(best, weight * quality);
-    }
+    const best = fieldScore(project.fields, term);
     if (!best) return 0;
     total += best;
   }
   return total;
 }
 
+/* ---------- files in packs ---------- */
+
+const FILES_FIRST = 8, FILES_MORE = 40, PACKS_FIRST = 12, PACKS_MORE = 24;
+/* undefined: not asked for yet, null: loading, false: failed, otherwise the files */
+let packFiles;
+
+async function loadPackFiles() {
+  packFiles = null;
+  try {
+    const response = await fetch("data/pack-files.json", FRESH);
+    if (!response.ok) throw new Error();
+    const found = await response.json();
+    const text = value => ` ${words(value).join(" ")}`;
+    packFiles = data.projects.filter(p => found[p.id]).flatMap(pack => found[pack.id].map(path => {
+      const cut = path.lastIndexOf("/") + 1;
+      return { pack, path, name: path.slice(cut), folder: path.slice(0, Math.max(0, cut - 1)), inName: text(path.slice(cut)), inFolder: text(path.slice(0, cut)) };
+    }));
+  } catch {
+    packFiles = false;
+  }
+  if (!$("browse").hidden) updateList(readState());
+}
+
+/* Every typed word has to be in the file name, its folder or the title or author of the pack,
+   and at least one in the file name or folder: otherwise the pack itself is the result. */
+function findFiles(typed, terms, packs) {
+  const inPack = new Map([...packs].map(pack => [pack, terms.map(term => fieldScore(pack.fields.slice(0, 2), term) > 0)]));
+  const quality = (text, term) => text.includes(` ${term}`) ? 2 : term.length > 2 && text.includes(term) ? 1 : 0;
+  const hits = [];
+  for (const file of packFiles) {
+    const pack = inPack.get(file.pack);
+    if (!pack) continue;
+    let total = 0, own = false;
+    const all = typed.every((term, i) => {
+      const value = quality(file.inName, term) * 3 || quality(file.inFolder, term);
+      own ||= value > 0;
+      total += value;
+      return value || pack[i];
+    });
+    if (all && own) hits.push({ file, total });
+  }
+  /* the best first, and with equal scores one of each pack in turn */
+  const seen = new Map();
+  hits.sort((a, b) => b.total - a.total);
+  for (const hit of hits) {
+    const key = `${hit.file.pack.id} ${hit.total}`;
+    hit.turn = seen.get(key) || 0;
+    seen.set(key, hit.turn + 1);
+  }
+  return hits.sort((a, b) => b.total - a.total || a.turn - b.turn).map(hit => hit.file);
+}
+
+function packFileRow({ pack, path, name, folder }) {
+  return el("li", {}, el("a", { href: `#/p/${pack.id}?file=${encodeURIComponent(path)}` },
+    el("span", { class: "name" }, name),
+    el("span", { class: "where" }, `In the pack ${pack.name || pack.label}, ${byline(pack)}`),
+    folder ? el("span", { class: "where" }, `Folder: ${folder.replaceAll("/", " / ")}`) : null));
+}
+
+/* "4 packs and 10 files inside packs", or "" when nothing was found there */
+function packSummary(packs, files) {
+  const count = (number, noun) => number ? `${number} ${noun}${number === 1 ? "" : "s"}` : "";
+  return [count(packs.length, "pack"), files.length ? `${count(files.length, "file")} inside packs` : ""].filter(Boolean).join(" and ");
+}
+
+function openPacks() {
+  packsOpen = true;
+  const state = readState();
+  lastList = listHash(state);
+  history.replaceState(null, "", lastList);
+  updateList(state);
+  $("in-packs").scrollIntoView({ block: "start" });
+  $("in-packs").querySelector("h2").focus({ preventScroll: true });
+}
+
+/* A list with the first items, and a button that adds more of them. */
+function growingList(items, row, listClass, label, count, grow) {
+  const list = el("ul", { class: listClass }, ...items.slice(0, count).map(row));
+  const more = el("button", { type: "button", onclick: () => {
+    const from = list.children.length;
+    list.append(...items.slice(from, grow()).map(row));
+    more.hidden = items.length <= list.children.length;
+    list.children[from].querySelector("a").focus({ preventScroll: true });
+  } }, label);
+  more.hidden = items.length <= count;
+  return [list, more];
+}
+
+/* Below the projects: a message that packs match too. The packs, and the files inside them, are shown after a click. */
+function drawInPacks(state, packs, files) {
+  const box = $("in-packs");
+  const listed = state.type === "Pack" ? [] : packs;
+  const parts = [];
+  const summary = packSummary(listed, files);
+  if (summary && !packsOpen) {
+    box.replaceChildren(el("p", { class: "pack-note" },
+      el("span", {}, `${matches.length ? "Also" : "But"} found: ${summary}.`),
+      el("button", { type: "button", onclick: openPacks }, listed.length ? "Show results in packs" : "Show these files")));
+    box.hidden = false;
+    return;
+  }
+  if (listed.length) {
+    parts.push(el("h3", {}, `Packs (${listed.length})`),
+      ...growingList(listed, card, "cards", "Show more packs", shownPacks, () => shownPacks += PACKS_MORE));
+  }
+  if (files.length) {
+    const [list, more] = growingList(files, packFileRow, "file-box pack-files", "Show more files", shownFiles, () => shownFiles += FILES_MORE);
+    parts.push(el("h3", {}, `Files inside packs (${files.length})`), el("div", { class: "files" }, list), more);
+  }
+  box.replaceChildren(el("h2", { class: "divider", tabindex: "-1" }, el("span", {}, "Found in packs")), ...parts);
+  box.hidden = !parts.length;
+}
+
 /* ---------- list ---------- */
 
 const readState = () => {
-  const state = { q: $("q").value.trim() };
+  const state = { q: $("q").value.trim(), packs: packsOpen ? "1" : "" };
   for (const name of FILTERS) state[name] = $(name).value;
   return state;
 };
@@ -157,13 +276,21 @@ function updateList(state) {
   matches = found.filter(project => passes(project, state))
     .sort({ new: byDate(-1), old: byDate(1), az: byTitle }[state.sort] || best);
 
-  const packs = state.type ? 0 : found.filter(p => p.type === "Pack" && passes(p, state, "type")).length;
+  const narrowed = state.q || state.author || state.site || state.year;
+  const packs = narrowed && (!state.type || state.type === "Pack")
+    ? found.filter(p => p.type === "Pack" && passes(p, state, "type")).sort(best) : [];
+  let files = [];
+  if (state.q && !state.category && (!state.type || state.type === "Pack")) {
+    if (packFiles === undefined) loadPackFiles();
+    else if (packFiles) {
+      files = findFiles(words(state.q), terms, data.projects.filter(p => p.type === "Pack" && passes(p, state, "type")));
+    }
+  }
   const noun = state.type === "Pack" ? "pack" : "project";
   $("count").replaceChildren(`${matches.length} ${noun}${matches.length === 1 ? "" : "s"}`);
-  if (packs && (state.q || state.author || state.site || state.year)) {
-    $("count").append(", and ", el("a", { href: listHash({ ...state, type: "Pack", category: "" }) },
-      `${packs} author pack${packs === 1 ? "" : "s"}`));
-  }
+  const extra = packSummary(state.type === "Pack" ? [] : packs, files);
+  /* without projects, the message right below already says this */
+  if (extra && matches.length) $("count").append(", and ", el("button", { type: "button", class: "link", onclick: openPacks }, extra));
   const filtered = Boolean(state.q || FILTERS.some(name => state[name]));
   $("clear").hidden = !filtered;
   /* on the start page: shortcuts to the websites with the most projects */
@@ -174,6 +301,7 @@ function updateList(state) {
   }
   const aliases = state.author ? [...new Set(data.projects.flatMap(p => p.authors)
     .filter(author => shortName(author) === state.author).flatMap(aliasesOf))] : [];
+  drawInPacks(state, packs, files);
   $("aliases").hidden = !aliases.length;
   $("aliases").replaceChildren(el("strong", {}, state.author), `, also known as ${aliases.join(", ")}`);
   drawCards();
@@ -233,7 +361,8 @@ function card(project) {
 function drawCards() {
   const list = $("results");
   if (!matches.length) {
-    list.replaceChildren(el("li", { class: "empty" }, "Nothing matches. Try fewer words, or clear the filters."));
+    list.replaceChildren(el("li", { class: "empty" }, $("in-packs").hidden
+      ? "No results. Try fewer words, or clear the filters." : $("q").value.trim() ? `No results for “${$("q").value.trim()}”.` : "No results."));
   } else {
     list.replaceChildren(...matches.slice(0, shown).map(card));
   }
@@ -687,7 +816,20 @@ function drawVersion(detail, project, index) {
   makeZoomable($("project").querySelector(".body"));
 }
 
-async function showProject(id) {
+/* The file that was chosen in the search results, above the other files of its pack. */
+function showChosenFile(version, path) {
+  const file = version.files.find(item => item[0] === `${version.dir}/${path}`);
+  const section = $("project").querySelector(".files");
+  const viewer = $("project").querySelector(".viewer");
+  const box = el("section", { class: "files chosen" }, el("h2", { tabindex: "-1" }, "The file you chose"),
+    el("ul", { class: "file-box" }, fileRow(file, path, viewer)));
+  section.before(box);
+  box.scrollIntoView({ block: "center" });
+  box.querySelector("h2").focus({ preventScroll: true });
+}
+
+async function showProject(id, chosen) {
+  const address = location.hash;
   const project = data.projects.find(item => item.id === id);
   $("browse").hidden = true;
   $("project").hidden = false;
@@ -702,38 +844,45 @@ async function showProject(id) {
     const response = await fetch(`data/${id}.json`, FRESH);
     if (!response.ok) throw new Error();
     const detail = await response.json();
-    if (location.hash !== `#/p/${id}`) return;
-    drawVersion(detail, project, detail.main);
+    if (location.hash !== address) return;
+    const index = chosen ? detail.versions.findIndex(v => v.files.some(file => file[0] === `${v.dir}/${chosen}`)) : -1;
+    drawVersion(detail, project, index < 0 ? detail.main : index);
+    if (index >= 0) return showChosenFile(detail.versions[index], chosen);
     $("project").querySelector("h1").focus({ preventScroll: true });
   } catch {
-    if (location.hash === `#/p/${id}`) fail("Could not load this project. Check your connection and reload the page.");
+    if (location.hash === address) fail("Could not load this project. Check your connection and reload the page.");
   }
 }
 
-/* ---------- addresses: #/?q=mech&type=... and #/p/<id> ---------- */
+/* ---------- addresses: #/?q=mech&type=..., #/p/<id> and #/p/<id>?file=<path in a pack> ---------- */
 
 let lastList = "#/";
 
 function listHash(state) {
   const params = new URLSearchParams();
-  for (const name of ["q", ...FILTERS]) if (state[name]) params.set(name, state[name]);
+  for (const name of ["q", ...FILTERS, "packs"]) if (state[name]) params.set(name, state[name]);
   const text = params.toString();
   return text ? `#/?${text}` : "#/";
 }
 
 function route() {
   closePicture();
-  const id = location.hash.match(/^#\/p\/([\w-]+)$/);
+  const id = location.hash.match(/^#\/p\/([\w-]+)(\?.*)?$/);
   if (id) {
     if (!$("browse").hidden) listScroll = window.scrollY;
-    return showProject(id[1]);
+    return showProject(id[1], new URLSearchParams(id[2]).get("file"));
   }
   request++;
   const params = new URLSearchParams(location.hash.split("?")[1] || "");
-  const state = { q: params.get("q") || "" };
+  packsOpen = params.get("packs") === "1";
+  const state = { q: params.get("q") || "", packs: packsOpen ? "1" : "" };
   for (const name of FILTERS) state[name] = params.get(name) || "";
   const returning = $("browse").hidden && listHash(state) === lastList;
-  if (!returning) shown = PAGE;
+  if (!returning) {
+    shown = PAGE;
+    shownFiles = FILES_FIRST;
+    shownPacks = PACKS_FIRST;
+  }
   lastList = listHash(state);
   $("project").hidden = true;
   $("browse").hidden = false;
@@ -745,9 +894,12 @@ function route() {
 }
 
 function changed() {
+  packsOpen = false;
   const state = readState();
   lastList = listHash(state);
   shown = PAGE;
+  shownFiles = FILES_FIRST;
+  shownPacks = PACKS_FIRST;
   history.replaceState(null, "", lastList);
   updateList(state);
 }

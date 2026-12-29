@@ -868,6 +868,11 @@ def build(projects, details):
     })
     for pid, detail in details.items():
         write_json(os.path.join(data, pid + ".json"), detail)
+    # the names of the files in packs, which the site only loads when someone searches
+    write_json(os.path.join(data, "pack-files.json"), {
+        p["id"]: sorted({path[len(v["dir"]) + 1:] for v in details[p["id"]]["versions"] for path, _ in v["files"]
+                         if not re.search(r"\.(png|jpe?g|gif|webp|bmp|md)$", path, re.I)})
+        for p in projects if p["type"] == "Pack"})
 
 
 def report(problems):

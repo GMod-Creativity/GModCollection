@@ -1,0 +1,517 @@
+####################################################################
+#########BOTWARS VERSION 0.9########################################
+#########CREDITS TO DONKIE##########################################
+####################################################################
+@name BotWars
+@inputs WLIn:wirelink
+@outputs Body:entity Damage Dot
+@persist Enemy:entity DamageIn DotIn
+@persist Code:array Loaded Lines MultiComment LineRun
+##Ifstack and IfsN is only used at the init part, to adress If's properly
+##The Ifs table consists of Key = IfStart, XValue = IfEnd, YValue = Else
+##Names table conists of Key = Namespace, Value = Line
+@persist [Names Ifs Elses Variables]:table Ifstack:array IfsN
+@persist [Bullet]:entity LastShot Cannon Shot ExplodeSize Sleep
+@persist Expl HP Halt
+@trigger DamageIn
+interval(10)
+runOnTick(1)
+
+if(!Halt){
+Enemy = WLIn["Body",entity]
+DamageIn = WLIn["Damage",number]
+DotIn = WLIn["Dot",number]
+
+if(first())
+{
+    Script = "shoot"
+    
+    
+    fileLoad("botwars/"+Script+".txt")
+    print("Loading File \"botwars/"+Script+".txt\"")
+    MultiComment=-1
+    HP = 100
+    runOnFile(1)
+    
+    ##Holo fucking grams
+    Body = holoCreate(1) ##Main body
+    holoScale(1,vec(4,3,1.5))
+    holoPos(1,entity():toWorld(vec(0,0,14)))
+    holoAng(1,ang())
+    holoMaterial(1,"phoenix_storms/Metalfloor_2-3")
+    holoColor(1,vec(0,150,0))
+    
+    holoCreate(2) ##Tower
+    holoScale(2,vec(2,2,1.2))
+    holoPos(2,Body:toWorld(vec(0,0,15)))
+    holoAng(2,ang())
+    holoParent(2,1)
+    holoMaterial(2,"phoenix_storms/gear")
+    holoColor(2,vec(0,150,0))
+    
+    
+    holoCreate(3) ##Cannon
+    holoModel(3,"hqcylinder")
+    holoScale(3, vec(0.5,0.5,3))
+    holoPos(3, holoEntity(2):toWorld(vec(30,-5,0)))
+    holoAng(3, ang(90,0,0))
+    holoMaterial(3,"phoenix_storms/gear")
+    holoParent(3,2)
+    Cannon = 20
+    
+    holoCreate(4) ##Tank threads
+    holoScale(4, vec(0.6,2.6,0.6))
+    holoPos(4, Body:toWorld(vec(16,0,-9)))
+    holoAng(4, ang(45,0,0))
+    holoParent(4,1)
+    
+    holoCreate(5) ##Tank threads
+    holoScale(5, vec(0.6,2.6,0.6))
+    holoPos(5, Body:toWorld(vec(-16,0,-9)))
+    holoAng(5, ang(45,0,0))
+    holoParent(5,1)
+    
+    holoCreate(6) ##Tank threads
+    holoScale(6, vec(2.69,2.6,0.6))
+    holoPos(6, Body:toWorld(vec(0,0,-10.5)))
+    holoAng(6, ang(0,0,0))
+    holoParent(6,1)
+    
+    for(I=4,6)
+    {
+        holoMaterial(I,"models/props_combine/metal_combinebridge001")
+        holoDisableShading(I,1)
+    }
+    
+    holoCreate(7) ##Turret
+    holoModel(7,"hqcylinder")
+    holoScale(7, vec(0.1,0.1,1))
+    holoPos(7, holoEntity(2):toWorld(vec(17,5,0)))
+    holoAng(7, ang(90,0,0))
+    holoMaterial(7,"phoenix_storms/gear")
+    holoParent(7,2)
+    
+    holoCreate(8) ##Hatch
+    holoModel(8,"hqcylinder")
+    holoScale(8, vec(1,1,0.1))
+    holoPos(8, holoEntity(2):toWorld(vec(3,5,7)))
+    holoAng(8, ang())
+    holoMaterial(8,"phoenix_storms/gear")
+    holoParent(8,2)
+    
+    for(I=9,10)
+    {
+        holoCreate(I) ##Barrels at back
+        holoModel(I,"hqcylinder")
+        holoScale(I, vec(1,1,1.3))
+        holoPos(I, Body:toWorld(vec(-25,((I-9)*2-1)*6,0)))
+        holoAng(I, ang())
+        holoParent(I,1)
+        holoMaterial(I,"phoenix_storms/gear")
+        holoColor(I,vec(0,150,0))
+    }
+    
+    holoCreate(11) ##Frontbumper
+    holoScale(11, vec(1.2,2.99,1.2))
+    holoPos(11, Body:toWorld(vec(20,0,0)))
+    holoAng(11, ang(70,0,0))
+    holoParent(11,1)
+    holoMaterial(11,"phoenix_storms/Metalfloor_2-3")
+    holoColor(11,vec(0,150,0))
+
+    Bullet = holoCreate(20)
+    holoModel(20,"hqcylinder")
+    holoAlpha(20,0)
+    holoColor(20,vec(1,1,1)*100)
+    holoScale(20,vec(0.3,0.3,1))
+    
+    holoCreate(21)
+    holoModel(21,"icosphere3")
+    holoAlpha(21,0)
+    holoMaterial(21,"models/props_lab/Tank_Glass001")
+}
+
+if(fileLoaded()&!Loaded)
+{
+    Code = fileRead():explode("\n")
+    Lines = Code:count()
+    
+    for(LineN = Lines,0,-1)
+    { ## Time to clean out shit we don't want
+        ##It first cleans empty lines and comments, then multicomments.
+        Line = Code[LineN,string]:trim()
+        if(Line=="" | Line:left(1)=="#")
+        {
+            Code:removeString(LineN)
+        }elseif(Line:left(2)=="]#"&MultiComment==-1)
+        {
+            MultiComment=LineN
+        }elseif(Line:left(2)=="[#"&MultiComment!=-1)
+        {
+            for(LineN2=MultiComment,LineN,-1)
+            {
+                Code:removeString(LineN)
+                Lines--
+            }
+            MultiComment = -1
+        }
+    }
+    for(LineN = Lines,0,-1) ## The loop goes backwards, I have no idea why I coded it this way.
+    { ## Doing the loop twice, I KNOW, but its the only way I can get it to work
+        Line = Code[LineN,string]:trim()
+        if(Line:left(1)==":") ## Add a namespace to the table
+        {
+            Names[Line:sub(2,-1),number] = LineN
+        }elseif(Line:left(3)=="end") ## We found an end, add it to the top of the stack
+        {
+            IfsN++
+            Ifstack[IfsN,vector2] = vec2(LineN, -1)
+        }elseif(Line:left(4)=="else")
+        {
+            if(IfsN==0)
+            {
+                print("ERROR: else found before if!")
+                Halt=1
+            }else
+            {
+                Ifstack[IfsN,vector2] = vec2(Ifstack[IfsN,vector2]:x(),LineN)
+                Elses[LineN,number] = Ifstack[IfsN,vector2]:x()
+            }
+        }elseif(Line:left(2)=="if")
+        {
+            if(IfsN==0)
+            {
+                print("ERROR: end found before if!")
+                Halt=1
+            }else ## And now we've found a if to match it up with, how cute, pair them up, then remove the top layer of the stack
+            {
+                Ifs[LineN,vector2] = Ifstack[IfsN,vector2]
+                Ifstack[IfsN,vector2] = vec2(0,-1)
+                IfsN--
+            }
+        }
+        Code[LineN,string] = Line ## Trims the line
+    }
+    if(IfsN>0)
+    {
+        print("ERROR: end found without matching if!")
+        Halt=1
+    }
+    LineRun = Names["Init",number]+1 ##Makes the code start at the Init namespace
+    
+    Loaded = 1
+}
+if(clk("stopsleep"))
+{
+    Sleep=0
+}
+if(LineRun!=0&Loaded&!Sleep)
+{
+    C = Code[LineRun,string]
+    if(C:left(3)=="jmp")
+    {
+        LineTo = Names[C:sub(5,-1),number]
+        if(LineTo==0)
+        {
+            print("ERROR: Unknown namespace "+C:sub(5,-1))
+            Halt=1
+        }else
+        {
+            LineRun = LineTo
+        }
+    }elseif(C:left(2)=="f_") #This is a heavy optimisation thing, instead of checking for every function, it just checks for this first.
+    {
+        C = C:sub(3,-1)
+        if(C=="forward")
+        {
+            holoPos(1,Body:toWorld(vec(1,0,0)))
+        }elseif(C=="backward")
+        {
+            holoPos(1,Body:toWorld(vec(-0.5,0,0)))
+        }elseif(C=="baseleft")
+        {
+            holoAng(1,Body:toWorld(ang(0,1,0)))
+        }elseif(C=="baseright")
+        {
+            holoAng(1,Body:toWorld(ang(0,-1,0)))
+        }elseif(C=="towerleft")
+        {
+            holoAng(2,holoEntity(2):toWorld(ang(0,1,0)))
+        }elseif(C=="towerright")
+        {
+            holoAng(2,holoEntity(2):toWorld(ang(0,-1,0)))
+        }elseif(C=="shoot")
+        {
+            if(LastShot<curtime()&!Shot)
+            {
+                LastShot = curtime()+5
+                Cannon = 0
+                Shot = 1
+                holoPos(20, holoEntity(3):pos())
+                holoAng(20, holoEntity(3):angles())
+                holoAlpha(20, 255)
+                
+                timer("StopBullet",5000)
+            }
+        }elseif(C:left(5)=="print")
+        {
+            Args = C:explode(" ")
+            for(Arg=1,Args:count())
+            {
+                if(Args[Arg,string]:left(1)=="$")
+                {
+                    Args[Arg,string] = Args[Arg,string]:sub(2,-1)
+                    if(Variables:exists(Args[Arg,string]))
+                    {
+                        Args[Arg,string] = Variables[Args[Arg,string],number]:toString()
+                    }else
+                    {
+                        print("ERROR: Unknown variable \""+Args[Arg,string]+"\"")
+                        Halt=1
+                    }
+                }
+            }
+            print(Args:concat(" "):sub(7,-1))
+        }elseif(C:left(5)=="sleep")
+        {
+            stoptimer("stopsleep")
+            timer("stopsleep", C:sub(7,-1):toNumber())
+            Sleep=1
+        }else
+        {
+            print("ERROR: Unknown function \"f_"+C+"\"")
+            Halt=1
+        }
+    }elseif(C:left(2)=="if") ## Woop woop if statement :D
+    {
+        Drop=0
+        Args = C:explode(" ")
+        if(Args[2,string]:findRE("^[A-Z]")) ## Is it a variable? :o
+        {
+            if(Variables:exists(Args[2,string]))
+            {
+                Args[2,string] = Variables[Args[2,string],number]:toString()
+            }else
+            {
+                print("ERROR: Unknown variable \""+Args[2,string]+"\"")
+                Halt=1
+            }
+        }
+        if(Args[4,string]:findRE("^[A-Z]")) ## Is it a variable? :o
+        {
+            if(Variables:exists(Args[4,string]))
+            {
+                Args[4,string] = Variables[Args[4,string],number]:toString()
+            }else
+            {
+                print("ERROR: Unknown variable \""+Args[4,string]+"\"")
+                Halt=1
+            }
+        }
+        
+        if(Args[3,string]=="<")
+        {
+            if(Args[2,string]:toNumber()>=Args[4,string]:toNumber())
+            {
+                Drop=1
+            }
+        }elseif(Args[3,string]==">")
+        {
+            if(Args[2,string]:toNumber()<=Args[4,string]:toNumber())
+            {
+                Drop=1
+            }
+        }elseif(Args[3,string]=="==")
+        {
+            if(Args[2,string]:toNumber()!=Args[4,string]:toNumber())
+            {
+                Drop=1
+            }
+        }elseif(Args[3,string]==">=")
+        {
+            if(Args[2,string]:toNumber()<Args[4,string]:toNumber())
+            {
+                Drop=1
+            }
+        }elseif(Args[3,string]=="<=")
+        {
+            if(Args[2,string]:toNumber()>Args[4,string]:toNumber())
+            {
+                Drop=1
+            }
+        }elseif(Args[3,string]=="!=")
+        {
+            if(Args[2,string]:toNumber()==Args[4,string]:toNumber())
+            {
+                Drop=1
+            }
+        }
+        if(Drop==1)
+        {
+            V2 = Ifs[LineRun,vector2]
+            if(V2:y()!=-1)
+            {
+                LineRun = V2:y()
+            }else
+            {
+                LineRun = V2:x()
+            }
+        }
+    }elseif(C:findRE("^[A-Z]")) ## Is first letter uppercase?
+    {
+        Args = C:explode(" ")
+        Name = Args[1,string]
+        if(Args[3,string]:findRE("^[A-Z]")) ## Is it a variable? :o
+        {
+            if(Variables:exists(Args[3,string])) ## Check if we've defined the variable
+            {
+                Args[3,string] = Variables[Args[3,string],number]:toString() ## If we have, replace the name with the value the variable contains
+            }else
+            {
+                print("ERROR: Unknown variable \""+Args[3,string]+"\"")
+                Halt=1
+            }
+        }
+        if(Args:count()==1) ## If it's only one argument
+        {
+            if(C:right(2)=="++")
+            {
+                Variables[C:sub(1,-3),number] = Variables[C:sub(1,-3),number] + 1
+            }elseif(C:right(2)=="--")
+            {
+                Variables[C:sub(1,-3),number] = Variables[C:sub(1,-3),number] - 1
+            }else ## If he just decided to put the variable name there, nothing else, make the variable and assign 0 to it.
+            {
+                Variables[C,number] = 0
+            }
+        }elseif(Args:count()!=3)
+        {
+            print("ERROR: Bad syntax at variable defining, \""+Name+"\"")
+            Halt=1
+        }elseif(Args[2,string]=="="){
+            Variables[Name,number] = Args[3,string]:toNumber()
+        }elseif(Args[2,string]=="+="){
+            Variables[Name,number] = Variables[Name,number] + Args[3,string]:toNumber()
+        }elseif(Args[2,string]=="-="){
+            Variables[Name,number] = Variables[Name,number] - Args[3,string]:toNumber()
+        }elseif(Args[2,string]=="*="){
+            Variables[Name,number] = Variables[Name,number] * Args[3,string]:toNumber()
+        }elseif(Args[2,string]=="/="){
+            Variables[Name,number] = Variables[Name,number] / Args[3,string]:toNumber()
+        }elseif(Args[2,string]=="%="){
+            Variables[Name,number] = Variables[Name,number] % Args[3,string]:toNumber()
+        }
+    }elseif(C:left(1)==":") ##We don't want the code to reach a namespace, EVER.
+    {
+        print("ERROR: Code reached namespace \""+C:sub(2,-1)+"\", forgot to jump?")
+        Halt=1
+    }elseif(C:left(4)=="else")
+    {
+        Else = Elses[LineRun,number]
+        if(Else==0)
+        {
+            print("ERROR: else found without matching end?")
+            Halt=1
+        }else
+        {
+            LineRun = Else
+        }
+    }elseif(C!="end")
+    {
+        print("ERROR: Unknown command \""+C+"\"")
+        Halt=1
+    }
+    LineRun++
+}
+Variables["EnemyDir",number] = Body:bearing(Enemy:pos())
+Variables["EnemyDirTower",number] = holoEntity(2):bearing(Enemy:pos())
+Variables["SelfHP",number] = HP
+Variables["EnemyHP",number] = Enemy:getColor():x()/2.5
+
+if(Cannon!=20)
+{
+    Cannon += 0.1
+    Cannon = clamp(Cannon,0,20)
+    holoPos(3, holoEntity(2):toWorld(vec(Cannon+10,-5,0)))
+}
+
+if(Shot)
+{
+    
+    holoPos(20, Bullet:toWorld(vec(0,0,8)))
+    if(Bullet:pos():setZ(0):distance(Enemy:pos():setZ(0))<20)
+    {
+        Dot = clamp(Bullet:up():dot(Enemy:forward()),-1,1)
+        Damage = !Damage
+        Shot = 0
+        holoPos(21,Bullet:pos())
+        ExplodeSize = 1
+        holoAlpha(21,255)
+        holoAlpha(20,0)
+    }
+    
+    Trace = rangerOffset(10,Bullet:pos(),Bullet:up())
+    if(Trace:hit())
+    {
+        Shot = 0
+        holoPos(21,Bullet:pos())
+        ExplodeSize = 1
+        holoAlpha(21,255)
+        holoAlpha(20,0)
+    }
+}
+if(clk("StopBullet"))
+{
+    Shot=0
+    holoAlpha(20,0)
+}
+
+if(changed(DamageIn)&!first())
+{
+    HP -= clamp(DotIn*10+10,10,20)
+    
+    if(HP <= 0)
+    {
+        Halt=1
+        Expl = 0
+        timer("StartExplosions",0)
+    }
+    for(I=1,11)
+    {
+        if(I<3|I>8){ ## We don't have to color stuff we're going to change anyways
+            holoColor(I,clamp(vec(0,1,0)*(HP*1.5),vec(),vec()+150))
+        }
+    }
+    for(I=3,8)
+    {
+        holoColor(I,clamp(vec(1,1,1)*(HP*2.5),vec(),vec()+255))
+    }
+}
+} ##End of halt thing
+if(ExplodeSize!=0)
+{
+    if(inrange(ExplodeSize,1,8))
+    {
+        ExplodeSize+=0.2
+    }elseif(ExplodeSize>7)
+    {
+        ExplodeSize=0
+        holoAlpha(21,0)
+    }
+    holoScale(21,vec(1,1,1)*ExplodeSize)
+}
+if(clk("StartExplosions"))
+{
+    holoPos(21,Body:pos()+vec(randint(-50,50),randint(-50,50),randint(0,50)))
+    ExplodeSize = 1
+    holoAlpha(21,255)
+    Expl++
+    
+    if(Expl<8)
+    {
+        timer("StartExplosions",1000)
+    }else
+    {
+        holoDeleteAll()
+    }
+}

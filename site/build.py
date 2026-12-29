@@ -414,8 +414,12 @@ def parse_info(rel, files, warn):
         month_only = "(mm-yyyy)" in raw_key and re.fullmatch(r"(0[1-9]|1[0-2])-\d{4}", value)
         if not value:
             continue
-        meta.append([section, key, value])
         low = key.lower()
+        if low.endswith("author") and value.startswith("<"):
+            if value != "<Unknown Author>":
+                warn(rel, f"'{value}' should be '<Unknown Author>'")
+            value = "Unknown author"
+        meta.append([section, key, value])
         if low.endswith("author"):
             authors.append(value)
         elif low == "title" and not title:
@@ -469,6 +473,57 @@ def parse_info(rel, files, warn):
         "html": rendered, "plain": plain, "images": md.images, "files": [],
         "sites": find_sites(text), "pack_types": pack_types,
     }
+
+
+def find_editors(versions):
+    """Who changed somebody else's work: the author of a version that also names an original author."""
+    makers, editors = set(), {}
+    for v in versions:
+        found = [(section, value) for section, key, value in v["meta"] if key.lower().endswith("author")]
+        edited = any(section == "Original Author" for section, _ in found)
+        for section, value in found:
+            if edited and section == "Author":
+                editors[value] = True
+            else:
+                makers.add(value.split(" (")[0])
+    return [] if versions[0]["pack"] else [e for e in editors if e.split(" (")[0] not in makers]
+
+
+def split_author(author):
+    """"Name (alias) (alias (x))" -> "Name", ["alias", "alias (x)"]; app.js does the same."""
+    name = re.sub(r"\s*\(.*$", "", author).strip()
+    return (name, [a.strip() for a in re.findall(r"\(((?:[^()]|\([^()]*\))+)\)", author[len(name):])]) if name else (author, [])
+
+
+def combine_aliases(infos, warn):
+    """Gives every author the aliases from all of their projects: {name: "Name (alias) (alias)"}.
+    Not when two Steam accounts have the same name, those can be different people."""
+    aliases, steam, where = {}, collections.defaultdict(set), {}
+    for info in infos.values():
+        rel = info["dir"] + "/info.md"
+        for section, key, value in info["meta"]:
+            if not key.lower().endswith("author"):
+                continue
+            name, found = split_author(value)
+            where.setdefault(name, rel)
+            known = aliases.setdefault(name, {})
+            known.update((a.lower(), a) for a in found if a.lower() not in known)
+            for other, _, link in info["meta"]:
+                account = re.search(r"steamcommunity\.com/profiles/(\d+)", link)
+                if other == section and account:
+                    steam[name].add(account[1])
+    used, spelled = collections.defaultdict(set), collections.defaultdict(set)
+    for name, known in aliases.items():
+        spelled[re.sub(r"[\W_]+", "", name).lower() or name].add(name)
+        for alias in {name.lower(), *known}:
+            used[alias].add(name)
+    pairs = {tuple(sorted(names)) for names in [*used.values(), *spelled.values()] if len(names) > 1}
+    for names in sorted(pairs):
+        warn(where[names[0]], f"these can be the same author: {', '.join(names)}")
+    for name in sorted(name for name, accounts in steam.items() if len(accounts) > 1):
+        warn(where[name], f"'{name}' has more than one Steam account: if these are different people, write [something] behind the name")
+    return {name: name + "".join(f" ({a})" for a in known.values())
+            for name, known in aliases.items() if known and len(steam[name]) < 2}
 
 
 def version_key(info):
@@ -685,6 +740,7 @@ def collect():
         elif os.path.dirname(rel) != "GarrysMod":
             warn(rel, "is in a folder without an info.md, so it is not on the site")
 
+    aliases = combine_aliases(infos, warn)
     groups = collections.defaultdict(list)
     for folder, info in infos.items():
         versioned = VERSION.match(os.path.basename(folder)) and not info["pack"]
@@ -702,7 +758,7 @@ def collect():
         pid = f"{name}-{hashlib.sha1(folder.encode()).hexdigest()[:6]}".lstrip("-")
         pictures = [p for v in [main] + versions for p in v["images"]]
         pictures += [f for v in [main] + versions for f, _ in v["files"] if IMAGE.search(f)]
-        authors = list(dict.fromkeys(a for v in versions for a in v["authors"]))
+        authors = list(dict.fromkeys(aliases.get(split_author(a)[0], a) for v in versions for a in v["authors"]))
         entry = {
             "id": pid, "title": main["title"], "authors": authors, "type": kind,
             "category": category, "sites": list(dict.fromkeys(s for v in versions for s in v["sites"])),
@@ -712,6 +768,9 @@ def collect():
             "files": sum(len(v["files"]) for v in versions),
         }
         other = {v["title"] for v in versions} - {main["title"]}
+        editors = find_editors(versions)
+        if editors:
+            entry["editors"] = editors
         if other:
             entry["also"] = " ".join(sorted(other))
         if kind == "Pack":

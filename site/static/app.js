@@ -10,7 +10,7 @@ function el(tag, props, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(props || {})) {
     if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
-    else if (key === "class") node.className = value;
+    else if (key === "class") node.className = value || "";
     else if (value !== undefined) node.setAttribute(key, value);
   }
   node.append(...children.filter(child => child != null));
@@ -22,6 +22,9 @@ const rawUrl = path => data.raw + encodePath(path);
 const githubUrl = (kind, path) => `${data.github}/${kind}/${data.branch}/${encodePath(path)}`;
 /* "Name (alias) (alias)" -> "Name", so one author is one filter entry */
 const shortName = author => author.replace(/\s*\(.*$/, "").trim() || author;
+/* "Name (alias) (alias (x))" -> ["alias", "alias (x)"] */
+const aliasesOf = author => shortName(author) === author ? []
+  : [...author.slice(shortName(author).length).matchAll(/\(((?:[^()]|\([^()]*\))+)\)/g)].map(match => match[1].trim());
 
 /* ---------- search ---------- */
 
@@ -122,7 +125,7 @@ function fillSelect(name, label, values, selected, sorter) {
   if (selected && !counts.has(selected)) counts.set(selected, 0);
   const options = [...counts].sort(sorter || ((a, b) => a[0].localeCompare(b[0], "en", { sensitivity: "base" })));
   $(name).replaceChildren(el("option", { value: "" }, label),
-    ...options.map(([value, count]) => el("option", { value, class: name === "type" ? typeClass(value) : undefined }, `${value} (${count})`)));
+    ...options.map(([value, count]) => el("option", { value, class: name === "type" ? typeClass(value) : value === UNKNOWN ? "unknown" : undefined }, `${value} (${count})`)));
   $(name).value = selected;
 }
 
@@ -137,7 +140,8 @@ function updateList(state) {
   const choices = name => found.filter(project => passes(project, state, name));
   fillSelect("type", "All except packs", choices("type").map(p => p.type), state.type, (a, b) => b[1] - a[1]);
   fillSelect("category", "All categories", choices("category").map(p => p.category), state.category);
-  fillSelect("author", "All authors", choices("author").flatMap(p => p.names), state.author);
+  fillSelect("author", "All authors", choices("author").flatMap(p => p.names), state.author, (a, b) =>
+    (b[0] === UNKNOWN) - (a[0] === UNKNOWN) || a[0].localeCompare(b[0], "en", { sensitivity: "base" }));
   const sites = choices("site").flatMap(p => p.sites);
   fillSelect("site", "All websites", sites, state.site, (a, b) => b[1] - a[1]);
   fillSelect("year", "All years", choices("year").map(p => p.year), state.year, (a, b) => b[0] - a[0]);
@@ -168,6 +172,10 @@ function updateList(state) {
     $("sites").replaceChildren("Browse a website:", ...[...$("site").options].slice(1, 7)
       .map(option => el("a", { href: listHash({ site: option.value }) }, option.textContent)));
   }
+  const aliases = state.author ? [...new Set(data.projects.flatMap(p => p.authors)
+    .filter(author => shortName(author) === state.author).flatMap(aliasesOf))] : [];
+  $("aliases").hidden = !aliases.length;
+  $("aliases").replaceChildren(el("strong", {}, state.author), `, also known as ${aliases.join(", ")}`);
   drawCards();
 }
 
@@ -190,6 +198,26 @@ const typeClass = type => `type type-${type.toLowerCase().replace(/[^a-z0-9]+/g,
 /* packs also show what is inside */
 const typeLabels = project => [project.type, ...(project.contents || [])].map(type => el("span", { class: typeClass(type) }, type));
 
+/* build.py writes this for <Unknown Author> */
+const UNKNOWN = "Unknown author";
+
+/* "Name", or "Name (alias)" when the search is for that alias and not for the name */
+function withAlias(name, project) {
+  const has = (text, term) => words(text).some(word => word.startsWith(term));
+  const terms = words($("q").value).filter(term => term.length > 2 && !has(name, term));
+  const alias = project.authors.filter(author => shortName(author) === name).flatMap(aliasesOf)
+    .find(text => terms.some(term => has(text, term)));
+  return alias ? `${name} (${alias})` : name;
+}
+
+/* Editors are not shown as authors. They are only named when the original is not on the same page. */
+function byline(project) {
+  const editors = (project.editors || []).map(shortName);
+  const makers = project.names.filter(name => !editors.includes(name));
+  if (makers.every(name => name === UNKNOWN)) return "Author unknown";
+  return `by ${makers.map(name => withAlias(name, project)).join(", ")}${editors.length && project.versions === 1 ? `, edited by ${editors.join(", ")}` : ""}`;
+}
+
 function card(project) {
   const facts = [project.category, project.year,
     project.versions > 1 ? `${project.versions} versions` : ""].filter(Boolean).join(", ");
@@ -198,7 +226,7 @@ function card(project) {
     el("div", { class: "card-text" },
       el("h2", {}, project.name || project.label),
       project.name ? el("div", { class: "post" }, `From: ${project.title}`) : null,
-      el("div", { class: "by" }, project.names.length ? `by ${project.names.join(", ")}` : "Author unknown"),
+      el("div", { class: byline(project) === "Author unknown" ? "by unknown" : "by" }, byline(project)),
       el("div", { class: "facts" }, ...typeLabels(project), facts && el("span", {}, facts)))));
 }
 
@@ -362,6 +390,8 @@ function linkify(text) {
 
 function sidebar(detail, version, project) {
   const side = el("aside", { class: "side", "aria-label": "Details" });
+  const issue = (subject, question) => `${data.github}/issues/new?title=${encodeURIComponent(`${subject}: ${version.title}`)}`
+    + `&body=${encodeURIComponent(`Folder: ${version.dir}\n\n${question}\n`)}`;
   let section, list;
   for (const [heading, key, value] of version.meta) {
     if (!list || heading !== section) {
@@ -371,8 +401,11 @@ function sidebar(detail, version, project) {
     }
     const isAuthor = /author$/i.test(key);
     list.append(el("dt", {}, key || "Note"), el("dd", {}, ...(isAuthor
-      ? [el("a", { href: listHash({ author: shortName(value), type: project.type === "Pack" ? "Pack" : "" }), title: "Show everything by this author" }, value)]
+      ? [el("a", { href: listHash({ author: shortName(value), type: project.type === "Pack" ? "Pack" : "" }), title: "Show everything by this author", class: value === UNKNOWN ? "unknown" : undefined }, value)]
       : linkify(value))));
+    if (isAuthor && value === UNKNOWN) {
+      list.append(el("dd", {}, "Do you know who made this? ", el("a", { href: issue("Author", "Who made this, and where can that be seen?") }, "Tell me on GitHub")));
+    }
   }
   if (project.sites.length) {
     side.append(el("h2", {}, "Found on"), ...project.sites.map(site => el("p", {},
@@ -386,10 +419,8 @@ function sidebar(detail, version, project) {
   } else {
     side.append(el("p", {}, "This holds different kinds of files. Look for folder names such as expression2 or advdupe2, and copy those into garrysmod/data."));
   }
-  const title = encodeURIComponent(`Correction or removal: ${version.title}`);
-  const body = encodeURIComponent(`Folder: ${version.dir}\n\nWhat should change?\n`);
   side.append(el("p", {}, el("a", { href: githubUrl("tree", version.dir) }, "Open this folder on GitHub")),
-    el("p", {}, el("a", { href: `${data.github}/issues/new?title=${title}&body=${body}` }, "Request a correction or removal")));
+    el("p", {}, el("a", { href: issue("Correction or removal", "What should change?") }, "Request a correction or removal")));
   return side;
 }
 

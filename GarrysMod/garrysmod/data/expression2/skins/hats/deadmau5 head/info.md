@@ -11,7 +11,7 @@
 ### Publication Info
 
 - Title: deadmau5 head (wiremod hologram)
-- Source: https://web.archive.org/web/20150508094444/http://www.wiremod.com:80/forum/finished-contraptions/32269-deadmau5-hat-e2.html
+- Date (dd-mm-yyyy): 10-05-2011
 - Source: https://web.archive.org/web/20150319025141/http://facepunch.com/showthread.php?t=1087121
 - Source: https://www.mediafire.com/?7nk45uvbx2h3j7d
 

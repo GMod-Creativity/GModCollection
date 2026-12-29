@@ -12,6 +12,7 @@
 ### Publication Info
 
 - Title: Multi-body Projectile Stability
+- Date (dd-mm-yyyy): 08-03-2013
 - Source: https://web.archive.org/web/20150304055403/http://www.wiremod.com/forum/finished-contraptions/31517-multi-body-projectile-stability.html#post272293
 - Source: https://www.youtube.com/watch?v=7RpkkDqbpfU
 

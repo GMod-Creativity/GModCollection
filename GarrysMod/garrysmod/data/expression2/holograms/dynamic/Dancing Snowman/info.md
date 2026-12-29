@@ -1,0 +1,30 @@
+# Expression 2 - Dancing Snowman E2
+
+## Details
+
+### Author
+
+- Author: -[FF]- ClockEFF
+- Aliases: ClockEFF, ClockEFFX
+
+### Publication Info
+
+- Title: Dancing Snowman E2
+- Date (dd-mm-yyyy): 08-08-2011
+- Source: https://gmods.org/view/21256
+- Source Accessed (dd-mm-yyyy): 29-12-2026
+
+## Description
+
+A snowman with a top hat that dances and moves its head. Iforgotwho helped with the code and made a few of the holograms.
+
+- `dancing_snowman_v2.txt`: the Expression 2
+- `readme.txt`: the explanation of the author
+
+The music is not included. To hear it, put your own file with the name `epic sax guy.mp3` in the `sound` folder.
+
+![image1](./image1.jpg)
+
+![image2](./image2.jpg)
+
+![image3](./image3.jpg)

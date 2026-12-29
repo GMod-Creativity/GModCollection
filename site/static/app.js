@@ -781,11 +781,18 @@ function savedIn(version) {
     ...version.packs.flatMap(([id, title], i) => [i ? ", " : "", el("a", { href: `#/p/${id}` }, title)]));
 }
 
-/* The same creation in another folder: the code of a dupe, or the dupe of a code */
+/* The code of a dupe, or the dupe of a code. build.py compares them: "also available as" is only said when the code is the same. */
 function alsoAvailable(version) {
-  return (version.twins || []).map(([id, type, label]) => el("p", { class: "twin" },
-    el("a", { href: `#/p/${id}${label ? `?version=${encodeURIComponent(label)}` : ""}` },
-      type === "Expression 2" ? "Also available as Expression 2 code" : `Also available as a dupe${type === "Dupe" ? "" : ` (${type})`}`)));
+  return (version.twins || []).map(([id, type, label, match]) => {
+    const isCode = type === "Expression 2";
+    const thing = isCode ? "Expression 2 code" : `a dupe${type === "Dupe" ? "" : ` (${type})`}`;
+    const [text, difference] = match === "same" ? [`Also available as ${thing}`, ""]
+      : match === "none" ? (isCode ? ["The Expression 2 code that goes with this dupe", " (the dupe has no code in it)"]
+        : [`The dupe that goes with this code (${type})`, " has no code in it"])
+      : [`There is also ${thing}`, match === "other" ? `, but ${isCode ? "it is a different version than the code in this dupe" : "it has a different version of the code"}` : ""];
+    return el("p", { class: "twin" },
+      el("a", { href: `#/p/${id}${label ? `?version=${encodeURIComponent(label)}` : ""}` }, text), difference);
+  });
 }
 
 /* Ctrl+A in the code selects the code and not the whole page */

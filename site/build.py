@@ -604,6 +604,15 @@ def read_all(files):
         yield from zip((rel for rel, _ in files), pool.map(lambda file: read_code(*file), files))
 
 
+def switched_off(condition, text):
+    """If the check only runs with a setting that is always 0, such as if(Lock & owner():steamID() != ...)."""
+    for name in re.findall(r"\(\s*([A-Z]\w*)\s*&", condition):
+        values = re.findall(rf"\b{name}\s*(?:=(?!=)\s*(\w+)|\+\+|[+*/-]=)", text)
+        if values and set(values) == {"0"} and not re.search(rf"@inputs[^\n]*\b{name}\b", text):
+            return True
+    return False
+
+
 def find_locks(files):
     """Scripts that only work for their author: [[file, line, name or steamID, value, effect]]."""
     locks = []
@@ -630,6 +639,8 @@ def find_locks(files):
             if end < check.end() or not block:
                 continue
             condition, body = text[opening:end], text[end:closing(text, end + block.end() - 1, "{}")]
+            if switched_off(condition, text):
+                continue
             if re.search(r"httpRequest\(", body):
                 effect = "sends"
             elif re.search(r"\bconcmd\(", body):
@@ -732,6 +743,49 @@ def link_packs(groups, projects, details):
                 page["packs"] = [[entries[p]["id"], entries[p]["title"]] for p in sorted(found) if not any(q.startswith(p + "/") for q in found)]
 
 
+def is_dupe(path):
+    if not path.endswith(".txt"):
+        return False
+    with open(os.path.join(ROOT, path), "rb") as file:
+        return file.read(6) in (b"[Info]",) or file.seek(0) == 0 and file.read(4) == b"AD2F"
+
+
+def dupe_text(path):
+    """What is saved in a dupe. The newer kinds of dupes are packed with LZMA."""
+    with open(os.path.join(ROOT, path), "rb") as file:
+        raw = file.read()
+    if raw[:4] in (b"AD2F", b"DUP3"):
+        start = raw.find(b"\x5d\x00\x00")
+        try:
+            raw = lzma.LZMADecompressor(format=lzma.FORMAT_ALONE).decompress(raw[start:])
+        except (lzma.LZMAError, EOFError):
+            return None
+        raw = re.sub(rb"\\u00([0-9a-f]{2})", lambda code: bytes.fromhex(code[1].decode()), raw.replace(b"\\t", b""))
+    return raw
+
+
+def code_lines(raw):
+    """The lines that do something: no comments, spaces, directives such as @name, or signs that dupes write differently."""
+    lines = re.split(rb"[\r\n\x80]|\\n", raw)
+    lines = [re.sub(rb"[^\w+*/=<>(){}\[\].,;:!&|?~$^%-]", b"", line) for line in lines if not re.match(rb"\s*[#@]", line)]
+    return [line for line in lines if len(line) > 3]
+
+
+def compare_code(codes, dupes):
+    """'same' when all code is in the dupes, 'other' when the dupes have another version, 'none' when they have no code."""
+    texts = [dupe_text(path) for path in dupes]
+    if not texts or None in texts:
+        return "unknown"
+    if not any(b"@name" in text or b"@inputs" in text for text in texts):
+        return "none"
+    saved = set(line for text in texts for line in code_lines(text))
+    lines = []
+    for path in codes:
+        with open(os.path.join(ROOT, path), "rb") as file:
+            lines += code_lines(file.read())
+    return "same" if all(line in saved for line in lines) else "other"
+
+
 def link_dupes(groups, projects, details):
     """Links the code of a creation to its dupe and the other way round, when they are saved in different folders.
     It is the same creation when the author, the title and the post (or title) are the same."""
@@ -743,7 +797,10 @@ def link_dupes(groups, projects, details):
         dupe = entry["type"] in DUPE_TYPES
         for other, info2, page2, keys2, names2 in shown:
             if (other["type"] in DUPE_TYPES) != dupe and info["authors"][:1] == info2["authors"][:1] and keys & keys2 and names & names2:
-                page.setdefault("twins", []).append([other["id"], other["type"], page2["label"] if other["versions"] > 1 else ""])
+                code, saved = (info2, info) if dupe else (info, info2)
+                match = compare_code([f for f, _ in code["files"] if f.endswith(".txt")],
+                                     [f for f, _ in saved["files"] if f.endswith(".dupe") or is_dupe(f)])
+                page.setdefault("twins", []).append([other["id"], other["type"], page2["label"] if other["versions"] > 1 else "", match])
 
 
 def collect():

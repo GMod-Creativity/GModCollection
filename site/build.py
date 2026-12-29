@@ -491,8 +491,10 @@ def find_editors(versions):
 
 def split_author(author):
     """"Name (alias) (alias (x))" -> "Name", ["alias", "alias (x)"]; app.js does the same."""
-    name = re.sub(r"\s*\(.*$", "", author).strip()
-    return (name, [a.strip() for a in re.findall(r"\(((?:[^()]|\([^()]*\))+)\)", author[len(name):])]) if name else (author, [])
+    found = re.match(r"(.+?)(?:\s*\((?:[^()]|\([^()]*\))+\))+\s*$", author)
+    if not found:
+        return author, []
+    return found[1], [a.strip() for a in re.findall(r"\(((?:[^()]|\([^()]*\))+)\)", author[len(found[1]):])]
 
 
 def combine_aliases(infos, warn):

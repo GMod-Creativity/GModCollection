@@ -21,7 +21,7 @@ const encodePath = path => path.split("/").map(encodeURIComponent).join("/");
 const rawUrl = path => data.raw + encodePath(path);
 const githubUrl = (kind, path) => `${data.github}/${kind}/${data.branch}/${encodePath(path)}`;
 /* "Name (alias) (alias)" -> "Name", so one author is one filter entry */
-const shortName = author => author.replace(/\s*\(.*$/, "").trim() || author;
+const shortName = author => author.match(/^(.+?)(?:\s*\((?:[^()]|\([^()]*\))+\))+\s*$/)?.[1] || author;
 /* "Name (alias) (alias (x))" -> ["alias", "alias (x)"] */
 const aliasesOf = author => shortName(author) === author ? []
   : [...author.slice(shortName(author).length).matchAll(/\(((?:[^()]|\([^()]*\))+)\)/g)].map(match => match[1].trim());
@@ -400,9 +400,13 @@ function sidebar(detail, version, project) {
       side.append(el("h2", {}, heading || "Details"), list);
     }
     const isAuthor = /author$/i.test(key);
+    const isPublisher = /^publisher$/i.test(key);
     list.append(el("dt", {}, key || "Note"), el("dd", {}, ...(isAuthor
-      ? [el("a", { href: listHash({ author: shortName(value), type: project.type === "Pack" ? "Pack" : "" }), title: "Show everything by this author", class: value === UNKNOWN ? "unknown" : undefined }, value)]
-      : linkify(value))));
+      ? [el("a", { href: listHash({ author: shortName(value), type: project.type === "Pack" ? "Pack" : "" }), title: "Show everything by this author", class: value === UNKNOWN ? "unknown" : undefined }, shortName(value))]
+      : linkify(isPublisher ? shortName(value) : value))));
+    /* project.authors has the aliases from every project of this author */
+    const aliases = isAuthor ? aliasesOf(project.authors.find(author => shortName(author) === shortName(value)) || value) : isPublisher ? aliasesOf(value) : [];
+    if (aliases.length) list.append(el("dt", {}, aliases.length === 1 ? "Alias" : "Aliases"), el("dd", {}, aliases.join(", ")));
     if (isAuthor && value === UNKNOWN) {
       list.append(el("dd", {}, "Do you know who made this? ", el("a", { href: issue("Author", "Who made this, and where can that be seen?") }, "Tell me on GitHub")));
     }

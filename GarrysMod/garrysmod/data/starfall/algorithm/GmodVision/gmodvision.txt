@@ -1,0 +1,133 @@
+--@name GmodVision
+--@author Radon
+
+-- Load libraries
+local wire = loadLibrary("wire")
+local trace = loadLibrary("trace")
+local ents = loadLibrary("ents")
+local entity = ents.self()
+
+-- Init wires
+wire.createInputs({"DigitalScreen", "Render"}, {"wirelink", "normal"})
+wire.createOutputs(
+    {"TargVec"},
+    {"vector"}
+)
+
+-- Only input required by the chip
+if not wire.ports.Render then
+    error("Connect Render input first, then reload the chip!")
+end
+
+--------------------------------------------------------------------
+
+-- Main table
+local RayTrackingCamera = {
+    -- Setup
+    Width = 52, --72 is probably the best
+    Height = 52,
+    MaxDist = 500000,
+    SpeedModify = 0.35, -- from 0 to 1. DO NOT SET ANY HIGHER OTHERWISE IT WILL LAG!
+    BackgroundStore = {}, -- Set to store the static background
+    Dir = Vector(),
+    First = true, -- If it's the first time ran
+    
+    
+    -- Initial values
+    X = 0, Y = 0, 
+    Pos = Vector(0, 0, 0), Angle = Angle(0, 0, 0),
+}
+
+-- Main function
+function RayTrackingCamera:CalcImage()
+
+    self.Shade = self.Ray.HitNormal:DotProduct( self.Dir:Normalize() + Vector(0,0,-0.75)) * -1 -- Cosine shading, using ray direction and hit normal.
+    
+    self.Amp = self.Shade+self.Ray.Fraction -- Add the fraction between camera and ray hit to the colour for slide distinction.
+    self.Vec = Vector(240,250,250) *self.Amp --Mult the base blue colour by this value for gradient shading
+
+    if self.Ray.HitSky then
+        self.Vec =  Vector(200,240,240) * self.Amp --Diff colour for the skybox
+    end
+    
+    self.Colour = tonumber(math.floor(self.Vec.x) *1000000 +   math.floor(self.Vec.y)*1000 +  math.floor(self.Vec.z)) -- Convert RGB to RRRGGGBBB 24-bit colour
+end
+
+
+function RayTrackingCamera:Trace(screen)
+    self.Dir = Vector(
+        (self.X / self.Width) - 0.5,
+        (self.Y / self.Height) - 0.5,
+        1
+    )
+    
+    self.Dir:Rotate(self.Angle); -- Rotate the Vector so it aligns with our angles
+    
+
+    
+    self.Ray = trace.trace(self.Pos, self.Dir*self.MaxDist + self.Pos, {entity})
+    
+    self:CalcImage()
+        
+    if self.First then
+        self.BackgroundStore[self.X + self.Y*self.Height] = self.Colour
+        
+    elseif self.First == false then
+        if wire.ports.DigitalScreen then
+                screen[self.X + self.Y*self.Height] = self.BackgroundStore[self.X + self.Y*self.Height]
+        end
+        if self.Colour ~= self.BackgroundStore[self.X + self.Y*self.Height] then
+            if wire.ports.DigitalScreen then
+                screen[self.X + self.Y*self.Height] = 250100050 --Orange Colour for changed things
+            end
+            wire.ports.TargVec = self.Ray.HitPos
+        end
+    end
+
+    
+    
+    
+    self.X = self.X + 1
+    if self.X == self.Width then
+        self.X = 0; self.Y = self.Y+1
+        if self.Y == self.Height then
+            if self.First then
+                self.First = false
+                print("Initialised Background Image")
+            end
+            self.Y = 0
+        end
+    end
+        
+end
+
+-- Refresh values
+function RayTrackingCamera:ResetView()
+    self.Pos = entity:pos()
+    self.Angle = entity:ang()
+end
+
+--------------------------------------------------------------------
+DigiIn = false
+
+function DigiScreenIn()
+    DigiIn = true
+    wire.ports.DigitalScreen[1048574] = 1 -- Clear
+    wire.ports.DigitalScreen[1048569] = 3
+    wire.ports.DigitalScreen[1048572] = RayTrackingCamera.Height
+    wire.ports.DigitalScreen[1048573] = RayTrackingCamera.Width
+end
+
+hook("think", "rayTrackingCameraThink", function()
+    RayTrackingCamera:ResetView()
+    
+    if wire.ports.DigitalScreen and DigiIn == false then
+        DigiScreenIn()
+    end
+    
+    if wire.ports.Render == 1 then
+        while opsUsed() < (opsMax() * RayTrackingCamera.SpeedModify) do
+            RayTrackingCamera:Trace(wire.ports.DigitalScreen)
+        end
+    end
+end)

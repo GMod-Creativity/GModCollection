@@ -1,0 +1,1140 @@
+# Mandera
+# 2011-12-04
+# http://www.youtube.com/watch?v=AKKMV-427pE
+# http://www.wiremod.com/forum/finished-contraptions/28009-manderas-helicopter.html
+
+
+
+
+@name Manderas Helicopter
+@inputs APC:wirelink Mouse:vector2 [RotorBaseTop RotorBaseBack LastSpawnedLeft LastSpawnedRight]:entity [LeftMisSpawnedArray RightMisSpawnedArray]:array
+
+@outputs [E CamPar LockEnt Pilot LastSpawnedMissile GuidedMissile]:entity 
+@outputs [CamCooLocal CamCoo]:vector 
+@outputs Power YawSpeed RotorYaw SpawnLeftMis SpawnRightMis SpawnMisLeftOrRight TempMisCount Ammo Lock Reload FireCD Zoom Homing TrackCD MisTarTimeLock 
+@outputs Active LockResetCam GuidedMissileFeed FixAng FindCD Kill 
+@outputs Sensitivity Invert CamMode CamZoom ZoomIn 
+@outputs [RightMisRanger LeftMisRanger]:ranger
+@outputs [Targets]:array
+@outputs [CamAng]:angle 
+
+# Database
+@outputs FileLoaded DatabaseString:string PlayersSettings:array PilotSettingsIndex 
+
+
+if(first() | dupefinished()) {
+    runOnTick(1)
+    runOnChat(1)
+    
+    E = entity():isWeldedTo()
+    
+    
+    # Cam Settings
+    
+    CamAng = E:angles()
+    CamCooLocal = vec(70,0,10)
+    CamCoo = E:toWorld(CamCooLocal)
+    CamPar = E
+    CamMode = 1
+    CamZoom = 90
+    
+    
+    
+    Ammo = 8
+    
+    # Holo Missile Aim
+    holoCreate(1, vec(), vec(0.035, 0.035, 0.035), ang(), vec(255, 0, 0), "sphere")
+    holoParent(1, E)
+    holoAlpha(1,0)
+    holoCreate(2, vec(), vec(0.035, 0.035, 0.035), ang(), vec(255, 0, 0), "sphere")
+    holoParent(2, E)
+    holoAlpha(2,0)
+    
+    # Holo Ammo
+    holoCreate(3, E:toWorld(CamCooLocal + vec(12,0,-6)),vec(),E:angles(),vec(50, 255, 50))
+    holoAlpha(3,0)
+    holoScaleUnits(3,vec(1,1 * Ammo,1))
+    holoParent(3, E)
+    
+    # Holo Lock On
+    holoCreate(4, vec(), vec(0.035, 0.035, 0.035), ang(), vec(), "sphere")
+    holoColor(4, vec4(255, 0, 0, 0))
+    holoParent(4, E)
+    
+    # Holo Lock On Center 
+    holoCreate(6, vec(), vec(0.035, 0.035, 0.035), ang(), vec(), "sphere")
+    holoParent(6, E)
+    holoPos(6, E:toWorld(CamCooLocal + vec(30,0,0)))
+    holoColor(6, vec4(0, 255, 0, 0))
+    
+    # Rotors
+    holoCreate(7, RotorBaseTop:pos() - RotorBaseTop:up() * 3)
+    holoScaleUnits(7,vec(200,12,3))
+    holoMaterial(7,"phoenix_storms/gear")
+    holoParent(7, RotorBaseTop)
+    holoAng(7, RotorBaseTop:toWorld(ang(0,random(360),0)))
+    
+    holoCreate(8, RotorBaseBack:pos() - RotorBaseBack:up() * 3)
+    holoScaleUnits(8,vec(50,12,3))
+    holoMaterial(8,"phoenix_storms/gear")
+    holoParent(8, RotorBaseBack)
+    holoAng(8, RotorBaseBack:toWorld(ang(0,random(360),0)))
+    
+    
+    # Default Settings
+    
+    Sensitivity = 1
+    Invert = 1
+    
+    # Load Database
+    
+    fileLoad(">e2shared/manderashelidatabase.txt")
+    
+    # Classes for Homing missiles
+    
+    findIncludeClass("player")
+    findIncludeClass("prop_physics")
+    findIncludeClass("npc*")
+    
+}
+
+# When database is loaded
+
+if(!FileLoaded) {
+    if(changed(fileLoaded()) & fileLoaded()) {
+        DatabaseString = fileRead()
+        FileLoaded = 1
+        if(DatabaseString == "") {
+            print("No previous database saved.")
+        }
+        else {
+            print((DatabaseString:explode("#"):count()) + " players' settings are saved.")
+            
+            PlayersSettings = DatabaseString:explode("#")
+        }
+        
+    }
+}
+
+
+
+
+
+# Chat Commands
+
+if(chatClk(owner())) {
+    TChat = owner():lastSaid():lower()
+    
+    if(TChat == "kill") {
+        Kill = 1
+    }
+    
+    
+}
+
+
+if(chatClk(Pilot)) {
+    if(Active) {
+        TChat = Pilot:lastSaid():lower()
+        TChatExp = TChat:explode(" ")
+        TSeat = APC["Entity",entity] 
+        
+        
+        if(TChat == "help") {
+            
+            APC["Entity",entity]:printDriver("'Controls' or 'commands'?")
+            
+        }
+        
+        
+        elseif(TChat == "controls") {
+            
+            TSeat:printDriver("W and S are for up and down movement.")
+            TSeat:printDriver("A and D are for turning.")
+            TSeat:printDriver("Mouse is for tilting in any direction.")
+            
+        }
+        
+        elseif(TChat == "commands") {
+            
+            TSeat:printDriver("Invert '0' or '1'.")
+            TSeat:printDriver("Sensitivity for mouse - 'Sens [NUMBER]' 0.1 to 10, default is 1.")
+            
+            
+            TOwner = E:owner():name()
+            if(TOwner == Pilot:name()) {
+                TOwner = "your"
+            }
+            else {
+                TOwner = TOwner + "'s"
+            }
+            
+            TSeat:printDriver("All settings will be saved for you on " + TOwner + " computer.")
+            
+        }
+        
+        elseif(TChatExp[1,string] == "invert") {
+            
+            if(TChatExp[2,string] == "1") {
+                
+                if(Invert == -1) {
+                    TSeat:printDriver("Enabled invert.")
+                }
+                else {
+                    TSeat:printDriver("It's already inverted.")
+                }
+                
+                Invert = 1
+                
+                
+            }
+            
+            elseif(TChatExp[2,string] == "0") {
+                
+                if(Invert == 1) {
+                    TSeat:printDriver("Disabled invert.")
+                }
+                else {
+                    TSeat:printDriver("It's already disabled.")
+                }
+                
+                Invert = -1
+                
+            }
+            
+            # Update database
+            
+            PlayersSettings[PilotSettingsIndex,string] = Pilot:steamID() + "," + Sensitivity + "," + Invert
+            
+            fileWrite(">e2shared/manderashelidatabase.txt",PlayersSettings:concat("#"))
+            
+        }
+        
+        
+        
+        elseif(TChatExp[1,string] == "sens") {
+            
+            TNumber = TChatExp[2,string]:toNumber()
+            
+            if(TNumber > 0) {
+                
+                TPrevSens = Sensitivity
+                Sensitivity = clamp(TNumber,0.1,10)
+                
+                TSeat:printDriver("Changed sensitivity from " + TPrevSens + " to " + Sensitivity + ".")
+                
+                # Update database
+                
+                PlayersSettings[PilotSettingsIndex,string] = Pilot:steamID() + "," + Sensitivity + "," + Invert
+                
+                fileWrite(">e2shared/manderashelidatabase.txt",PlayersSettings:concat("#"))
+            }
+            else {
+                
+                TSeat:printDriver("Current sensitivity is " + Sensitivity + ".")
+                
+            }
+            
+        }
+    }
+}
+
+interval(200)
+
+if(clk()) {
+    
+    # Power 
+    
+    if(inrange(Power, 1, 999)) {
+        Power += (Active ? 40 : -80)
+        Power = clamp(Power, 0, 1000)
+        soundPitch(1, Power / 10)
+        soundVolume(1, Power / 4000)
+    }
+    
+    # Highlight homing missile target
+    
+    if(Homing == 1) {
+        if(LockEnt:pos() != vec()) {
+            holoAlpha(4,255)
+        }
+        else {
+            holoAlpha(4,0)
+        }
+    }
+    
+    
+    
+    # Highlight which side the missile will shoot on
+    
+    elseif(Homing == 0) {
+        
+        TempYVelL = E:velL():y()
+        
+        if(TempYVelL < -50) {
+            holoAlpha(1,50)
+            holoAlpha(2,255)
+        }
+        
+        elseif(TempYVelL > 50) {
+            holoAlpha(1,255)
+            holoAlpha(2,50)
+        }
+        
+        else {
+            if(SpawnMisLeftOrRight) {
+                holoAlpha(1,50)
+                holoAlpha(2,255)
+            }
+            else {
+                holoAlpha(1,255)
+                holoAlpha(2,50)
+            }
+        }
+    }
+
+}
+
+
+TActive = APC["Active",number]
+
+# When Entering Or Leaving
+
+if(changed(TActive)) {
+    if(FileLoaded) {
+        
+        if(TActive) {
+            
+            # Reset some stuff
+            
+            Kill = 0
+            
+            Active = 1
+            
+            CamMode = 1
+            
+            CamCooLocal = vec(70,0,10)
+            CamCoo = E:toWorld(CamCooLocal)
+            
+            CamAng = E:angles()
+            
+            CamPar = E
+            
+            
+            holoAlpha(3,150)
+            
+            Power += 1
+            
+            E:soundPlay(1, 0, "vehicles/chopper_rotor2.wav")
+            soundVolume(1, 0)
+            
+            Pilot = APC["Entity",entity]:driver()
+            APC["Entity",entity]:printDriver("Hello " + Pilot:name() + ", type 'help' for beginner's guide.")
+            APC["Entity",entity]:printDriver("Video: http://www.youtube.com/watch?v=AKKMV-427pE")
+            
+            
+            # Find the player's settings in the database
+            
+            foreach(I,Data:string = PlayersSettings) {
+                
+                Datas = Data:explode(",")
+                
+                if(Datas[1,string] == Pilot:steamID()) {
+                    
+                    PilotSettingsIndex = I
+                    
+                    Sensitivity = Datas[2,string]:toNumber()
+                    Invert = Datas[3,string]:toNumber()
+                    
+                    APC["Entity",entity]:printDriver("Sensitivity is " + Sensitivity + " and invert is at " + (Invert == 1 ? 1 : 0) + ".")
+                    
+                    TempFoundPlayer = 1
+                    break
+                }
+                
+            }
+            
+            # Create new slot if this is a new pilot
+            
+            if(!TempFoundPlayer) {
+                
+                Sensitivity = 1
+                Invert = 1
+                
+                PilotSettingsIndex = PlayersSettings:count() + 1
+                PlayersSettings[PlayersSettings:count() + 1,string] = Pilot:steamID() + ",1,1"
+                
+                fileWrite(">e2shared/manderashelidatabase.txt",PlayersSettings:concat("#"))
+                
+                APC["Entity",entity]:printDriver("Created a new save slot for your settings.")
+                
+            }
+            
+        }
+        
+        # If leaving helicopter
+        
+        else {
+            
+            Active = 0
+            
+            holoAlpha(1,0)
+            holoAlpha(2,0)
+            holoAlpha(3,0)
+            
+            Power -= 1
+            if(Power < 0) {
+                Power = 0
+            }
+            Homing = 0
+            LockEnt = noentity()
+            Lock = 0
+            
+            holoAlpha(6,0)
+            holoAlpha(4,0)
+            
+        }
+        
+    }
+}
+
+
+# If someone is inside the heli
+
+if(tickClk()) {
+    if(Active) {
+        
+        
+        # AdvancedPodController
+        
+        W = APC["W",number]
+        A = APC["A",number]
+        S = APC["S",number]
+        D = APC["D",number]
+        R = APC["R",number]
+        Shi = APC["Shift",number]
+        Spa = APC["Space",number]
+        Alt = APC["Alt",number]
+        LCli = APC["Mouse1",number]
+        RCli = APC["Mouse2",number]
+        
+        
+        
+        
+        
+        
+        # Launch upwards if alt is pressed
+        
+        if(changed(Alt)) {
+            if(Alt & FixAng + 5 < realtime()) {
+                
+                FixAng = realtime()
+                
+                E:applyForce(vec(0,0,999999))
+                
+                E:soundPlay(6,1,"/cannon_fire_05.wav")
+                
+            }
+        }
+        
+        
+        # If homing missiles are activated
+        
+        if(Homing == 1) {
+            
+            # Search for targets if no entity is locked
+            
+            if(!Lock) {
+                
+                if(FindCD + 0.5 < realtime()) {
+                    FindCD = realtime()
+                    
+                    findInCone(E:toWorld(CamCooLocal),E:forward(),30000,10)
+                    
+                    Targets = findToArray()
+                }
+                
+                if(TrackCD + 0.5 < realtime()) {
+                    
+                    TrackCD = realtime()
+                    
+                    TempLeastHeading = 20
+                    LockEnt = noentity()
+                    
+                    foreach(I,Tar:entity = Targets) {
+                        
+                        if(E:boxCenterW():distance(Tar:boxCenterW()) > 200) {
+                            
+                            if(Tar:model() != "models/props_phx/amraam.mdl") {
+                                
+                                if(vec(E:heading(Tar:boxCenterW())):length() < TempLeastHeading) {
+                                    
+                                    LockEnt = Tar
+                                    TempLeastHeading = vec(E:heading(Tar:boxCenterW())):length()
+                                }
+                            }
+                        }
+                        
+                        if(I > 30) {
+                            break
+                        }
+                    }
+                }
+            }
+            
+            # Move hologram dot to highlight the target
+            
+            if(LockEnt:pos() != vec()) {
+                
+                TempCamPos = E:toWorld(CamCooLocal)
+                
+                holoPos(4,TempCamPos + (LockEnt:boxCenterW() - TempCamPos):toAngle():forward() * (Zoom ? 60 : 30))
+                
+            }
+            
+            # If space is pressed while homing missile mode is active
+            
+            if(changed(Spa)) {
+                
+                if(Spa) {
+                    
+                    Lock++
+                    
+                    if(Lock > 1 | LockEnt:pos() == vec()) {
+                        Lock = 0
+                        soundPlay(5,0.4,"/buttons/button18.wav")
+                    }
+                    
+                    if(Lock) {
+                        soundPlay(5,0.4,"/buttons/button17.wav")
+                    }
+                    
+                }
+            }
+            
+            
+            
+            
+        }
+        
+        
+        
+        
+        
+        # Change mode if shift is pressed
+        
+        if(changed(Shi)) {
+            
+            if(Shi) {
+                
+                # Reset stuff
+                
+                Lock = 0
+                LockEnt = noentity()
+                GuidedMissile = noentity()
+                
+                # Reset cam
+                
+                if(CamMode == 0) {
+                    CamCooLocal = vec(-500,0,150)
+                    CamCoo = E:toWorld(CamCooLocal)
+                }
+                
+                else {
+                    CamCooLocal = vec(70,0,10)
+                    CamCoo = E:toWorld(CamCooLocal)
+                }
+                
+                CamAng = E:angles()
+                CamPar = E
+                
+                
+                
+                
+                Homing++
+                
+                # Manual aim
+                
+                if(Homing > 2) {
+                    
+                    Homing = 0
+                    
+                    holoAlpha(6,0)
+                    holoAlpha(4,0)
+                    
+                    holoPos(3,E:toWorld(CamCooLocal + vec(12,0,-6)))
+                    holoAng(3,E:angles())
+                    holoScaleUnits(3,vec(1,(Ammo > 0 ? 1 * Ammo : 1),1))
+                    holoParent(3,E)
+                    
+                    if(Reload) {
+                        holoColor(3,vec(255,50,50))
+                    }
+                    else {
+                        holoColor(3,vec(50,255,50))
+                    }
+                }
+                
+                # Homing missiles
+                
+                elseif(Homing == 1) {
+                    
+                    holoAlpha(1,0)
+                    holoAlpha(2,0)
+                    
+                    holoAlpha(6,255)
+                    holoColor(6,vec(0,255,0))
+                    
+                }
+                
+                # Guided missiles
+                
+                else {
+                    
+                    LockResetCam = 1
+                    holoAlpha(4,0)
+                    holoAlpha(6,255)
+                    holoColor(6,vec(50,50,255))
+                    
+                }
+                
+                
+            }
+        }
+        
+        # Show the exact impact position of missiles in manual aim mode
+        
+        if(Homing == 0) {
+            
+            # Missile Aim Holo
+            
+            RightMisRanger = rangerOffset(100000, E:pos() + E:right() * 48 + E:up() * 24 + E:forward() * 120, E:forward())
+            LeftMisRanger = rangerOffset(100000, E:pos() - E:right() * 48 + E:up() * 24 + E:forward() * 120, E:forward())
+            
+            # Right Aim Holo
+            
+            TempRangerPos = E:toWorld(CamCooLocal)
+            holoPos(1,TempRangerPos + (RightMisRanger:position() - TempRangerPos):toAngle():forward() * (Zoom ? 60 : 30))
+            
+            # Left Aim Holo
+            holoPos(2,TempRangerPos + (LeftMisRanger:position() - TempRangerPos):toAngle():forward() * (Zoom ? 60 : 30))
+            
+            
+        }
+        
+        
+        
+        
+        # Camera Change With R
+        
+        if(changed(R)) {
+            if(R & GuidedMissile:pos() == vec()) {
+                
+                CamMode++
+                
+                if(CamMode > 1) {
+                    CamCooLocal = vec(-500,0,150)
+                    CamCoo = E:toWorld(CamCooLocal)
+                    CamMode = 0
+                }
+                
+                else {
+                    CamCooLocal = vec(70,0,10)
+                    CamCoo = E:toWorld(CamCooLocal)
+                }
+                
+                holoPos(3,E:toWorld(CamCooLocal + vec(12,0,-6)))
+                holoPos(6,E:toWorld(CamCooLocal + vec(30 + Zoom * 30,0,0)))
+                
+            }
+        }
+        
+        # Change Zoom With Right Click
+        
+        if(changed(RCli)) {
+            
+            if(RCli) {
+                
+                
+                Zoom++
+                
+                if(Zoom > 1) {
+                    Zoom = 0
+                }
+                
+                CamZoom = 90 - Zoom * 65
+                
+                if(GuidedMissile:pos() == vec()) {
+                    holoPos(6, E:toWorld(CamCooLocal + vec(30 + Zoom * 30,0,0)))
+                }
+            }
+            
+        }
+        
+        
+        
+        # Apply Force To Helicopter
+        
+        E:applyForce((((W - S) * 450 - E:velL():z()) * 30 * E:up() + 9015 * E:up() - E:velL():x() * E:forward() * 7 - E:velL():y() * -E:right() * 30) * Power / 1000)
+        
+        
+        
+        # Apply Angular Force To Helicopter
+        
+        TempMouseXY = clamp(Mouse * Sensitivity, vec2(-5, -5), vec2(5, 5))
+        
+        YawSpeed += (A - D)
+        YawSpeed = clamp(YawSpeed, -40, 40)
+        
+        if(changed(A) | changed(D)) {
+            YawSpeed = 0
+        }
+        
+        # Let mouse control missile or helicopter depending on if there's guided missile active
+        
+        if(GuidedMissile:pos() == vec()) {
+            
+            E:applyAngForce((ang(TempMouseXY:y() * Invert * 30, YawSpeed * 2.7, TempMouseXY:x() * 19) - E:angVel()) * ang(2, 5, 2) * 150 * Power / 1000)
+            
+        }
+        
+        else {
+            
+            E:applyAngForce((ang(0, YawSpeed * 2.7, 0) - E:angVel()) * ang(2, 5, 2) * 150 * Power / 1000)
+            
+            GuidedMissile:applyAngForce((ang(-TempMouseXY:y(), -TempMouseXY:x(), 0) * 100 - GuidedMissile:angVel()) * 200)
+            
+            
+            
+            CamCoo = GuidedMissile:toWorld(CamCooLocal)
+            CamAng = GuidedMissile:angles()
+            
+            holoPos(3,GuidedMissile:toWorld(CamCooLocal + vec(12,0,-6)))
+            holoAng(3,GuidedMissile:angles())
+            holoScaleUnits(3,vec(1,8 * ((GuidedMissileFeed - realtime()) / 10),1))
+            
+            
+        }
+        
+        
+        
+        
+        
+        
+        
+        
+        # 0.2 seconds after a missile has been shot
+        
+        if(MisTarTimeLock) {
+            if(MisTarTimeLock + 0.2 < realtime()) {
+                
+                
+                
+                # If the left missile was fired
+                
+                if(SpawnLeftMis) {
+                    
+                    LastSpawnedMissile = LastSpawnedLeft
+                    
+                    
+                    
+                    if(Homing == 1) {
+                        
+                        LastSpawnedLeft["target",entity] = LockEnt
+                    }
+                    
+                    
+                    
+                    LastSpawnedLeft:setMass(1000)
+                    
+                    
+                    
+                    if(Homing == 2) {
+                        
+                        GuidedMissile = LastSpawnedLeft
+                        
+                        GuidedMissileFeed = realtime() + 10
+                        
+                        CamCooLocal = vec(-100,0,20)
+                        
+                        
+                        CamCoo = GuidedMissile:toWorld(CamCooLocal)
+                        CamAng = GuidedMissile:angles()
+                        
+                        CamPar = noentity()
+                        
+                        
+                        holoPos(3,GuidedMissile:toWorld(CamCooLocal + vec(12,0,-6)))
+                        holoAng(3,GuidedMissile:angles())
+                        holoScaleUnits(3,vec(1,8,1))
+                        holoColor(3,vec(50,50,255))
+                        holoUnparent(3)
+                        
+                        
+                        
+                        LockResetCam = 0
+                        
+                    }
+                    
+                    else {
+                        LastSpawnedLeft["spin",number] = 1
+                    }
+                    
+                    SpawnLeftMis = 0
+                    
+                }
+                
+                
+                
+                # If the right missile was fired
+                
+                elseif(SpawnRightMis) {
+                    
+                    
+                    LastSpawnedMissile = LastSpawnedRight
+                    
+                    
+                    if(Homing == 1) {
+                        
+                        LastSpawnedRight["target",entity] = LockEnt
+                    }
+                    
+                    
+                    
+                    LastSpawnedRight:setMass(1000)
+                    
+                    
+                    
+                    if(Homing == 2) {
+                        
+                        GuidedMissile = LastSpawnedRight
+                        
+                        GuidedMissileFeed = realtime() + 10
+                        
+                        CamCooLocal = vec(-100,0,20)
+                        
+                        
+                        CamCoo = GuidedMissile:toWorld(CamCooLocal)
+                        CamAng = GuidedMissile:angles()
+                        
+                        CamPar = noentity()
+                        
+                        
+                        holoPos(3,GuidedMissile:toWorld(CamCooLocal + vec(12,0,-6)))
+                        holoAng(3,GuidedMissile:angles())
+                        holoScaleUnits(3,vec(1,8,1))
+                        holoColor(3,vec(50,50,255))
+                        holoUnparent(3)
+                        
+                        
+                        LockResetCam = 0
+                        
+                    }
+                    else {
+                        LastSpawnedRight["spin",number] = 1
+                    }
+                    
+                    
+                    SpawnRightMis = 0
+                    
+                }
+                
+                
+                
+                
+                MisTarTimeLock = 0
+                
+            }
+        }
+        
+        
+        # If guided missile mode is active
+        
+        if(Homing == 2) {
+            
+            
+            # Release missile if space is pressed
+            
+            if(changed(Spa)) {
+                if(Spa) {
+                    
+                    GuidedMissile = noentity()
+                    
+                    if(CamMode == 0) {
+                        CamCooLocal = vec(-500,0,150)
+                        CamCoo = E:toWorld(CamCooLocal)
+                    }
+                    
+                    else {
+                        CamCooLocal = vec(70,0,10)
+                        CamCoo = E:toWorld(CamCooLocal)
+                    }
+                    
+                    CamAng = E:angles()
+                    CamPar = E
+                    
+                    
+                    holoPos(3,E:toWorld(CamCooLocal + vec(12,0,-6)))
+                    holoAng(3,E:angles())
+                    holoScaleUnits(3,vec(1,(Ammo > 0 ? 1 * Ammo : 1),1))
+                    holoParent(3,E)
+                    
+                    
+                    if(Reload) {
+                        
+                        holoColor(3,vec(255,50,50))
+                    }
+                    else {
+                        holoColor(3,vec(50,255,50))
+                    }
+                }
+            }
+            
+            # Reset cam and stuff if the feed time is out or if the missile exploads
+            
+            if((GuidedMissile:pos() == vec() | GuidedMissileFeed < realtime()) & !LockResetCam) {
+                
+                GuidedMissile = noentity()
+                
+                LockResetCam = 1
+                
+                
+                CamPar = E
+                
+                CamAng = E:angles()
+                
+                
+                if(CamMode == 0) {
+                    
+                    CamCooLocal = vec(-500,0,150)
+                    CamCoo = E:toWorld(CamCooLocal)
+                    
+                }
+                
+                else {
+                    
+                    CamCooLocal = vec(70,0,10)
+                    CamCoo = E:toWorld(CamCooLocal)
+                    
+                }
+                
+                
+                holoPos(3,E:toWorld(CamCooLocal + vec(12,0,-6)))
+                holoAng(3,E:angles())
+                holoScaleUnits(3,vec(1,(Ammo > 0 ? 1 * Ammo : 1),1))
+                holoParent(3,E)
+                if(Reload) {
+                    
+                    holoColor(3,vec(255,50,50))
+                }
+                else {
+                    holoColor(3,vec(50,255,50))
+                }
+                
+            }
+            
+            
+            
+            
+            
+        }
+        
+        
+        
+        # If left mouse button is clicked
+        
+        if(LCli) {
+            
+            # Cooldown on .8 seconds for firing missiles
+            
+            if(FireCD + 0.8 < realtime()) {
+                
+                FireCD = realtime()
+                
+                if(Ammo) {
+                    
+                    if(!(Homing == 1 & LockEnt:pos() == vec())) {
+                        
+                        
+                        
+                        Ammo--
+                        
+                        MisTarTimeLock = realtime()
+                        
+                        
+                        
+                        if(!Ammo) {
+                            Reload = realtime()
+                            
+                            if(GuidedMissile:pos() == vec()) {
+                                holoColor(3,vec(255,50,50))
+                            }
+                        }
+                        elseif(GuidedMissile:pos() == vec()) {
+                            
+                            holoScaleUnits(3,vec(1,1 * Ammo,1))
+                        }
+                        
+                        # Check which side to fire the missile on depending on strafe movement
+                        
+                        if(Homing != 1) {
+                            TempYVelL = E:velL():y()
+                            
+                            if(TempYVelL < -50) {
+                                
+                                SpawnLeftMis = 1
+                                
+                                E:soundPlay(2,0.4,"weapons/rpg/rocketfire1.wav",0.2)
+                            }
+                            
+                            elseif(TempYVelL > 50) {
+                                
+                                SpawnRightMis = 1
+                                
+                                E:soundPlay(2,0.4,"weapons/rpg/rocketfire1.wav",0.2)
+                            }
+                            
+                            # If the heli isn't strafing it takes turn on both sides
+                            
+                            else {
+                                
+                                
+                                if(SpawnMisLeftOrRight) {
+                                    SpawnLeftMis = 1
+                                    SpawnMisLeftOrRight = 0
+                                }
+                                else {
+                                    SpawnRightMis = 1
+                                    SpawnMisLeftOrRight = 1
+                                }
+                                
+                                E:soundPlay(2,0.4,"weapons/rpg/rocketfire1.wav",0.2)
+                            }
+                        }
+                        
+                        # If homing missile mode is active
+                        
+                        else {
+                            
+                            
+                            
+                            if(E:bearing(LockEnt:boxCenterW()) < 0) {
+                                
+                                SpawnLeftMis = 1
+                                
+                                E:soundPlay(2,0.4,"weapons/rpg/rocketfire1.wav",0.2)
+                            }
+                            else {
+                                
+                                SpawnRightMis = 1
+                                
+                                E:soundPlay(2,0.4,"weapons/rpg/rocketfire1.wav",0.2)
+                            }
+                            
+                        }
+                        
+                        
+                    }
+                }
+                
+                # If there's no ammo
+                
+                else {
+                    
+                    E:soundPlay(4,0.4,"/buttons/button16.wav")
+                    
+                }
+                
+            }
+        }
+        
+        
+        # If it's reloading
+        
+        if(Reload) {
+            
+            # If it has gone 4 seconds
+            
+            if(Reload + 4 < realtime()) {
+                
+                Reload = 0
+                
+                Ammo = 8
+                holoScaleUnits(3,vec(1,1 * Ammo,1))
+                holoColor(3,vec(50, 255, 50))
+                
+                E:soundPlay(3,0.4,"/turret/tu_ping.wav")
+                
+            }
+        }
+        
+        
+        
+    }
+}
+
+
+
+
+# Loop through every missile spawned from the left one
+
+foreach(I,Prop:entity = LeftMisSpawnedArray) {
+    
+    # If the missile has a target (Homing missile mode)
+    
+    TempPropTarget = Prop["target",entity]
+    
+    if(TempPropTarget:pos() != vec()) {
+        
+        Prop:applyForce((TempPropTarget:boxCenterW() - Prop:pos()) * 9999999999 + vec(0,0,9.015 - Prop:velL():z()) * 1000)
+        Prop:applyAngForce((-Prop:heading(TempPropTarget:boxCenterW()) - Prop:angVel():setRoll(0) / 10) * 1000 * 200 + ang(0,0,10000 * Prop["spin",number]))
+    }
+    else {
+        Prop:applyForce(Prop:forward() * 9999999999 + vec(0,0,9.015 - Prop:velL():z()) * 1000)
+        Prop:applyAngForce(ang(0,0,10000 * Prop["spin",number]))
+    }
+}
+
+# Loop through every missile spawned from the right one
+
+foreach(I,Prop:entity = RightMisSpawnedArray) {
+    
+    # If the missile has a target (Homing missile mode)
+    
+    TempPropTarget = Prop["target",entity]
+    
+    if(TempPropTarget:pos() != vec()) {
+        
+        Prop:applyForce((TempPropTarget:boxCenterW() - Prop:pos()) * 9999999999 + vec(0,0,9.015 - Prop:velL():z()) * 1000)
+        Prop:applyAngForce((-Prop:heading(TempPropTarget:boxCenterW()) - Prop:angVel():setRoll(0) / 10) * 1000 * 200 + ang(0,0,10000 * Prop["spin",number]))
+    }
+    else {
+        Prop:applyForce(Prop:forward() * 9999999999 + vec(0,0,9.015 - Prop:velL():z()) * 1000)
+        Prop:applyAngForce(ang(0,0,10000 * Prop["spin",number]))
+    }
+}
+
+
+# If the engine is still on
+
+if(Power) {
+    
+    # Rotor Spin
+    RotorYaw += Power / 10
+    holoAng(7, RotorBaseTop:toWorld(ang(0,RotorYaw, 0)))
+    holoAng(8, RotorBaseBack:toWorld(ang(0,RotorYaw, 0)))
+}
+
+
+
+
+
+
+
+
+
+
+# Mandera
+# 2011-12-04
+# http://www.youtube.com/watch?v=AKKMV-427pE
+# http://www.wiremod.com/forum/finished-contraptions/28009-manderas-helicopter.html

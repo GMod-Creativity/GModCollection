@@ -1,0 +1,116 @@
+@name RaeyTeracerlul!
+@inputs DS:wirelink Start
+@outputs I X Y  Lights:array Reps
+@persist Res PlaneDistance S Ambient:vector RandRef MaxReps
+
+if(first())
+{
+    runOnTick(1)
+    rangerPersist(1)
+    
+    Res=128 # Define ze resolution right in this variable mhm yes indeed.
+    
+    DS[1048572]=Res # Set vertical resolution.
+    DS[1048573]=Res # Set horizontal resolution.
+    DS[1048569]=2 # Set color mode.
+    
+    PlaneDistance=10 # Set how far away the 'plane' is from the center point.
+    S=10 # Set the size of the 'plane'.
+    # instead of using a flat plane, would a curved one be more realistic?
+	   
+    Ambient=vec(0.05,0.05,0.05) # Set the ambient colour for objects.
+    RandRef=0.5 # Set the amount of randomness in the reflections.
+    MaxReps=40 # Set the amount of max repitions of reflections.
+
+    I=Res^2 # Sets I to the max number so as it doesnt start rendering when spawned
+}
+
+if(Start)
+{
+    findByModel("models/hunter/misc/sphere025x025.mdl")
+    findIncludePlayerProps(owner())
+    
+    Lights=findToArray() # Find the lights and plane them in an array.
+    
+    LightsAndE2=Lights:clone()
+    LightsAndE2[LightsAndE2:count()+1,entity]=entity()
+    
+    rangerFilter(LightsAndE2) # Combine the lights array with the e2 entity and filter them in all traces.
+
+    I=0 # Start the raytracing.
+}
+
+while(perf()&I<Res^2) # Added perf() as a precaution of tick quotas.
+{
+    X=floor(I%Res) # Calculate X.
+    Y=floor(I/Res) # Calculate Y.
+    
+    RGB=vec() # Set this to a value to globally set an ambient. E.g. vec(100,0,0) would give a red tint.
+    
+    P=entity():pos() # Get the entity pos.
+    N=(vec(((X/Res)-0.5)*S,((Y/Res)-0.5)*S,PlaneDistance):rotate(entity():angles())):normalized() # Take into account the X, Y, Scale and PlaneDistance and do some pretty math.
+    R=rangerOffset(10000,P,N) # Trace the first ray.
+	
+    Reps=0 # Reset Reps to 0.
+    
+    while(1) # Loops until broken with break.
+    {
+        Reps++ # Increments Repitions.
+		
+        for(L=1,Lights:count()) # Do this code for all lights. Note this part has a fair bit of math in it, so more lights means much slower rendering.
+        {
+            Ent=R:entity() # Get the hit entity.
+            Light=Lights[L,entity] # Get the Light entity.
+            
+            SR=rangerOffset(R:pos(),Light:pos()) # This ray checks for shadows.
+            if(!SR:hit()) # If not hit, or, if nothing blocks the hit pos and light pos
+            {
+                LightDir=(Light:pos()-R:pos()):normalized() # Gets the direction of the light to the hit pos.
+                
+                HitNorm=R:hitNormal() # Gets the hit normal.
+                
+                if(R:hitWorld())
+                {
+                    EDiff=vec(1,1,1) # EDiff is the entity colour. Can be set to vec(0,1,0) to simulate the grass on the floor.
+                }
+                else
+                {
+                    EDiff=Ent:getColor()/255 # Gets the hit entitys colour.
+                }
+				
+                LDiff=Light:getColor()/255 # Gets the lights colour.
+                Diff=EDiff*LDiff # Combines the colours for later.
+                
+                LW=Light:mass() # Gets the mass of the light (bigger mass = bigger distance).
+                T=Light:pos():distance(R:pos()) # Calculates how far the hit pos was from the light.
+                LDist=(LW-clamp(T,0,LW))/LW # Converts T to a 0-1 value taking into account the light mass.
+                
+				            if(R:entity():getMaterial()!="debug/env_cubemap_model"|Reps==MaxReps) # If hit entity is not a mirror or if it is the last repitition.
+                {
+                    RGB+=((HitNorm:dot(LightDir)+1)/2)*Diff*LDist*(Light:getAlpha()/255)*4 # Calculates diffuse, multiplys the colour values and mutliplys the brightness by the light alpha.
+                }                
+                if((!R:hitWorld()&R:hit()&R:entity():getMaterial()!="debug/env_cubemap_model")|Reps==MaxReps) # If hit entity is not world,mirror and hit something. Or if its the last rep.
+                {
+                    RGB+=Ambient # Add object ambient to RGB.
+                }
+            }   
+        }
+        
+        if(R:entity():getMaterial()!="debug/env_cubemap_model"|Reps==MaxReps) # If there is no more reflections to do:
+        {
+            break # End loop.
+        }
+        
+        #else:
+        
+        P=R:pos() # Set the pos of the next ray to be the hit pos.
+        N=((N-2*N:dot(HitNorm)*HitNorm):toAngle()+ang(random(-RandRef,RandRef),random(-RandRef,RandRef),random(-RandRef,RandRef))):forward() 
+		      # Use some math to get the reflected vector and then add randomness ^.
+		
+        R=rangerOffset(1000,P,N) # Create the new ranger.
+    }
+
+    DS[I]=rgb2digi(clamp(RGB*255,0,255),2)
+    
+    I++
+}

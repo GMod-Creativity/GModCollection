@@ -1,0 +1,102 @@
+// // INIT \\ \\ 
+
+static number SEGMENT_COUNT = 20
+static number SEGMENT_LENGTH = 5
+static number SEGMENT_MASS = 100
+static vector GRAVITY = vec( 0, 0, -9.81 ) * SEGMENT_LENGTH * SEGMENT_MASS
+
+static number COLLISION = 1
+static number TIME_SCALE = 1
+
+static entity E = self()
+E:setMass( SEGMENT_MASS )
+
+table Rope = { }
+
+// // EXECUTE \\ \\
+
+for( number I = 1; I < SEGMENT_COUNT; I++ ) {
+    hologram Segment = hologram( "hq_cylinder" )
+    Segment:setPos( E:toWorld( vec( I * SEGMENT_LENGTH, 0, 0 ) ) )
+    Segment:scaleUnits( vec( 1.2, 1.2, SEGMENT_LENGTH * 1.05 ) )
+    
+    Rope[ I, table ] = { 
+        "holo" = Segment,
+        "pos" = Segment:pos(),
+        "oldpos" = Segment:pos(),
+        "mass" = SEGMENT_MASS,
+        "time" = curTime()
+    }
+}
+
+event think() {
+    Rope[ 0, table ] = {
+        "pos" = E:pos(),
+        "oldpos" = E:pos(),
+        "mass" = E:mass()
+    }
+    try {
+        if( ( perf() / maxPerf() ) < 0.8 ) {
+            for( number I = 1; I < SEGMENT_COUNT; I++ ) {
+                table P = Rope[ I, table ]
+                
+                hologram PHolo = P[ "holo", hologram ]
+                vector PPos = P[ "pos", vector ]
+                vector POld = P[ "oldpos", vector ]
+                number PMass = P[ "mass", number ]
+                number PInv = 1 / PMass
+                
+                table P2 = Rope[ I - 1, table ]
+                
+                vector P2Pos = P2[ "pos", vector ]
+                vector P2Old = P2[ "oldpos", vector ]
+                number P2Mass = P2[ "mass", number ]
+                number P2Inv = 1 / P2Mass
+                
+                number Step = ( curTime() - P[ "time", number ] ) * TIME_SCALE
+                P[ "time", number ] = curTime()
+                
+                vector A = GRAVITY / PMass
+                
+                P[ "oldpos", vector ] = PPos
+                
+                PPos += PPos * 0.998 - POld * 0.998 + A * Step ^ 2
+                
+                vector Delta = P2Pos - PPos
+                number DeltaLength = Delta:length()
+                number Difference = ( DeltaLength - SEGMENT_LENGTH ) / ( DeltaLength * ( PInv + P2Inv ) )
+                
+                PPos += PInv * Delta * Difference
+                P2Pos -= P2Inv * Delta * Difference
+                
+                if( I == 1 ) {
+                    E:applyForce( -( P2Inv * Delta * Difference * P2Mass ) * 2 )
+                }
+                
+                if( COLLISION ) {
+                    vector NewOld = P[ "oldpos", vector ]
+                    vector VelDir = PPos - NewOld
+                    trace T = trace( NewOld - VelDir:normalized(), VelDir:normalized(), VelDir:length() + 1 )
+                    if( T:hit() ) {
+                        NewOld -= T:hitNormal() * ( NewOld - T:hitPos() ):dot( T:hitNormal() )
+                        PPos -= T:hitNormal() * ( PPos - T:hitPos() ):dot( T:hitNormal() )
+                        PPos = PPos * 0.9 + NewOld * 0.1
+                        
+                        P[ "oldpos", vector ] = NewOld
+                    }
+                }
+                
+                vector Dir = ( P2Pos - PPos ):normalized()
+                
+                PHolo:setPos( PPos + Dir * SEGMENT_LENGTH * 0.5 )
+                PHolo:setAng( Dir:toAngle() + ang( 90, 0, 0 ) )
+                
+                P[ "pos", vector ] = PPos
+                P2[ "pos", vector ] = P2Pos
+            }
+        }
+    } catch( Exception ) {
+        print( "Error: " + Exception:message() )
+        selfDestruct()
+    }
+}

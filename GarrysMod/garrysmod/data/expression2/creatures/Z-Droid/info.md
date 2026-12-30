@@ -16,17 +16,37 @@
 
 ## Description
 
-A flying droid that follows you, fights and goes up in level. It gets experience when you or the droid kill NPCs, and learns new things at higher levels. Your level is saved, also when you remove the droid.
+> GModCollection Comment: This is only the code, and it starts at level 1. The complete droid is in the `adv_duplicator` folder. It has a slightly different version of the code that starts at level 10. The pictures of the post are lost.
+>
+> Chat commands:
+>
+> - `/help` and `/commands`: shows what you can use at your level
+> - `/follow`: follow you again
+> - `/aim`: aim where you aim
+> - `/auto`: attack players and NPCs nearby
+> - `/bomb npc` or `/bomb <name>`: drop a bomb
+> - `/cloak`: invisible on or off
+> - `/flee`: fly away
+> - `/reset`: start again at the first level
 
-This is only the code, and it starts at level 1. The complete droid is in the `adv_duplicator` folder. It has a slightly different version of the code that starts at level 10.
+Hey guys I've finally finished my droid. It has quite a lot of features so I guess I'll just list them =P I'll make it quick
 
-### Commands
+- Uses applyforce to fly (Thrusters are just for aesthetics)
+- Uses applyangforce to face owner, face targets, stay upright etc.
+- Features a leveling system which includes experience
+- Gains experience through, either you or it, killing NPCs
+- Unlocks new abilities the higher the level it becomes, some of these include: Cloak ability, bomb drop, triple XP ability, mouse aim, auto attack and more!
+- Saves your level and experience every time you level up, this means even if you remove z-droid and respawn it, your old level and experience is saved!
+- Now has 3 adv hud indicators for: Level, XP until next level, percent until next level on your screen
 
-- `/help` and `/commands`: shows what you can use at your level
-- `/follow`: follow you again
-- `/aim`: aim where you aim
-- `/auto`: attack players and NPCs nearby
-- `/bomb npc` or `/bomb <name>`: drop a bomb
-- `/cloak`: invisible on or off
-- `/flee`: fly away
-- `/reset`: start again at the first level
+Now I guess I should say the things I don't like about it, I would fix these but I want to move on to my new project and get this off my hands =P
+
+- Mouse aiming isn't 100% accurate
+- Auto aiming is not accurate (Aiming at feet problem)
+- Runs at around 900ops on average (E2)
+- Could be optimised in 1000 different ways, probably
+
+I may upload a dupe/release it if enough people like it and you guys can convince me to.  
+So enjoy =]
+
+Leave your comments and criticism, I'm interested in what you have to say! Cya people =]

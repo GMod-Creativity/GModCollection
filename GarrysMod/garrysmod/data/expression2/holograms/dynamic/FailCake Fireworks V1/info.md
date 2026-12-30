@@ -19,8 +19,12 @@
 
 ## Description
 
-A firework rocket made of holograms. Press `E` on the chip to light it. It flies up and explodes with colored trails.
+> GModCollection Comment: A firework rocket that flies up and explodes with colored trails. Stand close to the chip when you press `E`. Change `MapScale` at the start of the code to choose how high it explodes.
 
-You can have two at the same time, because of the limit on holograms. Change `MapScale` in the code to choose how high it explodes.
+Here are some FireWorks, the max you can spawn is 2, due to holo index limit.  
+Spawn it and press E on the E2 =)  
+Simple =D
+
+Have fun with it
 
 ![image1](./image1.jpg)

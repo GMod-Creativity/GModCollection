@@ -19,27 +19,61 @@
 
 ## Description
 
-Build models with holograms by pointing at them and using your mouse. You can save and load what you make. This is a beta.
+> GModCollection Comment: - `Mouse 1`: grab and move a hologram
+> - `Mouse 2`: move it along one axis
+> - Hold `E` and move the mouse: turn it
+> - `!new`: make a new hologram. `!undo`: go back a step. `!clear`: remove everything
+> - `!save <name>` and `!load <name>`: keep what you make
+> - Look at a hologram to see its number. `!commands` and `!listmodels` show the lists in the game
 
-Change `omi` in `findPlayerByName("omi")` at the start of the code to your own name, or use `owner()`.
+I've been spending a bit of time in thinking of things to add to my little program here. What this basically does is allow me to aim at and choose holograms. I can use Mouse1 to grab and move each hologram. I also can hold mouse2 and move them on separate axes designated by typing "!x", "!y", "!z".
 
-### Controls
+I also coded the Use key to be used as a way of setting angles. You can look at an object and hold Use, move your mouse and the hologram will spin locally to the way you turned. You can use !snap ang 45 for a 45 degree angle snap, or !snap ang 22.5 for a 22.5 degree snap.
 
-- `Mouse 1`: grab and move a hologram
-- `Mouse 2`: move it along one axis, choose which one with `!x`, `!y` or `!z`
-- Hold `E` and move the mouse: turn it
+Commands that can be used in chat are...
 
-### Commands
+```plaintext
+!s up/down/right/left
+!undo
+!clear
+!new
+!model
+!ang P,Y,R
+!setang P,Y,R
+!scale x,y,z
+!scale x/y/z
+!scale */aim
+!nudge x,y,z
+!color x,y,z
+!color x/y/z
+!alpha
+!mat
+!mat all
+!clone
+!center all
+!center x/y/z/aim
+!scaleall
+!x/!y/!z
+? Scale/Pos/Angle/Model/Material/Alpha
+!snap
+!snap slide/ang
+!parent owner/e2/aim/holo # #/holo all #
+!unparent
+!save
+!load
+!listmodels
+!commands
+```
 
-- `!new`, `!clone`, `!undo` and `!clear`
-- `!model`, `!color x,y,z`, `!alpha` and `!mat`: how it looks
-- `!scale x,y,z`, `!ang P,Y,R` and `!nudge x,y,z`: size, angle and place
-- `!snap ang 45`: turn in steps of 45 degrees
-- `!parent owner`, `!parent e2` or `!parent aim`
-- `!save` and `!load`
-- `!commands`: shows all commands
+Here's the chip itself. It is a little sloppy looking because of the way I went about implementing things, but I'll clean it up when I've finished adding things.
 
-Video:  
+**NOTE - CHANGE `O = findPlayerByName("omi")` to include your name**  
+This feature was added so that I could allow other users to make something with my chip, if you do not want that feature, change it to `O = owner()`
+
+File: `3d-hologram-creator.txt`
+
+### Video
+
 [YouTube - 3D hologram Creation Program](https://www.youtube.com/watch?v=H9epOgcIM0o)
 
 ![image1](./image1.jpg)

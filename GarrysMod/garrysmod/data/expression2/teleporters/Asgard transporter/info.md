@@ -15,17 +15,19 @@
 
 ## Description
 
-Control the Asgard transporter of the Stargate addon (CarterPack) with the chat. Wire `Asgard` to the wirelink of the transporter.
+> GModCollection Comment: Wire `Asgard` to the wirelink of the Asgard transporter of the Stargate addon.
+>
+> - `/goto NAME`: go to a player
+> - `/get NAME`: bring a player to you
+> - `/send NAME`: send what you look at to a player
+> - `/ptp NAME NAME`: send the first player to the second player
+> - `/aim`: go to where you look
+> - `/wall`: go through the wall in front of you
+> - `/unstuck`: go back out of a wall
+> - `/base`: go to the chip
+> - `/gate NUMBER`: go to a stargate
+> - `/help`: show all the commands
 
-### Chat commands
-
-- `/goto NAME`: go to a player
-- `/get NAME`: bring a player to you
-- `/send NAME`: send what you look at to a player
-- `/ptp NAME NAME`: send the first player to the second player
-- `/aim`: go to where you look
-- `/wall`: go through the wall in front of you
-- `/unstuck`: go back out of a wall
-- `/base`: go to the chip
-- `/gate NUMBER`: go to a stargate
-- `/help`: show all the commands
+Hi guys! Playing Carterpack, I was bored by using usual buttons and gates, so I created e2 chip for Asgard teleporter, which can be controlled by chat. It has many functions, you can use /help command to see them all. I have some ideas to improve it, and will release v2 soon. And, finally, code of v1.  
+Edit: now some improvements, like using only one wirelink. V2 still in development because I can't understand how make props found by findByModel() give their pos().  
+Edit: now I added function which allow teleport to stargate by it's number (thanks to player Mouuff)

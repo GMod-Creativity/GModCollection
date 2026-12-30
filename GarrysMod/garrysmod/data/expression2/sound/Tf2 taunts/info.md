@@ -15,4 +15,8 @@
 
 ## Description
 
-Press `E` to play a random taunt from Team Fortress 2. There are 164 of them. It needs Team Fortress 2.
+> GModCollection Comment: It needs Team Fortress 2 for the sounds.
+
+Alright, here's a neat little expression I made. Every time you press "E" it will pick a random TF2 Taunt sound from an array with 164 different sounds and play it at your position. And lol, I didn't find and type out 164 sound strings, I made a neat little program that goes into my tf2 folder and makes a text file that arranges an array of strings for e2.
+
+(WARNING) THIS REQUIRES LATEST WIRE REVISION to use the function keyUse() (Revision 1182)

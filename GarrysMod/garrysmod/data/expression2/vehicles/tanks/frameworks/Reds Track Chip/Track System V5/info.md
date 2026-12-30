@@ -18,15 +18,24 @@
 
 ## Description
 
-Hologram tracks for tanks. This version works with up to 8 road wheels on each side, plus the sprocket and the idler.
+> GModCollection Comment: Parent the chip to the vehicle, upright and facing forward. Wire `La` to the marker on the left and `Ra` to the marker on the right.
+>
+> You can change these at the start of the code:
+>
+> - `Width` and `Thickness`: size of the track
+> - `Skinnum`: look of the track. 0 uses the material of the chip, and there are more to choose from
+> - `Color`: color of the track
+> - `Sprmod`, `RSprmod` and `Roadwheelmod`: size of the front sprocket, rear sprocket and road wheels
+> - `Wheelnumber`: number of wheels, if other things are linked to the marker too. It is 2 in this file, and with 0 the chip counts the wheels itself
 
-### Instructions
+Been working on this for a while. New thread because, eh, don't feel like updating old one.  
+What does it do? These tracks. Nothing super special, no bullshit, just something functional and fuckalleasy to set up.
 
-1. Parent the chip to the vehicle, upright and facing forward
-2. Link the wheels of each side to an advanced entity marker, from front to back: sprocket, road wheels, idler
-3. Wire `La` to the marker on the left and `Ra` to the marker on the right
+Y'all should know how it works by now. Link each side's roadwheels with adv e markers, front to back. So sprocket, wheel1, wheel2, wheel3, wheel4, wheel5, idler, or whatever. If you want to make a trailing idler, that works too, just make its ropes so the roadwheel's arm pivots around the sprocket, and then make the chip axised to the sprocket and to the idlers. Mass centers of the wheels gotta be in a line. If you're really that concerned with lag, you can link just the first and last wheels, idler, and sprocket.  
+It now supports 8 roadwheels, plus sprocket and idler. So your panzer 4s and interwar tanks are ready to roll. Additionally, I've slightly tweaked the interface on the roadwheel override--made it a bit simpler. As usual, "tracks off" and "tracks on" in chat will turn the chip off or on.
 
-The centers of the wheels have to be in one line. Type `tracks off` or `tracks on` in the chat to turn it off or on. The size and color can be changed at the start of the code.
+Copy it into a text file, don't just copypaste, because it's too big. Questions, comments, just send me a message on youtube or steam.
 
-Video:  
+### Video
+
 [YouTube - Spahpanzer mk1 Ausf A](https://www.youtube.com/watch?v=Qe_W5jUekos)

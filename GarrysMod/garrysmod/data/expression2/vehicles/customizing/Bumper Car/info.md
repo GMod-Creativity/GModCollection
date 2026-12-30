@@ -18,12 +18,27 @@
 
 ## Description
 
-Turns a jeep into a bumper car with 25 holograms, in a random color. Spawn a jeep and place the chip on it.
+> GModCollection Comment: While you drive it makes the sound of a bell, and the sound gets higher when you go faster.
 
-- `!fix`: place the holograms again if they are not in the right place, with a new color
-- `!fix ff ff ff`: choose the color with a hex code
+### Description
 
-Video:  
+This is an E2 that you spawn on a jeep, and it will turn the jeep into a bumper car using holograms.  
+It uses a random colour each time.  
+It uses 25 holograms, so on most servers you can spawn two of these.
+
+### Instructions
+
+Spawn a jeep, then spawn the E2 on it.  
+If the holograms aren't aligned properly, type !fix to respawn them.  
+`!fix` changes to a random color.  
+`!fix ff ff ff` changes to white (replace "ff ff ff" with any [hex value](http://www.immigration-usa.com/html_colors.html), spaced into three parts).
+
+### Blurb
+
+The code is a tad messy, sorry, I'm not sure how to properly do that many holograms without a loooooong slab of code.
+
+### Video
+
 [YouTube - Holographic Bumper Cars - Garry's Mod [HD]](https://www.youtube.com/watch?v=3wp8zLrRZpc)
 
 ![image1](./image1.jpg)

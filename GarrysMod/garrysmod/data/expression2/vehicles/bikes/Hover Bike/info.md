@@ -15,22 +15,49 @@
 
 ## Description
 
-A very fast hover bike made of holograms, to get around quickly on `gm_flatgrass`. It works best on big, flat places, because it can go wild on slopes and against walls.
+> GModCollection Comment: Wire `Pod` to the wirelink of an advanced pod controller and `Cam` to the wirelink of a cam controller. There is one more chat command: `!t` with `matte` or `shiny` changes the texture.
 
-Wire `Pod` to the wirelink of an advanced pod controller and `Cam` to the wirelink of a cam controller.
+This is my **Hover-Bike** that I've been working on for a while. It was originally designed to be used as a quick way of getting around on gm_flatgrass. It consists of an invisible 1x2 PHX plate that is controlled by applyForce and applyAngForce. The design is in the style of a "futuristic" hover bike made completely out of holos.
 
 ### Controls
 
-- `W` and `S`: forward and back
-- `A` and `D`: turn
-- Left and right mouse button: move left and right
-- `Space`: jump
-- `Shift`: go faster
-- `Alt`: go slower
-- `R`: change the view
+W - Forward  
+S - Reverse/Brake  
+A - Turn Left  
+D - Turn Right  
+Mouse1 - Strafe Left  
+Mouse2 - Strafe Right  
+Space - Jump  
+Shift - Boost  
+Alt - Slow  
+R - Change View
 
-### Chat commands
+### Chat Commands
 
-- `!c` with `red`, `blue`, `green` or `pink`: change the color
-- `!c1`, `!c2` and `!c3` with three numbers: choose your own colors
-- `!t` with `matte` or `shiny`: change the texture
+!c \<COLOUR NAME> - Changes the colour (Available colours: red, blue, green, pink)  
+!c1 \<NUMBER> \<NUMBER> \<NUMBER> - Sets colour 1 to a custom colour  
+!c2 \<NUMBER> \<NUMBER> \<NUMBER> - Sets colour 2 to a custom colour  
+!c3 \<NUMBER> \<NUMBER> \<NUMBER> - Sets colour 3 to a custom colour
+
+### Features
+
+- Reaches the fastest possible speed on gmod (As far as I know)
+- Easy to handle with a bit of practice
+- Able to jump
+- Able to change colour
+- Ability to strafe
+- Ability to change colour
+- Custom colours
+- 1st person and 3rd person views
+- HUD indicator that shows the throttle
+
+### Known Issues
+
+- It may spaz out when you drive it up/over a slope or hit a wall but it was only designed to drive really fast on large, flat areas.
+- A lot of people tell me to make it more like Tron but this is NOT Tron and I like the turning as it is
+- I have been told it decelerates too quickly but this can be altered in the code
+- Sometimes the Cam Controller breaks and leaves the driver in a sort of "3rd person" mode when they leave the bike. This is not my fault, it must be a glitch with the cam controller
+
+Feel free to modify/use any of this code wherever you like but don't reupload!
+
+**ENJOY!**

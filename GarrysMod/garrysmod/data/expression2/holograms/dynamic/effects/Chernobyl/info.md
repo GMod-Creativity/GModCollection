@@ -15,6 +15,11 @@
 
 ## Description
 
-A nuclear reactor that explodes, with a shockwave, made of holograms. Spawn the chip and press `E` to start. The author was still working on it, so it is not finished.
+> GModCollection Comment: The Expression 2 is called Nuclear Reactor. You see a reactor building that explodes, with a big flash, a shockwave and sound.
 
-Credits: a part comes from the Holo Arty chip of Divran.
+Hey guys, this is an E2 I have been fiddling with for over a year now. It still isn't done though. I am working on it as I learn E2. I figure it is at the point where I can do a release though. I still need it to demolish the buildings when the shockwave hits them. It started off as a simple holo, then I noticed divrans Holo Arty E2 which I modified to work with my holo nuke. After that, I added scenery. I know it can be optimized a lot more than it currently is, and be made to look a lot smoother during the animation sequence. Also, some bits of code for the aimPos can be removed as well. If anyone wants to optimize it for me, feel free. Again, just remember it isn't completed, but it works and is at the point to where I can do a "Sneak Peek" release.
+
+### Instructions
+
+1. Spawn the E2
+2. Press E and the animation sequence will start.

@@ -18,17 +18,31 @@
 
 ## Description
 
-Records how props move and plays it back, also slower, faster or backwards. It plays with the props themselves, or with holograms if the props are not yours.
+> GModCollection Comment: There are three modes: type `/select`, `/record` or `/play`.
+>
+> - Select: press `E` on a prop to choose it, or type `add <player> props`
+> - Record: `record`, `record unfreeze`, `stop`, `reset`, and `explode <number>` for an explosion where you aim
+> - Play: `play`, `rewind`, `pause`, `<number>%` for the speed, `<number> fps`, `goto <seconds>`, `prop` or `holo`
+> - Always: `freeze`, `unfreeze`, `alpha <0 to 255>`, `status`, `resetall`, `showchat`, `hidechat`, `delete` (deletes all the selected props) and `help`
 
-It needs PropCore. For the holograms, set `wire_holograms_modelany 1`.
+Hi, for several weeks now I have been working on this Expression 2 of mine and it has finally been completed. I've been working a lot on the ops efficiency and user friendliness.
 
-Type `help` to see all commands in the console. There are three modes:
+### What Does It Do?
 
-- `/select`: press `E` on a prop to choose it, or type `add <player> props`
-- `/record`: `record`, `stop`, `record unfreeze`, and `explode <number>` for an explosion where you aim
-- `/play`: `play`, `rewind`, `pause`, `<number>%` for the speed, `goto <seconds>`, `prop` or `holo`
+It's an expression 2 that allows you to select any props on the server (even others), and record them at any FPS.  
+And then you can play what you recorded with the props themself (using PropCore) or Holograms if the prop's owner isn't you (using the holoModelAny function). It has a lot of commands, over 25 actually, that are mostly chat based. If you type "help" all functions are nicely displayed in your console.
 
-Video:  
+So you need PropCore which is included in the Unofficial Wiremod (UWSVN) for this to run, and wire_holograms_modelany set to 1 if you want to play with Holograms.  
+[How to enable PropCore](https://web.archive.org/web/2012/http://wiremod.com/forum/expression-2-discussion-help/19036-enabling-prop-core.html)
+
+Tell me what you think, any comments are appreciated!
+
+I hope you like it! =)
+
+Mandera
+
+### Video
+
 [YouTube - Garry's Mod Physics Camera](https://www.youtube.com/watch?v=hfPeD-d_zEU)
 
 ![image1](./image1.jpg)

@@ -15,16 +15,25 @@
 
 ## Description
 
-A jet plane that is easy to fly. It comes with a runway with a jump. You don't need the runway to take off, but the author thinks it is cool. It needs PHX 3 and XQM.
+> GModCollection Comment: `jet plane_1.txt` is the plane and `road jump.txt` is the runway.
 
-- `jet plane_1.txt`: the plane
-- `road jump.txt`: the runway
+Extract to `garrysmod\garrysmod\data\adv_duplicator`
 
-Stand right in front of the plane to get in.
+### Controls
 
-### Controls (numpad)
+- Power on/off: 5
+- Roll left: 4
+- Roll right: 6
+- Nose up: 8
+- Nose down: 2
+- Turret: .
 
-- `5`: turn the power on and off
-- `4` and `6`: roll left and right
-- `8` and `2`: nose up and down
-- `.`: shoot
+### Requirements
+
+phx3, xqm, and advanced duplicator
+
+Also attached is a runway with a jump to get you going that I made. (The runway is not required for takeoff, but it's cool.) :)
+
+You must get in about 1 foot in front of the plane.
+
+As always, have fun!

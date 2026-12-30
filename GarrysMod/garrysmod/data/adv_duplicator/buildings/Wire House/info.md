@@ -16,9 +16,11 @@
 
 ## Description
 
-A house with an alarm, turrets and cameras, to hide in and protect yourself. The doors work with winches. One button closes all the doors at once, and other buttons control the alarm and the turrets. It is a beta version. It needs Wiremod and PHX.
+Will need all phx packs (well 1+2 I think but to be safe have all) and the newest wire mod.
 
-### Cameras (numpad)
+- Num pad 1 = garage cctv
+- Num pad 2 = outside cctv
 
-- `1`: the garage
-- `2`: outside
+This is not admin as well and this will protect u a lot if u need to hide. This is an adv wire house with a good alarm system. There r winch doors but when u sound the alarm, the button next to it shuts all doors instantly. There's a wire turret system next to the door button and alarm bit.
+
+THIS IS STILL BETA VERSION. There is a lot to come, like everything of mine.

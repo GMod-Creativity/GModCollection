@@ -15,12 +15,14 @@
 
 ## Description
 
-A motorbike with lights and sounds that leans when you turn. It needs Wiremod and PHX 3.
+What's to say? It's a motorbike. Use WASD for movement and Spacebar to do a wheelie. You'll need PHX3 as well as the latest Wire Mod.
 
-### Controls
+### Features
 
-- `W`, `A`, `S` and `D`: drive
-- `Space`: do a wheelie
+- Lights.
+- Sounds.
+- Realistic "lean" effect which responds to Gyroscope angles.
+- Looks pretty cool.
 
 ![image1](./image1.jpg)
 ![image2](./image2.jpg)

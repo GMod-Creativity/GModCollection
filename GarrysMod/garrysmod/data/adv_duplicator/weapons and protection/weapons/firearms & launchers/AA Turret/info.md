@@ -16,6 +16,14 @@
 
 ## Description
 
-An anti-air turret that follows and shoots NPCs. To let it aim at something else, update the target finder. This is an improved version. It needs Wiremod and PHX.
+New improved version of my Anti-Air Turret. In Advanced Duplicator format, extract to `garrysmod/garrysmod/data/adv_duplicator`.
 
-After you paste it, use the No Collide tool on the back control panel and the parts that spin. Without that it can't turn all the way around.
+Only tracks NPCs but you can change that by updating target finder with what you want.
+
+Warning: must no collide the back control panel pieces with the spinning pieces for it to move 360 degrees, adv duplicator didn't save that.
+
+If you have any suggestions message me.  
+Steam: Shiza103  
+Xfire: Dirtylilbastard
+
+REQUIRES RECENT WIRE MOD AND PHX.

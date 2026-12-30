@@ -15,10 +15,8 @@
 
 ## Description
 
-A cannon that fires propane tanks. The tanks sit in a round magazine, like the drum of a gun.
+> GModCollection Comment: The folder `save` has the original save game, on the map gm_construct. Put its files in `garrysmod/save`.
 
-The author calls it experimental: the ammo can break when you move the cannon around.
-
-The folder `save` has the original save game, on the map gm_construct. Put its files in `garrysmod/save`.
+A wiremod-powered cannon that fires propane tanks from a drum-style clip. Pretty experimental, so don't come crying to me when you break the ammo moving it around.
 
 ![image1](./image1.png)

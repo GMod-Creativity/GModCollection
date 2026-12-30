@@ -16,14 +16,35 @@
 
 ## Description
 
-A chopper with a speedometer. The top speed is 89. It needs PHX and Wiremod.
+Extract in your advanced duplicator folder.
+
+All credits go to Fmx (steam Fredde_lb)
+
+### Requirements
+
+You need the following model packs for this chopper:
+
+- Phx full
+- Wiremod (recommended svn)
 
 ### Controls
 
-- `W`: forward
-- `A` and `D`: left and right
+- W = forwards
+- A = left
+- S = nothing
+- D = right
 
-Sometimes the wheels break and it only turns left. Replace the wheels to fix that.
+The chopper includes a speedometer and is using adv pod control.  
+Max speed 89.  
+The chopper is very easy to control too.
+
+Found any bugs? Please report to Fmx (steam Fredde_lb).
+
+There's a risk that the wheels can bug so it will turn left all the time, please just replace the wheels then =D
+
+Do not credit Swashyson, credit Fmx (steam Fredde_lb).
+
+I HAD PERMISSION TO RELEASE THIS
 
 ![image1](./image1.jpg)
 ![image2](./image2.jpg)

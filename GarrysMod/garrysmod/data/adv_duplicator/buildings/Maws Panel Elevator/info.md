@@ -16,4 +16,4 @@
 
 ## Description
 
-An elevator that works with hydraulics. You control it with a wire panel. It needs Wiremod and PHX.
+> GModCollection Comment: gmods.org has no description by the author. An elevator that works with hydraulics. You control it with a wire panel. It needs Wiremod and PHX.

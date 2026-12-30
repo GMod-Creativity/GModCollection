@@ -15,4 +15,4 @@
 
 ## Description
 
-A free fall tower, like the ride in an amusement park. It has seats, buttons, sounds and text screens. It needs Wiremod and PHX.
+> GModCollection Comment: gmods.org has no description by the author. A free fall tower, like the ride in an amusement park. It has seats, buttons, sounds and text screens. It needs Wiremod and PHX.

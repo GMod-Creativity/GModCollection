@@ -15,19 +15,29 @@
 
 ## Description
 
-Draw your own models with holograms, save them and load them again. With the library you can also use what you drew in other chips.
+> GModCollection Comment: Type `!holo help` to see all commands in the console. Some of them:
+>
+> - `!holo model <name>` and `!holo model custom <prop model>`: choose the model
+> - `!holo color custom <r> <g> <b>`, `!holo alpha` and `!holo material`: how it looks
+> - `!holo scale <x> <y> <z>` and `!holo offset`: size and place
+> - `!holo grid on` and `!holo snap`: draw on a grid
+> - `!holo save`, `!holo load` and `!holo clear`
 
-Type `!holo help` to see all commands in the console, for example:
+So I made one of these a while ago, but it sucked. And didn't have any real practical purpose except for amusement, but not anymore!
 
-- `!holo model <name>` and `!holo model custom <prop model>`: choose the model
-- `!holo color custom <r> <g> <b>`, `!holo alpha` and `!holo material`: how it looks
-- `!holo scale <x> <y> <z>` and `!holo offset`: size and place
-- `!holo grid on` and `!holo snap`: draw on a grid
-- `!holo save` and `!holo load`: files
-- `!holo clear`: removes everything
+This is literally something you can just draw holograms with. It's pretty easy and straight forward. This makes hologram modelling pretty easy, but not exactly precise. It's just for lazy projects.
 
-Credits: millinon and Bear helped with the code.
+I also made a library so that you can spawn whatever you draw using a few functions. I won't really be able to provide video, but then again, it's not really necessary.
+
+- The drawer itself: `holodrawer.txt`
+- The library: `holodrawer_lib.txt`
+- Example of how to use the library: `library-example.txt`
+
+Any feedback would be great.
+
+Also, special thanks to millinon and Bear for optimizing and coding tips.
+
+### Pics
 
 ![image1](./image1.jpg)
-
 ![image2](./image2.jpg)

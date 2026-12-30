@@ -15,9 +15,11 @@
 
 ## Description
 
-A very big wooden plane. The inside is empty. The author warns that you need a really good computer, otherwise it lags.
+> GModCollection Comment: It needs PHX. There are no thrusters in this file, so you have to add them yourself.
 
-It needs PHX and the Fin tool. The author used thrusters to lift it, but there are none in this file, so you have to add them yourself.
+This is my wooden plane, it should be the biggest on gmod. It has over 500 props and more than 1000 welds. There's nothing inside and it uses thrusters to lift off. I use the Fin tool. Just be careful if you download it, u need a REALLY good computer or it begins to lag.
+
+Heli
 
 ![image1](./image1.jpg)
 ![image2](./image2.jpg)

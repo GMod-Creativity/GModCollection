@@ -16,10 +16,18 @@
 
 ## Description
 
-A roller coaster in two parts: the track and a wagon to ride on it. It needs PHX 3.
+Copy all files here:
 
-- `rolerkaster.txt`: the track
-- `rolerkaster wagon.txt`: the wagon
+```plaintext
+X:\xxx\Steam\steamapps\xxx\garrysmod\garrysmod\data\adv_duplicator
+```
+
+This pack includes two adv dupe files:
+
+1. `rolerkaster.txt` - rollercoaster
+2. `rolerkaster wagon.txt` - a train to rollercoaster
+
+ATTENTION! TO RUN IT YOU MUST HAVE 'PHOENIX PACK 3'!!!11 ATTENTION!
 
 ![image1](./image1.jpg)
 ![image2](./image2.jpg)

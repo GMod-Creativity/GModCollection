@@ -16,7 +16,16 @@
 
 ## Description
 
-A club with two floors, with a bar, stools, shelves and other furniture. It is made of 139 props. It needs PHX and Counter-Strike: Source.
+The 2 story club was designed by Deth Klok or Dethklok52 (steam ID). This is for Advanced duplicator, it is NOT a prop. You CANNOT spawn this, unless you have the advanced duplicator tool.
 
-- `2 story club.txt`: the dupe
-- `readme.txt`: the explanation of the author
+### Requirements
+
+- wire
+- phx
+- Counter Strike Source
+
+### Installation
+
+Put the 2 story club file under `garrysmod/garrysmod/data/adv_duplicator` and you're done, it should appear in your ADV dupe list.
+
+-Deth Klok

@@ -15,4 +15,4 @@
 
 ## Description
 
-A portable toilet that you can sit on. It has a door, buttons and a flush sound. It needs Wiremod and PHX.
+> GModCollection Comment: gmods.org has no description by the author. A portable toilet that you can sit on. It has a door, buttons and a flush sound. It needs Wiremod and PHX.

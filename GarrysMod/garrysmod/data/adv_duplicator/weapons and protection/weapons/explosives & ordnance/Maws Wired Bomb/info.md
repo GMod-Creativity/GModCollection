@@ -16,6 +16,8 @@
 
 ## Description
 
-A simple bomb that you can defuse. Break the small planks to open the hatch. It needs Wiremod.
+Yes!!! It's finally here! A basic defuseable bomb! U will have to break the small planks to open up the hatch :D Oh and I didn't add sounds, sorry, but add em urself :)!!
 
-The bomb has no sounds. The author says you can add them yourself.
+This file has been tested and it worked! I know it might look like the other one on the net but this is just my own one in case the other one disappears :)
+
+->The Maw

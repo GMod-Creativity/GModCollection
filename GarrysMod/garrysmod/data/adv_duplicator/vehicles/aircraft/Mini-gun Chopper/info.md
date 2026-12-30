@@ -15,15 +15,20 @@
 
 ## Description
 
-A Huey helicopter with a minigun and people posed inside. The author likes to use it to shoot Hunters and to escape from zombies.
+This is a good posed helicopter with a mini-gun. It works with w,a,s, and d as movement.
 
-It needs addons for the helicopter, the soldiers and the minigun. The author linked to three downloads on garrysmod.org: 39243, 66612 and 37992.
+- Rightclick is cluster bomb
+- Leftclick is machine gun
+- 6 is minigun
+- Space is to go up
+- Ctrl is to land
 
-### Controls
+There is another dude, but I forgot to add him a pistol XD.
 
-- `W`, `A`, `S` and `D`: move
-- `Space`: up
-- `Ctrl`: land
-- Left mouse button: machine gun
-- Right mouse button: cluster bomb
-- `6` on the numpad: minigun
+You need these:
+
+- http://www.garrysmod.org/downloads/?a=view&id=39243
+- http://www.garrysmod.org/downloads/?a=view&id=66612
+- http://www.garrysmod.org/downloads/?a=view&id=37992
+
+There Yah Go :). I love it and I love shooting Hunters with it. Perfect for survival with zombies as an escape chopper.

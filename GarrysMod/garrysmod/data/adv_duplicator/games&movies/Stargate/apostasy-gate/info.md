@@ -16,9 +16,24 @@
 
 ## Description
 
-A Stargate with wire chips that guard it. It needs Wiremod and the Stargate addon of aVoN.
+ADV DUPE FILE: Made a stargate with a bunch of expression chips + timer.
 
-- Closes the gate after 2 minutes
-- Plays an alarm when someone dials in
-- Closes the iris when someone dials in
-- Has buttons to shut down the wormhole and to open the iris
+What it does:
+
+- Automatically closes gate after 2 minutes.
+- Plays "SGC_offworld-alarm.wav" when dialed into
+- Automatically closes iris when dialed into
+
+Has controls to shut down the wormhole and also open the iris.. have fun :)
+
+### Thanks
+
+- aVoN for making stargate mod
+- various modellers for making the models included in aVoN's pack
+- wiremod team for making wiremod!
+- all the people from facepunch forums that helped me through my struggle with wiremod.
+- anyone else I forgot :P
+
+wow.... such a long thank you list for such a small file :P
+
+-APOSTASY.

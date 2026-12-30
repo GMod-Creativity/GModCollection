@@ -474,7 +474,10 @@ def parse_info(rel, files, warn):
     for m in re.finditer(r"!\[[^\]]*\]\(((?:[^()\s]|\([^()\s]*\))+)\)", re.sub(r"<!--.*?-->", "", body, flags=re.S)):
         if not is_web(m[1]) and not md.local(html.unescape(m[1])):
             warn(rel, f"image not found: {m[1][:90]}")
-    plain = html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", rendered))).strip()
+    # the words of the author come first on the cards, our own notes after them
+    note = re.compile(r"<blockquote><p>GModCollection Comment: (?:gmods\.org has no description by the author\. )?(.*?)</blockquote>", re.S)
+    words = " ".join([note.sub(" ", rendered)] + note.findall(rendered))
+    plain = html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", words))).strip()
     prose = re.sub(r"<(h\d|a)\b.*?</\1>|<[^>]+>|\s", "", rendered)
     if not pack and len(prose) < 15:
         warn(rel, "has little or no description")

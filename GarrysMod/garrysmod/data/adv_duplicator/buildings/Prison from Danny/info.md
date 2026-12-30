@@ -15,6 +15,6 @@
 
 ## Description
 
-A prison with gates, sliding doors, beds and a kitchen. It has turrets with a button that says "Press to Kill". You can also press `.` on the numpad to fire them.
-
-Danny Germany made it. [501st] Sgt. Murdock saved the dupe.
+> GModCollection Comment: gmods.org has no description by the author. A prison with gates, sliding doors, beds and a kitchen. It has turrets with a button that says "Press to Kill". You can also press `.` on the numpad to fire them.
+>
+> Danny Germany made it. [501st] Sgt. Murdock saved the dupe.

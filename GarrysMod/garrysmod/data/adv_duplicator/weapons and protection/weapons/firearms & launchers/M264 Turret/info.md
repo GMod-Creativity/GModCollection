@@ -15,11 +15,15 @@
 
 ## Description
 
-A turret that you sit in. It needs Wiremod and PHX.
+teh soomgs, it r teh supergun lewlelwelwelwelwelwewle. THIS GUN, WILL MOTHERFUCKING SHOOT YOU, LOL.
 
 ### Controls
 
-- `W` and `S`: up and down
-- `A` and `D`: left and right
-- Left mouse button: automatic fire, 20 bullets per second
-- Right mouse button: one accurate shot
+- W/S = Up/Down
+- A/D = Left/Right
+- Mouse1 = Automatic fire, capable of shooting 20 bullets per second
+- Mouse2 = Accurate single shot
+
+LEWL SO NAO YOU KNAOW HAO TO LEIK CONTROL IT, LOL, BUT LEIK HAW AR JOO GOING TO USE IT LOL???? You need wire, and phx, and adv. duplicator.
+
+THAT'S ALL BITCHES. JUST COPY THE .TXT FILE TO YOUR DATA/ADVDUPLICATOR FOLDER, IGNORE THE OTHER SHIT FILE. DO IT /cruise control

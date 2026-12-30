@@ -16,16 +16,21 @@
 
 ## Description
 
-A repair shop for cars, with a big door and a lift. The author made it because there was no repair shop on garrysmod.org yet. It needs PHX.
+> GModCollection Comment: The folder `save` has the original save game, on the map gm_flatgrass. Put its files in `garrysmod/save`.
 
-### Controls (numpad)
+My first auto repair shop. I made 1 because I haven't seen 1 submitted before. Installation instructions included with file. Must have phx and gmow.
 
-- `1` and `2`: main door down and up
-- `4` and `5`: lift down and up
+### Readme
 
-The door and the lift work with winches.
+Third attempt in 1 night at making it and it works now. 1 to lower main door, 2 to raise. 4 to lower lift, 5 to raise. Sorry I made it with winches, my hydraulic tool doesn't work and never has and I'm too stupid to work wiremod. :o
 
-The folder `save` has the original save game, on the map gm_flatgrass. Put its files in `garrysmod/save`.
+To install: Simply put in
+
+```plaintext
+C:\Program Files\Steam\steamapps\<yoursteamaccount>\garrysmod\garrysmod\data\adv_duplicator
+```
+
+Enjoy as you probably won't!
 
 ![image1](./image1.jpg)
 ![image2](./image2.jpg)

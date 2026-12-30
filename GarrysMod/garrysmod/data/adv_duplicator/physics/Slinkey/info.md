@@ -15,4 +15,4 @@
 
 ## Description
 
-A big Slinky, the toy spring that can walk down the stairs. Spawn it and play with it. The author says you can also give it a name and a colour.
+This is a SLINKEY!!! Well, really a super slinkey. It's an adv duplicator file so make sure you got that first. Just spawn it and play! You can even name it and colour it, wow!

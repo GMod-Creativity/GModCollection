@@ -16,15 +16,16 @@
 
 ## Description
 
-A snowman with a top hat that dances and moves its head. Iforgotwho helped with the code and made a few of the holograms.
+> GModCollection Comment: A snowman with a top hat that dances and moves its head. The music is not included. To hear it, put your own file with the name `epic sax guy.mp3` in the `sound` folder.
 
-- `dancing_snowman_v2.txt`: the Expression 2
-- `readme.txt`: the explanation of the author
+Put the "Data" folder and the "Sound" folder in your `C:\Program Files\Steam\steamapps\(USERNAME)\garrysmod\garrysmod` file.  
+When it asks for a merge, say yes to all.
 
-The music is not included. To hear it, put your own file with the name `epic sax guy.mp3` in the `sound` folder.
+Holos by me (ClockEFFX)  
+Trig functions, Time, and a few extra holos by Iforgotwho (That's his name.)
+
+Thanks!
 
 ![image1](./image1.jpg)
-
 ![image2](./image2.jpg)
-
 ![image3](./image3.jpg)

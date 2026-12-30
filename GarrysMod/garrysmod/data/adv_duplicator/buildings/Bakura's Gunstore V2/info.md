@@ -15,16 +15,19 @@
 
 ## Description
 
-A gun shop that works by itself, with six guns. A screen shows the prices and if a gun is in stock. Choose a gun, put in the right amount of money and press the button.
+Reading this will give you a general understanding on how this machine works. Guns go in the slots for each one. The text screen shows the order of the numbers 1>2>3>4>5>6, this means that it goes from left to right, left is one, right is six. It also shows the numbers of each gun on the text screen. Mp5 is number one, so it goes in the far left slot.
 
-It needs Wiremod, PHX 3 and the Money Detector. Adadr helped with the code.
+After spawning it, there is one thing you need to do because advanced duplicator does not like wiremod. Go to the console screen, scroll down to reset, wire reset to any number and then unwire it.
 
-- `bakuras automatic gunstore v2.txt`: the dupe
-- `bakura's_gunstore_v2.txt`: the Expression 2 code that is also in the dupe
-- `readme.txt`: the explanation of the author
+### Requirements
 
-### How to use
+Required tools are Phoenix Storms Model Pack 3, Moneyreader, Wiremod SVN update (haven't checked if it needs to be SVN).
 
-1. Paste the dupe
-2. Wire `Reset` of the console screen to any number and then remove that wire. It does not work without this step
-3. Put the guns in the slots. The text screen shows which gun goes in which slot, from left to right
+Data goes to Garrysmod/garrysmod.
+
+### Credits
+
+Now we're done with all the explaining stuff.
+
+- Credits go to me, Bakura, for making it
+- Adadr helped with a little of the coding

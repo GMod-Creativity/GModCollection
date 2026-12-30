@@ -15,4 +15,4 @@
 
 ## Description
 
-A bomb with a remote. Press the button on the remote, or `0` on the numpad, to blow it up. It needs Wiremod, a dynamite addon and the Cheeze button models.
+> GModCollection Comment: gmods.org has no description by the author. A bomb with a remote. Press the button on the remote, or `0` on the numpad, to blow it up. It needs Wiremod, a dynamite addon and the Cheeze button models.

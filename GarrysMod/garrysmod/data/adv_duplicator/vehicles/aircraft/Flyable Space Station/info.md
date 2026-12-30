@@ -15,16 +15,30 @@
 
 ## Description
 
-A small space station that you can fly. It has a dock for ships. It needs Wiremod, the Spacebuild models and the Advanced Gyropod.
+THIS IS A FLYABLE SPACE STATION USING ADVANCED GYRO POD
 
-Walk or fly in through the dock and sit in the middle chair. The other two chairs are only for looks.
+I DID NOT PRE-DOWNLOAD THIS. I CREATED IT MYSELF.
+
+### Use in game
+
+TO GET IN, EITHER FLY A SHIP IN THE DOCK OR WALK/FLY THROUGH THE DOCK.  
+TO DRIVE, SIT IN THE MIDDLE CHAIR. PAY NO ATTENTION TO THE OTHER TWO.  
+THEY ARE JUST FOR LOOKS. JUST PRESS "USE" TO ENTER THE SEAT
+
+### Other
+
+FEEL FREE TO ADD PROPS OR PEOPLE OR WHATEVER YOU WANT.
 
 ### Controls
 
-- `W` and `S`: forward and backward
-- `A` and `D`: left and right
-- `Space`: up
-- Right mouse button: down
-- Mouse: turn
-- `Shift`: make the station level
-- `F`: unfreeze
+- W - FORWARD
+- S - BACKWARD
+- A - MOVE LEFT
+- D - MOVE RIGHT
+- F - UNFREEZE IF FROZEN
+- SPACE - MOVE UP
+- MOUSE 2 - MOVE DOWN
+- SHIFT - LEVEL SHIP
+- MOUSE - TURN SHIP
+
+ENJOY!!!!!!

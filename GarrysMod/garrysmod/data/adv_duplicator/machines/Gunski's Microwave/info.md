@@ -16,7 +16,7 @@
 
 ## Description
 
-A big microwave that sets your food on fire. It has a door, a light, a plate that spins and a screen with the time. Press the green button to start and the red button to stop. It needs Wiremod and PHX.
+> GModCollection Comment: gmods.org has no description by the author. A big microwave that sets your food on fire. It has a door, a light, a plate that spins and a screen with the time. Press the green button to start and the red button to stop. It needs Wiremod and PHX.
 
 ![image1](./image1.jpg)
 ![image2](./image2.jpg)

@@ -15,21 +15,18 @@
 
 ## Description
 
-A flying pod racer like the ones in Star Wars, with two engines and sounds. It reaches 100 to 140 mph and is easy to steer, but it pulls a little to one side at times. A screen shows the speed. It needs Wiremod and PHX.
+> GModCollection Comment: It needs Wiremod and PHX. The folder `save` has a saved game that came with it.
 
-It is the first pod racer of the author, who made everything except the code for the hovering.
+This is my first attempt at a podracer.
 
-- `podracer.txt`: the dupe
-- `save`: a saved game that came with it
-- `readme.txt`: the explanation of the author
+The controls are W, A, S, D, and Alt (alt activates the hovering)
 
-### Controls
+She is a bit hard to control since she veers a little at times, is very maneuverable, and has a top speed of 100-140 mph.
 
-- `W`, `A`, `S` and `D`: drive and steer
-- `Alt`: turn the hovering on and off
+Also comes with sound effects!
+
+Everything except the hovering expression was made by me.
 
 ![image1](./image1.jpg)
-
 ![image2](./image2.jpg)
-
 ![image3](./image3.jpg)

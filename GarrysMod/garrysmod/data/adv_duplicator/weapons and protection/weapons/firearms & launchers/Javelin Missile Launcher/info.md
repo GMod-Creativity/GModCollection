@@ -19,15 +19,37 @@
 
 ## Description
 
-A rocket launcher in the shape of the Javelin, made of holograms. It fires normal rockets that fly straight, so it does not lock on to a target. This is the dupe, for the first Advanced Duplicator. There is also separate code in the `expression2` folder, but it is a little different: that one checks in two more places which player is carrying the launcher.
+> GModCollection Comment: This is the dupe, for the first Advanced Duplicator. The separate code in the `expression2` folder is a little different: that one checks in two more places which player is carrying the launcher.
 
-Hold the RPG of Half-Life 2 and walk over the back of the launcher to pick it up. Fire with the right mouse button. You drop it after every shot, and also when you switch to another weapon.
+Sure as hell, you would be thinking "AMAGADZ, TEH ÜBER L33T H4X0R AUTO-LOCKING MISSILE LAUNCHER FROM MODERNWARFARE AARARARARARAR".  
+No, it's not. It's a normal missile launcher but it looks like the javelin does.  
+(Tbh, I checked wikipedia and the Javelin got a normal firing mode too.)
 
-It needs the addons Generic Default's Weapon Pack and GCX.
+This is my first ever posted contraption, sure, it might look like a 5 min project. It wasn't, took hours to figure out how to add the global "multi-pickup" feature and the applyforcing code. I'm proud of this work, then you can say whatever you want.
 
-Credits: andrerm helped with the code.
+### Known bugs so far
 
-Video:  
+- The multi-pickup system is a bit buggy, if you are holding a unit and standing close to another (so you would pick it up if you weren't holding one) and firing, the unit on the ground will also fire, resulting in an omgwtfbbqkaboom. To fix this, step 20 units away from the unit on the ground. Easy.
+- You have to spawn it on the Y axis. This is because of the angular rotation of the handle and handle base. I know this can be fixed, I just can't be arsed finding that :forward() formula which I always forget in my head.
+
+### Controls
+
+Simply wield an HL2 RPG or "weapon_rpg" and step on the backend of the unit. Press Mouse button 2 to fire. Yes, you will drop it after you fired. It's mainly a feature to stop you from spamming. (Though, if you have played Battlefield 2, you can see that you actually drop it and pick up a new one from yer back)
+
+### Requirements
+
+Oh yeah, you need Generic Default's Weapon pack svn and GCX svn.
+
+Think that was all, thanks from me.
+
+### Credits
+
+- Thanks to andrerm for coding help
+- Thanks to Yanick for doing nothing.
+- Thanks to Filipe for saying fff while I filmed.
+
+### Video
+
 [YouTube - Javelin Missile Launcher "Garrysmod"](https://www.youtube.com/watch?v=CyHuWB6ss4o)
 
 ![image1](./image1.jpg)

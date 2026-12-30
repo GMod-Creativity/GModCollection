@@ -16,8 +16,8 @@
 
 ## Description
 
-Four versions of a big truck: 2.0, 2.5 and two files of 3.0.
+> GModCollection Comment: The folder `save` has the original save game, on the map gm_construct. Put its files in `garrysmod/save`.
 
-The folder `save` has the original save game of the author, on the map gm_construct. Put its files in `garrysmod/save`.
+My latest save and 4 different Advanced dup saves.
 
 ![image1](./image1.png)

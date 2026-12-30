@@ -16,15 +16,18 @@
 
 ## Description
 
-A hoverboard that you can fly. The author did not make the board itself, only the part that makes it fly. It needs the XQM models.
+> GModCollection Comment: It needs the XQM models. The controls are on the numpad. `8` and `5`: forward and back. `4` and `6`: left and right. `7`: up. `9`: down. `1` and `3`: barrel roll.
 
-- `hoverboard.txt`: the dupe
-- `readme.txt`: the explanation of the author
+By SynisterGates
 
-### Controls (numpad)
+*I did not make the Hoverboard, I only made it flyable*
 
-- `8` and `5`: forward and back
-- `4` and `6`: left and right
-- `7`: up
-- `9`: down
-- `1` and `3`: barrel roll (the author wrote `1` and `2`)
+### Instructions
+
+Opens w/ Advanced Duplicator.
+
+Copy the `hoverboard.txt` file to:
+
+```plaintext
+C:\Program Files\Steam\steamapps\(your name)\garrysmod\garrysmod\data\adv_duplicator
+```

@@ -15,8 +15,10 @@
 
 ## Description
 
-The ghost train from The Legend of Zelda: Spirit Tracks.
+The "ghost" train from The Legend of Zelda: Spirit Tracks. I threw this together in a few hours and it's pretty good. Spawn it, place it on tracks, and press the button at its rear to start it up. I nocollided the top so you can jump in and ride it.
 
-Put it on tracks and press the button at the back to start it. You can jump in through the top and ride it.
+### Requirements
 
-It needs Wiremod and PHX 3. The author changed the weight of some heavy props. If those weights are lost, make the outer props lighter.
+- WireMod
+- PHX3 (get the SVN's)
+- MAYBE Weight STool (I changed the weight on some of the heavier props, and adv duplicator saved their new weights. See if it does for you, if not, make the outer props lighter.)

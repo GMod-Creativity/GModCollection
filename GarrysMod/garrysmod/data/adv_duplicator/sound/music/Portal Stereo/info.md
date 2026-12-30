@@ -20,6 +20,6 @@
 
 ## Description
 
-A stereo made of Portal props, with three songs from Portal: Still Alive, 4000 Degrees Kelvin and Subject Name Here. It needs Wiremod and Portal.
+> GModCollection Comment: It has three songs from Portal: Still Alive, 4000 Degrees Kelvin and Subject Name Here.
 
-The author made the design and the sound. DeathByNukes did half of the wiring.
+A portal stereo I made using only portal props and wire. Half of the wiring goes to my friend DeathByNukes, the design and sound setup is all my fault.

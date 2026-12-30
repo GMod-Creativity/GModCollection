@@ -16,6 +16,8 @@
 
 ## Description
 
-A very big bomb made of fusion reactors. One switch turns them all on. After that you have about two minutes to run and find cover. This version has more reactors than the first one.
+**Requires: Wire, PHX, Life Support 2 (With RD2) and Adv duplicator**
 
-It needs Wiremod, PHX and Life Support 2 with Resource Distribution 2. The author warns that it can lag a lot.
+Sorry I used the same picture, forgot to take a new one.
+
+Basically in this new version it has a switch which turns 'em all on, then you have about 2 mins to run and protect yourself. You will need a good PC or prepare for lag. Oh, and it has a few more reactors :D.

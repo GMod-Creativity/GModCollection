@@ -16,14 +16,26 @@
 
 ## Description
 
-A DJ table made of holograms that plays two songs at the same time. This is the first version, the author wanted to add speakers and headphones later. You can change the songs in the code.
+> GModCollection Comment: This is the first version. Wire `Keyboard` to a wired keyboard, and set `wire_holograms_burst_amount 50` on the server. You can change the songs in the code.
+>
+> | | Song 1 | Song 2 |
+> |---|---|---|
+> | Play | `Space` | `P` |
+> | Stop | `Z` | `O` |
+> | Pitch up | `W` | `E` |
+> | Pitch down | `S` | `D` |
+> | Normal pitch | `X` | `I` |
 
-Wire `Keyboard` to a wired keyboard, and set `wire_holograms_burst_amount 50` on the server.
+Hello. I was making a DJ set in expression 2 with holograms, and of course it has functions like soundpitch and others. I'm completing some bug fixes for it, so I won't post the code right now. I made a little screen shot presentation of it so you can get a look at it. If you'll want me to post the buggy version, ask. I'd be happy if you would click that like button.
 
-| | Song 1 | Song 2 |
-|---|---|---|
-| Play | `Space` | `P` |
-| Stop | `Z` | `O` |
-| Pitch up | `W` | `E` |
-| Pitch down | `S` | `D` |
-| Normal pitch | `X` | `I` |
+What can this expression 2 do:
+
+- Play up to 2 songs
+- Control the pitch of both songs
+- Mute/unmute the songs
+- Turn on the songs and turn them off
+- SoundDuration
+- Controllable via keyboard
+- Awesome hologram
+
+Have a nice day.

@@ -15,6 +15,6 @@
 
 ## Description
 
-A big digital clock with hours, minutes and seconds. It needs Wiremod and PHX 3.
-
-NoobSweeper made it. A friend uploaded it.
+> GModCollection Comment: gmods.org has no description by the author. A big digital clock with hours, minutes and seconds. It needs Wiremod and PHX 3.
+>
+> NoobSweeper made it. A friend uploaded it.

@@ -15,9 +15,11 @@
 
 ## Description
 
-> GModCollection Comment: gmods.org has no description by the author. A spaceship with hoverballs, thrusters and a camera. It needs Wiremod and the Spacebuild models.
+> GModCollection Comment: A spaceship with hoverballs, thrusters and a camera. It needs Wiremod and the Spacebuild models.
 >
 > ### Controls (numpad)
 >
 > - `9`: up
 > - `6`: down
+
+\<No Description\>

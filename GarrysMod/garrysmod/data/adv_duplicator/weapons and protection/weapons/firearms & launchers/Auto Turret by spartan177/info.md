@@ -16,4 +16,6 @@
 
 ## Description
 
-> GModCollection Comment: gmods.org has no description by the author. A small turret that finds a target, turns towards it and shoots when something is in front of it. It needs Wiremod.
+> GModCollection Comment: A small turret that finds a target, turns towards it and shoots when something is in front of it. It needs Wiremod.
+
+\<No Description\>

@@ -15,7 +15,7 @@
 
 ## Description
 
-> GModCollection Comment: gmods.org has no description by the author. Gives NPCs another weapon and chooses who they like or hate. The chip looks like a computer.
+> GModCollection Comment: Gives NPCs another weapon and chooses who they like or hate. The chip looks like a computer.
 >
 > Type the commands in the chat. Then stand near one of your own NPCs, crouch and press `E` to program it. It only works well with NPCs that you own.
 >
@@ -28,3 +28,5 @@
 > - `/likeeveryone` and `/hateeveryone`: likes or hates all players
 > - `/likeme`, `/hateme` and `/fearme`: what it thinks of you
 > - `/visible`, `/ghost` and `/invisible`: how well you can see it
+
+\<No Description\>

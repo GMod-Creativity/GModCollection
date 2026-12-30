@@ -16,4 +16,6 @@
 
 ## Description
 
-> GModCollection Comment: gmods.org has no description by the author. The radio from Portal with 12 songs from the game, such as Still Alive and Taste of Blood. It has buttons to go to the previous and the next song. It needs Wiremod and Portal.
+> GModCollection Comment: The radio from Portal with 12 songs from the game, such as Still Alive and Taste of Blood. It has buttons to go to the previous and the next song. It needs Wiremod and Portal.
+
+\<No Description\>

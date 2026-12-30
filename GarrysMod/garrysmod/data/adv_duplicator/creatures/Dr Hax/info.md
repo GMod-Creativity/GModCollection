@@ -16,4 +16,6 @@
 
 ## Description
 
-> GModCollection Comment: gmods.org has no description by the author. A ragdoll of Dr. Breen from Half-Life 2 in the pose of Dr. Hax, a character from funny Garry's Mod videos who throws a computer screen at cheaters.
+> GModCollection Comment: A ragdoll of Dr. Breen from Half-Life 2 in the pose of Dr. Hax, a character from funny Garry's Mod videos who throws a computer screen at cheaters.
+
+\<No Description\>

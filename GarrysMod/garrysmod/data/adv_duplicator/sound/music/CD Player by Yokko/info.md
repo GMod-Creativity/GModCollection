@@ -16,6 +16,8 @@
 
 ## Description
 
-> GModCollection Comment: gmods.org has no description by the author. A CD player that plays music from Half-Life. Each CD has its own song. The player looks at the color of the CD to know which song to play, and shows it on a screen.
+> GModCollection Comment: A CD player that plays music from Half-Life. Each CD has its own song. The player looks at the color of the CD to know which song to play, and shows it on a screen.
 >
 > There are seven colors: red, black, green, blue, yellow, pink and cyan. It needs Wiremod and PHX.
+
+\<No Description\>

@@ -15,8 +15,10 @@
 
 ## Description
 
-> GModCollection Comment: The author only posted the code, without a description. The controls for a helicopter that flies with fins. It has rotor sounds, an engine with throttle and RPM, and it keeps itself level.
+> GModCollection Comment: The controls for a helicopter that flies with fins. It has rotor sounds, an engine with throttle and RPM, and it keeps itself level.
 >
 > Place the chip as the rotor, and wire `Chassis` to the body and `Tail_rotor` to the tail rotor. Wire the other inputs to a pod controller. The settings for the power and how fast it reacts are at the top of the code.
 >
 > It needs SProps, and ACF Extras for the rotor sounds.
+
+\<No Description\>

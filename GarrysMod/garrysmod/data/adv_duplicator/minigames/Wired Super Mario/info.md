@@ -6,6 +6,7 @@
 
 - Author: Black Phoenix
 - YouTube: https://www.youtube.com/@cvant
+- Github: https://github.com/PhoenixBlack
 
 ### Publication Info
 
@@ -17,7 +18,7 @@
 
 ## Description
 
-> GModCollection Comment: `mario_saturn.txt` is the compiled cartridge, for the first Advanced Duplicator. The Saturn game console that you need to play it is lost, and so are the old source code and the two other videos from the post.
+> GModCollection Comment: `mario_saturn.txt` is the compiled cartridge, for the first Advanced Duplicator. You need the [Saturn Neo game console](https://gmod-creativity.github.io/GModCollection/#/p/saturn-neo-c81e82) to play it. The old source code and the two other videos from the post are lost.
 
 I'm assuming you have at least revision 648 right now.
 

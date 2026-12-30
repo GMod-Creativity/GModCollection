@@ -16,9 +16,7 @@
 
 ## Description
 
-> GModCollection Comment: gmods.org has no description by the author.
->
-> A ball that follows you around and does what you say in the chat. There are four colors: blue, green, red and yellow. It needs Wiremod.
+> GModCollection Comment: A ball that follows you around and does what you say in the chat. There are four colors: blue, green, red and yellow. It needs Wiremod.
 >
 > **Chat commands**
 >
@@ -29,5 +27,7 @@
 > - `hide e2` and `show e2`: hide or show the chip
 >
 > You can also pick up your own props: look at one and press `E`. Press the left mouse button to throw it.
+
+\<No Description\>
 
 ![image1](./image1.jpg)

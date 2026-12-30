@@ -376,6 +376,10 @@ def pack_contents(info, infos):
     return list(dict.fromkeys(written)) or recognise(info["files"])
 
 
+# stands in for the <No Description> tag until the page is rendered
+NO_DESCRIPTION = "NoDescriptionByTheAuthor"
+
+
 def parse_info(rel, files, warn):
     text = read(rel)
     folder = os.path.dirname(rel)
@@ -395,7 +399,7 @@ def parse_info(rel, files, warn):
         details = re.sub(r"<!--.*?-->|^# .+$", "", text[:cut], flags=re.S | re.M)
         body = re.sub(r"^# .+$", "", text[cut:], count=1, flags=re.M)
     body = re.sub(r"^## Description\s*$", "", body, count=1, flags=re.M)
-    body = re.sub(r"\\?<No Description\\?>", "", body, flags=re.I)
+    body = re.sub(r"\\?<No Description\\?>", NO_DESCRIPTION, body, flags=re.I)
 
     meta, section, title, authors, date, year = [], "", "", [], None, None
     published = {}
@@ -475,16 +479,17 @@ def parse_info(rel, files, warn):
         if not is_web(m[1]) and not md.local(html.unescape(m[1])):
             warn(rel, f"image not found: {m[1][:90]}")
     # the words of the author come first on the cards, our own notes after them
-    note = re.compile(r"<blockquote><p>GModCollection Comment: (?:gmods\.org has no description by the author\. )?(.*?)</blockquote>", re.S)
-    words = " ".join([note.sub(" ", rendered)] + note.findall(rendered))
+    note = re.compile(r"<blockquote><p>GModCollection Comment: (.*?)</blockquote>", re.S)
+    written = rendered.replace(NO_DESCRIPTION, "")
+    words = " ".join([note.sub(" ", written)] + note.findall(written))
     plain = html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", words))).strip()
-    prose = re.sub(r"<(h\d|a)\b.*?</\1>|<[^>]+>|\s", "", rendered)
+    prose = re.sub(r"<(h\d|a)\b.*?</\1>|<[^>]+>|\s", "", written)
     if not pack and len(prose) < 15:
         warn(rel, "has little or no description")
     return {
         "dir": folder, "title": title.strip(), "authors": authors, "meta": meta,
         "date": date.isoformat() if date else None, "year": year, "pack": pack,
-        "html": rendered, "plain": plain, "images": md.images, "files": [],
+        "html": rendered.replace(NO_DESCRIPTION, '<span class="none">No description by the author</span>'), "plain": plain, "images": md.images, "files": [],
         "sites": find_sites(text), "pack_types": pack_types,
     }
 

@@ -15,7 +15,9 @@
 
 ## Description
 
-> GModCollection Comment: gmods.org has no description by the author. A V8 engine made of props, with gears that turn. It needs Wiremod and PHX.
+> GModCollection Comment: A V8 engine made of props, with gears that turn. It needs Wiremod and PHX.
 >
 > - `moteur v8 ver1.txt`: the engine
 > - `moteur box.txt`: a gearbox
+
+\<No Description\>

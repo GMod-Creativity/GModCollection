@@ -22,6 +22,8 @@ Only tracks NPCs but you can change that by updating target finder with what you
 
 Warning: must no collide the back control panel pieces with the spinning pieces for it to move 360 degrees, adv duplicator didn't save that.
 
-If you have any suggestions message me.
+If you have any suggestions message me.  
+Steam: Shiza103  
+Xfire: Dirtylilbastard
 
 REQUIRES RECENT WIRE MOD AND PHX.

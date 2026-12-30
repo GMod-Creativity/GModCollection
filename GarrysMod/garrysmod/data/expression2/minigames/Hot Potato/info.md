@@ -19,9 +19,15 @@
 
 ## Description
 
-> GModCollection Comment: The text below is the explanation of the author from the code.
->
-> You throw a fireball made of a hologram at other players. The owner of the chip starts. The speed of the ball can be changed at the start of the code.
+> GModCollection Comment: The instructions are the author's own, from the code. You can change `TravelSpeed`, `RotateSpeed` and `Sensitivity` at the start of the code.
+
+The hot potato expression 2 spawns a holographic fireball that you can throw at other players and catch when thrown at you, rather than throwing a prop around which may require prop protection permissions, depending on your server. Currently it serves no other purpose but for fun and laughs, but it has the potential to be modded out.
+
+There is a small bit of internal configuration that determines the travel speed, rotation speed, and the general sensitivity of the built-in expression 2 ranger. More than one can be spawned for a bit of multiball mayhem and sometimes the ball may prove difficult to catch, but however it is still possible, a slower ball travel speed will make it easier.
+
+Upon spawning, the owner of the chip will be first to pass the ball.
+
+### Instructions
 
 Spawn the chip, throw the fireball at another player, catch the fireball when thrown back at you.  
 For best results, stay still while playing.

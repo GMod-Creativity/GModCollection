@@ -19,7 +19,9 @@
 
 ## Description
 
-> GModCollection Comment: - `Mouse 1`: grab and move a hologram
+> GModCollection Comment: How to use it:
+>
+> - `Mouse 1`: grab and move a hologram
 > - `Mouse 2`: move it along one axis
 > - Hold `E` and move the mouse: turn it
 > - `!new`: make a new hologram. `!undo`: go back a step. `!clear`: remove everything

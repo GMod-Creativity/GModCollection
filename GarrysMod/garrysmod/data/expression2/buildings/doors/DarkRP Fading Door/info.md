@@ -15,12 +15,24 @@
 
 ## Description
 
-Opens a fading door for the players you choose. Wire `Fade` to one or more fading doors. A player who changes to another job is removed from the list.
+> GModCollection Comment: Wire `Fade` to one or more fading doors. The door opens when someone on the list is within 50 units of the chip.
+>
+> - `%remove <name>`: remove a player
+> - `%clear`: remove everyone
+> - `%togglefilter`: open for everyone, or only for the list again
+>
+> The code remembers only one player for each job. If you add a second player with the same job, the first one is removed from the list.
 
-### Commands
+I was quite bored, out of ideas. So I made another automatic fading door. It's slightly different than most, featuring automatic removal of players who change jobs, adding players by their jobs, and the simple use of an output to allow it to open any number of doors. There's hundreds of these already so I'll provide the commands for those who can't figure it out themselves and just get to posting the code.
 
-- `%add <name>`: add a player. Without a name it adds the player you look at
-- `%addjob <job>`: add everyone with that job
-- `%remove <name>`: remove a player
-- `%clear`: remove everyone
-- `%togglefilter`: turn the filter on or off
+The `%add` command has two functions, where you may either add by including a player name (partial works, eg `%add steve`) or just adding the player you are aiming at.
+
+The `%addjob` will add a player by their team, or job in DarkRP. (`%addjob mayor`)
+
+Other commands are:
+
+- %clear
+- %togglefilter
+- %remove
+
+File: `darkrp-fading-door.txt`

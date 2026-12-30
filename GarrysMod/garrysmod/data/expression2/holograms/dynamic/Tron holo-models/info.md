@@ -16,7 +16,9 @@
 
 ## Description
 
-> GModCollection Comment: - `tron-wheel.txt`: wire `AdvPod` to the wirelink of an advanced pod controller and `CamCon` to the wirelink of a cam controller
+> GModCollection Comment: About the files:
+>
+> - `tron-wheel.txt`: wire `AdvPod` to the wirelink of an advanced pod controller and `CamCon` to the wirelink of a cam controller
 > - `tron-gir.txt`: the robot is Gir
 > - `chat-coder.txt`: opens a small window at the bottom of your screen. What you type there goes to the chat in code, and only players with the same chip can read it. It uses functions to draw windows (`dPanel` and `dTextBox`) that are not in normal Wiremod
 > - `pathfinder-base.txt`: replace the text "the code that you want to trigger the search" with your own condition

@@ -16,19 +16,50 @@
 
 ## Description
 
-Scans what is in front of the chip and draws it in color on a digital screen.
+> GModCollection Comment: About the files:
+>
+> - `digital-scanner-v1.txt` scans up to 500 units away, and the second version up to 1500 units
+> - The lights of `digital-scanner-v2.txt` are PHX spheres with the model `models/hunter/misc/sphere025x025.mdl`. Place at least one before you scan, because without a light the picture stays black. It shows players in the color of their team
 
-- `digital-scanner-v1.txt`: the first version
-- `digital-scanner-v2.txt`: with shadows and lights, but slower
+### Pictures
 
-### How to use
+This is a picture of what the exact code below can make (On the left obviously. It can't make those props)
 
-1. Place a digital screen with a width and height of 128
-2. Place the chip on a prop, so it faces what you want to scan
-3. Wire `Ds` to the wirelink of the screen
-4. Press `E` to scan
+Below is a picture of the same set of props but with a code rewrite to make it work for a 512x512 screen
 
-If it goes over the quota, make the interval in the code higher.
+### Description
+
+This code will use ranger functions to plot pixels on a digital screen (128x128) depending on the props in front of the E2 chip. So in effect it's a scanner of props that then shows what they look like on a digital screen.
+
+### Set-up
+
+1. Create a digital screen with the Height and Width set to 128.
+2. Spawn the E2 chip on your choice of prop, or on the ground OR on the screen. It doesn't matter
+3. Get out the "Expression 2 - Wirelink" tool In Wire - Tools and left click on the digital screen with it
+4. Get out the Wire tool and wire the Ds [WIRELINK] input on the E2 to the digital screen's link [WIRELINK] output
+5. Place whatever you put the E2 chip on such that the E2 chip faces a contraption/prop/whatever
+6. Press E or whatever you have the Use key bound to and the scan will commence
+7. ENJOY YOUR PICTURE
+
+File: `digital-scanner-v1.txt`
+
+### Other Details
+
+The Light Direction is currently from the E2 chip. I may change this at some point
+
+If you're exceeding the hard quota increase the interval  
+You can change the range of the scan where it says so in the code  
+Try not to mess with the other lines unless you know what you're doing ^_^
+
+The code uses a ranger trace so it'll show what the prop's hitbox looks like which is not always exactly what you see when you look at the prop, as you can see with the breen globe above.
+
+### PS
+
+I would appreciate any help with optimization. Thanks in advance
+
+**[EDIT]:** Newer, messier, less optimised, slower code. It now has Shadows, light sources and NO alpha blending since I killed it somehow
+
+File: `digital-scanner-v2.txt`
 
 ![image1](./image1.jpg)
 

@@ -18,4 +18,14 @@
 
 ## Description
 
-The Particle Cannon from the game Command & Conquer: Generals, made of holograms. Aim at the base and press `E` to fire the beam. You can change how long the beam stays at the start of the code.
+> GModCollection Comment: Every player who aims at the base can fire it. You can change these in the code: `D` is how long the beam stays, `L` is how long it takes to appear, and `R` is how fast it turns. The pictures of the post are lost.
+
+This is an E2 that replicates the **Particle Cannon** from Command and Conquer: Generals (and the Zero Hour expansion).
+
+Only the base is spawned, but you can aim somewhat towards the centre and press E to make it fire da laz0r! Blargh!
+
+File: `particle-cannon.txt`
+
+**EDIT:** Yes, before anyone asks, I did take this with mat_fullbright 1. Laz0r looks dumb otherwise.
+
+**EDIT2:** Found a fullbright material and updated, it looks normal without mat_fullbright 1 now.

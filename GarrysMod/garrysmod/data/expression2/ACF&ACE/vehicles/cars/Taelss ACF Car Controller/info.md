@@ -15,16 +15,23 @@
 
 ## Description
 
-Controls an ACF car with an automatic gearbox. The chip changes the gears for you.
+> GModCollection Comment: Wire `Pod` to the wirelink of a pod controller, and `Engine`, `Gearbox`, `Transmission`, `Diff1` to `Diff4` and `FuelTank` to those parts.
+>
+> - `W`, `A`, `S` and `D`: drive and steer
+> - `Space`: brake
+> - `Shift`: clutch
+> - `F`: automatic or manual gears. In manual, the left mouse button is gear up and the right mouse button is gear down
+>
+> The engine starts when you get in the seat. If you set `EngineStartTime` in the code to for example 1700, you start it with `R` and it takes that many milliseconds. `BrakeMul` is the strength of the brake.
 
-### Controls
+This E2 is made by Taelss.  
+[Steam Community :: Taelss](http://steamcommunity.com/id/SevenTeenThoughts/)
 
-- `R`: start the engine
-- `W`, `A`, `S`, `D`: drive and steer
-- `Space`: brake
-- `F`: automatic or manual gears
-- Left and right mouse button: gear up and down, in manual
+This has automatic transmission for the gearbox.
 
-Wire `Pod` to the wirelink of a pod controller, and `Engine`, `Gearbox`, `Transmission`, `Diff1` to `Diff4` and `FuelTank` to those parts.
+File: `acf-car-controller.txt`
 
-The author allows you to edit the code, but asks not to publish it again without permission.
+You have my full permission to edit this. Do NOT republish this WITHOUT my permission.
+
+Thanks.  
+-Taelss

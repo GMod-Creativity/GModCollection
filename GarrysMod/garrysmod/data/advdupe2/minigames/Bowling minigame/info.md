@@ -18,4 +18,16 @@
 
 ## Description
 
-A bowling alley for 1 to 6 players, with the scores on screens. This is the complete bowling alley, for Advanced Duplicator 2. A slightly different version of the code is in the `expression2` folder.
+> GModCollection Comment: This is the complete bowling alley, for Advanced Duplicator 2. A slightly different version of the code is in the `expression2` folder.
+>
+> - `/join`: play along
+> - `/leave`: stop playing
+> - `/start`: start the game, only for the owner
+>
+> The video of the post is lost.
+
+I spent about 6 hours of work making a bowling alley minigame for garrysmod. It supports 1-6 players and is best played with friends
+
+advDupe2: `bowling-alley-dupe.txt`
+
+E2 file: `bowling.txt`

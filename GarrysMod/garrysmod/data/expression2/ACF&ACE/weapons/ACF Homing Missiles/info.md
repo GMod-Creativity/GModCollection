@@ -15,18 +15,20 @@
 
 ## Description
 
-A missile that flies to a player, a prop or the place where you look. One chip is for the missile, the other chip chooses the target.
+> GModCollection Comment: The dupe of the missile is lost. It needs SProps. `acf-missile.txt` is for the missile, and `acf-missile-client.txt` chooses the target:
+>
+> - `/tar <name>`: follow a player
+> - `/aim`: fly to where you look
+> - `/off`: no target
+>
+> You can also choose the target with the crowbar in your hand:
+>
+> - Hold `R` and left click: the place where you look
+> - Hold `R` and right click: the closest prop to where you look
+> - Hold `E` and right click: the closest player to where you look
 
-### Commands
+File: `acf-missile.txt`
 
-- `/tar <name>`: follow a player
-- `/aim`: fly to where you look
-- `/off`: no target
+File: `acf-missile-client.txt`
 
-You can also choose the target with the crowbar in your hand:
-
-- Hold `R` and left click: the place where you look
-- Hold `R` and right click: the closest prop to where you look
-- Hold `E` and right click: the closest player to where you look
-
-It needs SProps. The dupe of the missile is lost.
+Will explain how to set up tomorrow just need to get this posted for certain reasons

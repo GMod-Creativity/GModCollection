@@ -19,18 +19,40 @@
 
 ## Description
 
-Three grenades from Counter-Strike: Source: an explosive grenade, a flashbang and a smoke grenade.
+> GModCollection Comment: The code in this file is a bit different from the text: hold the crowbar and not the laser pointer, and press `R` to change to another grenade and not `USE`. It also needs Counter-Strike: Source for the models and sounds.
+>
+> The post was about four creations. This is only the part about the grenades. The radio and the bow are in his E2 600 PACK.
 
-### Controls
+Hello wiremod community!
 
-Hold the crowbar:
+It's been a while since I posted any new Expression2.  
+So I decided to give away 4 more e2s!
 
-- Right mouse button: throw a grenade. Hold it longer to throw further
-- `R`: change to another grenade
+**FailCake Grenades!**
 
-It needs PropCore and Counter-Strike: Source. The author says that the flashbang can get stuck on a player.
+**PROPCORE NEEDED!**
 
-The author posted it together with a radio and a bow from Team Fortress 2. You can find those two in his E2 600 PACK.
+### What does it do?
 
-Video:  
+It includes the 3 cs:s grenades!
+
+- The flashbang (may be buggy).
+- The Smoke grenade.
+- The HE Grenade.
+
+### How to use it?
+
+- Just spawn the expression2 and a laserpointer!
+- Then press mouse2 with the laserpointer on to launch the grenade.
+- The more you press, the more strength you use.
+- To change Modes, press USE.
+
+File: `failcake-grenades.txt`
+
+### Known Bugs
+
+Sometimes the flashbang can be "stuck" in a player.
+
+### Video
+
 [YouTube - [GMOD][Expression 2] FailCake Grenades v1](https://www.youtube.com/watch?v=u_M-TxRtJH0)

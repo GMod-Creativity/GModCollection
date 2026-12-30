@@ -18,8 +18,26 @@
 
 ## Description
 
-Three chips that draw on an EGP screen. Wire `EGP` to the wirelink of the screen.
+> GModCollection Comment: Wire `EGP` of each chip to the wirelink of an EGP screen. The materials that the author made for the slideshow are lost, so put the names of your own materials in the list `Art` at the start of the code. The screenshots of the post are lost too.
 
-- `egp-art.txt`: draws many different shapes. It can cause lag. If it does, make the interval higher.
-- `egp-slideshow.txt`: a digital picture frame. The materials of the author are lost, so choose your own in the code.
-- `egp-splosion.txt`: a kind of fireworks
+### EGP Art
+
+This e2 doesn't have a usage. It started out as me trying to learn about for loops but I took that out of this e2 because it would hit the tick quota. It basically just draws a bunch of different stuff on a loop. As I said it has no purpose other than maybe as an example for learning. This e2 has the potential to lag your system. If it does, either raise interval or take out runOnTick().
+
+File: `egp-art.txt`
+
+### EGP Slideshow
+
+It works like a digital picture frame.
+
+And of course, here is the code:
+
+File: `egp-slideshow.txt`
+
+### EGP Splosion
+
+Looks like some lame ass fireworks...
+
+le code:
+
+File: `egp-splosion.txt`

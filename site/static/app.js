@@ -1,5 +1,7 @@
 "use strict";
 
+/* The root of the site. Every address is made from it, because the pages of creations are in their own folders. */
+const ROOT = new URL(".", document.currentScript.src).href;
 const PAGE = 48;
 const $ = id => document.getElementById(id);
 const FILTERS = ["type", "category", "author", "site", "year", "from", "to", "sort"];
@@ -18,6 +20,8 @@ function el(tag, props, ...children) {
 }
 
 const encodePath = path => path.split("/").map(encodeURIComponent).join("/");
+/* the page of a creation, with ?file= or ?version= when one is chosen */
+const pageUrl = (id, key, value) => `${ROOT}creation/${id}/${value ? `?${key}=${encodeURIComponent(value)}` : ""}`;
 const rawUrl = path => data.raw + encodePath(path);
 const githubUrl = (kind, path) => `${data.github}/${kind}/${data.branch}/${encodePath(path)}`;
 /* "Name (alias) (alias)" -> "Name", so one author is one filter entry */
@@ -118,7 +122,7 @@ let packFiles;
 async function loadPackFiles() {
   packFiles = null;
   try {
-    const response = await fetch("data/pack-files.json", FRESH);
+    const response = await fetch(`${ROOT}data/pack-files.json`, FRESH);
     if (!response.ok) throw new Error();
     const found = await response.json();
     const text = value => ` ${words(value).join(" ")}`;
@@ -162,7 +166,7 @@ function findFiles(typed, terms, packs) {
 }
 
 function packFileRow({ pack, path, name, folder }) {
-  return el("li", {}, el("a", { href: `#/p/${pack.id}?file=${encodeURIComponent(path)}` },
+  return el("li", {}, el("a", { href: pageUrl(pack.id, "file", path) },
     el("span", { class: "name" }, name),
     el("span", { class: "where" }, `In the pack ${pack.name || pack.label}, ${byline(pack)}`),
     folder ? el("span", { class: "where" }, `Folder: ${folder.replaceAll("/", " / ")}`) : null));
@@ -337,10 +341,12 @@ function updateList(state) {
   drawCards();
 }
 
+const thumbUrl = project => project.thumb ? ROOT + project.thumb : rawUrl(project.image);
+
 function picture(project) {
   const box = el("div", { class: "shot" });
   if (project.image) {
-    const image = el("img", { src: project.thumb || rawUrl(project.image), alt: "", loading: "lazy" });
+    const image = el("img", { src: thumbUrl(project), alt: "", loading: "lazy" });
     image.addEventListener("error", () => image.replaceWith(el("span", { class: "none" }, "Picture unavailable")));
     box.append(image);
   } else if (project.code) {
@@ -379,7 +385,7 @@ function byline(project) {
 function card(project) {
   const facts = [project.category, project.year,
     project.versions > 1 ? `${project.versions} versions` : ""].filter(Boolean).join(", ");
-  return el("li", {}, el("a", { class: "card", href: `#/p/${project.id}` },
+  return el("li", {}, el("a", { class: "card", href: pageUrl(project.id) },
     picture(project),
     el("div", { class: "card-text" },
       el("h2", {}, project.name || project.label),
@@ -417,7 +423,7 @@ function openRandom(current) {
   }
   if (!choices.length) return;
   /* the mark stays with this page in the browser history, also after Back or a reload */
-  history.pushState({ random: true }, "", `#/p/${choices[Math.floor(Math.random() * choices.length)].id}`);
+  history.pushState({ random: true }, "", pageUrl(choices[Math.floor(Math.random() * choices.length)].id));
   route();
 }
 
@@ -730,7 +736,7 @@ function makeZoomable(root) {
    A click opens the large one further down the page. */
 function headPicture(project) {
   if (!project.image) return null;
-  const image = el("img", { src: project.thumb || rawUrl(project.image), alt: "" });
+  const image = el("img", { src: thumbUrl(project), alt: "" });
   const large = () => [...$("project").querySelectorAll(".zoom")]
     .find(zoom => zoom.querySelector("img").src === new URL(rawUrl(project.image), location.href).href);
   const button = el("button", { type: "button", class: "head-picture", "aria-label": "Enlarge picture",
@@ -808,7 +814,7 @@ function lockNotice(version) {
 function savedIn(version) {
   if (!version.packs?.length) return null;
   return el("p", { class: "saved" }, `Also saved in the ${version.packs.length > 1 ? "packs" : "pack"}: `,
-    ...version.packs.flatMap(([id, title], i) => [i ? ", " : "", el("a", { href: `#/p/${id}` }, title)]));
+    ...version.packs.flatMap(([id, title], i) => [i ? ", " : "", el("a", { href: pageUrl(id) }, title)]));
 }
 
 /* The code of a dupe, or the dupe of a code. build.py compares them: "also available as" is only said when the code is the same. */
@@ -821,7 +827,7 @@ function alsoAvailable(version) {
         : [`The dupe that goes with this code (${type})`, " has no code in it"])
       : [`There is also ${thing}`, match === "other" ? `, but ${isCode ? "it is a different version than the code in this dupe" : "it has a different version of the code"}` : ""];
     return el("p", { class: "twin" },
-      el("a", { href: `#/p/${id}${label ? `?version=${encodeURIComponent(label)}` : ""}` }, text), difference);
+      el("a", { href: pageUrl(id, "version", label) }, text), difference);
   });
 }
 
@@ -844,6 +850,7 @@ function drawVersion(detail, project, index) {
     if (node.tagName === "IMG") node.src = rawUrl(node.dataset.file);
     else node.href = githubUrl("blob", node.dataset.file);
   }
+  for (const link of prose.querySelectorAll('a[href^="#/p/"]')) link.href = pageUrl(link.getAttribute("href").slice(4));
   groupPictures(prose);
   const pictures = version.shown.length ? [] :
     version.files.map(file => file[0]).filter(path => /\.(png|jpe?g|gif|webp)$/i.test(path)).slice(0, 6);
@@ -889,7 +896,7 @@ function showChosenFile(version, path) {
 }
 
 async function showProject(id, chosen, label) {
-  const address = location.hash;
+  const address = location.href;
   const project = data.projects.find(item => item.id === id);
   $("browse").hidden = true;
   $("project").hidden = false;
@@ -898,42 +905,52 @@ async function showProject(id, chosen, label) {
     el("a", { class: "back", href: lastList }, "Back to results"), el("p", { role: "alert" }, message));
   if (!project) return fail("This creation is not in the collection. It may have been moved or removed.");
   document.title = `${project.name || project.title} | GModCollection`;
+  setCanonical(pageUrl(id));
   visited.add(id);
-  $("project").replaceChildren(el("p", { role: "status" }, "Loading…"));
+  /* the page as build.py wrote it stays until everything is loaded */
+  if (!written) $("project").replaceChildren(el("p", { role: "status" }, "Loading…"));
+  written = false;
   try {
-    const response = await fetch(`data/${id}.json`, FRESH);
+    const response = await fetch(`${ROOT}data/${id}.json`, FRESH);
     if (!response.ok) throw new Error();
     const detail = await response.json();
-    if (location.hash !== address) return;
+    if (location.href !== address) return;
     const index = chosen ? detail.versions.findIndex(v => v.files.some(file => file[0] === `${v.dir}/${chosen}`)) : -1;
     const wanted = label ? detail.versions.findIndex(v => v.label === label) : -1;
     drawVersion(detail, project, index >= 0 ? index : wanted >= 0 ? wanted : detail.main);
     if (index >= 0) return showChosenFile(detail.versions[index], chosen);
     $("project").querySelector("h1").focus({ preventScroll: true });
   } catch {
-    if (location.hash === address) fail("Could not load this creation. Check your connection and reload the page.");
+    if (location.href === address) fail("Could not load this creation. Check your connection and reload the page.");
   }
 }
 
-/* ---------- addresses: #/?q=mech&type=..., #/p/<id>, #/p/<id>?file=<path in a pack> and #/p/<id>?version=<name> ---------- */
+/* ---------- addresses: #/?q=mech&type=..., creation/<id>/, creation/<id>/?file=<path in a pack> and creation/<id>/?version=<name> ---------- */
 
-let lastList = "#/";
+let lastList = `${ROOT}#/`;
+/* is the creation that build.py wrote in this page still on it? */
+let written = !$("project").hidden;
 
 function listHash(state) {
   const params = new URLSearchParams();
   for (const name of ["q", ...FILTERS, "packs"]) if (state[name]) params.set(name, state[name]);
   const text = params.toString();
-  return text ? `#/?${text}` : "#/";
+  return `${ROOT}#/${text ? `?${text}` : ""}`;
 }
 
 function route() {
   closePicture();
-  const id = location.hash.match(/^#\/p\/([\w-]+)(\?.*)?$/);
+  /* the addresses from before creations had their own page */
+  const old = location.hash.match(/^#\/p\/([\w-]+)(\?.*)?$/);
+  if (old) history.replaceState(history.state, "", pageUrl(old[1]) + (old[2] || ""));
+  const id = location.hash.startsWith("#/") ? null : location.href.slice(ROOT.length).match(/^creation\/([\w-]+)/);
   if (id) {
     if (!$("browse").hidden) listScroll = window.scrollY;
-    const params = new URLSearchParams(id[2]);
+    const params = new URLSearchParams(location.search);
     return showProject(id[1], params.get("file"), params.get("version"));
   }
+  written = false;
+  setCanonical(ROOT);
   request++;
   const params = new URLSearchParams(location.hash.split("?")[1] || "");
   packsOpen = params.get("packs") === "1";
@@ -955,6 +972,22 @@ function route() {
   window.scrollTo(0, returning ? listScroll : 0);
 }
 
+/* browsers use this address when someone shares the page */
+function setCanonical(address) {
+  const link = document.querySelector('link[rel="canonical"]');
+  if (link) link.href = address;
+}
+
+/* Opens the pages of this site without loading everything again. */
+function followLink(event) {
+  if (event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const link = event.target.closest("a[href]");
+  if (!link || !link.href.startsWith(ROOT) || !/^(#\/.*|creation\/[\w-]+\/(\?[^#]*)?)?$/.test(link.href.slice(ROOT.length))) return;
+  event.preventDefault();
+  if (link.href !== location.href) history.pushState(null, "", link.href);
+  route();
+}
+
 function changed() {
   packsOpen = false;
   const state = readState();
@@ -968,7 +1001,7 @@ function changed() {
 
 async function start() {
   try {
-    const response = await fetch("data/index.json", FRESH);
+    const response = await fetch(`${ROOT}data/index.json`, FRESH);
     if (!response.ok) throw new Error();
     data = await response.json();
   } catch {
@@ -976,7 +1009,7 @@ async function start() {
     return;
   }
   /* build.py --serve hands out the local files, so unpublished work shows up too */
-  if (location.hostname === "localhost") data.raw = "raw/";
+  if (location.hostname === "localhost") data.raw = `${ROOT}raw/`;
   prepare();
   $("repo").href = data.github;
   /* the calendars only offer the years of the collection */
@@ -986,7 +1019,7 @@ async function start() {
     $(name).max = dates[dates.length - 1];
   }
   let timer;
-  $("q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(changed, 120); });
+  $("q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => { if (!$("browse").hidden) changed(); }, 120); });
   $("search").addEventListener("submit", event => { event.preventDefault(); clearTimeout(timer); changed(); });
   for (const name of FILTERS) {
     $(name).addEventListener("change", () => {
@@ -1008,8 +1041,12 @@ async function start() {
     drawCards();
     $("results").children[first].querySelector("a").focus({ preventScroll: true });
   });
-  window.addEventListener("hashchange", route);
+  document.addEventListener("click", followLink);
+  window.addEventListener("popstate", route);
   route();
 }
 
-start();
+/* links in the page itself are written from its own folder: complete them, because the address changes without a reload */
+for (const link of document.querySelectorAll(".top a, footer a")) link.href = link.href;
+/* the list of all creations is complete as it is */
+if (!location.href.startsWith(`${ROOT}all/`) || location.hash.startsWith("#/")) start();

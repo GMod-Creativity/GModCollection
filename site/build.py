@@ -28,6 +28,8 @@ DIST = os.path.join(HERE, "dist")
 REPO = os.environ.get("GITHUB_REPOSITORY", "GMod-Creativity/GModCollection")
 BRANCH = os.environ.get("GITHUB_REF_NAME", "main")
 PORT = 8777
+# where the site is published, for the addresses that search engines get
+SITE = "https://gmod-creativity.github.io/GModCollection/"
 
 # folder (relative to GarrysMod/garrysmod/) -> name on the site, where files go
 TYPES = {
@@ -953,6 +955,112 @@ def build(projects, details):
         p["id"]: sorted({path[len(v["dir"]) + 1:] for v in details[p["id"]]["versions"] for path, _ in v["files"]
                          if not re.search(r"\.(png|jpe?g|gif|webp|bmp|md)$", path, re.I)})
         for p in projects if p["type"] == "Pack"})
+    write_pages(projects, details)
+
+
+# --- a page for every creation ----------------------------------------------
+# app.js draws these pages again with everything on it. What is written here is for
+# search engines, for link previews, and for visitors without JavaScript.
+
+STATIC_FILES = 200  # some packs have thousands of files
+
+
+def page_shell(up, title, summary, address, image=None, body=None, index=True):
+    """index.html with its own title and address. `up` leads from the page to the root of the site."""
+    with open(os.path.join(DIST, "index.html"), encoding="utf-8", newline="") as f:
+        text = f.read().replace("\r\n", "\n")
+    text = re.sub(r'(href|src)="(?!https?:|data:)', lambda m: m[0] + up, text)
+    name, about = html.escape(title, True), html.escape(summary, True)
+    head = [f"<title>{name}</title>", f'<meta name="description" content="{about}">']
+    if index:
+        head += [f'<link rel="canonical" href="{SITE}{address}">',
+                 '<meta property="og:type" content="website">', '<meta property="og:site_name" content="GModCollection">',
+                 f'<meta property="og:title" content="{name}">', f'<meta property="og:description" content="{about}">',
+                 f'<meta property="og:url" content="{SITE}{address}">']
+        if image:
+            head += [f'<meta property="og:image" content="{SITE}{html.escape(image, True)}">',
+                     '<meta name="twitter:card" content="summary_large_image">']
+    else:
+        head.append('<meta name="robots" content="noindex">')
+    text = re.sub(r'<title>.*?</title>\n<meta name="description"[^>]*>', lambda m: "\n".join(head), text, count=1, flags=re.S)
+    if body is not None:
+        text = text.replace('<section id="browse">', '<section id="browse" hidden>', 1)
+        text = text.replace('<article id="project" hidden></article>', f'<article id="project">{body}</article>', 1)
+    return text
+
+
+def write_page(rel, text):
+    path = os.path.join(DIST, *rel.split("/"))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+
+
+def github_url(kind, path, raw=False):
+    branch = urllib.parse.quote(BRANCH, safe="")
+    base = f"https://raw.githubusercontent.com/{REPO}/{branch}/" if raw else f"https://github.com/{REPO}/{kind}/{branch}/"
+    return html.escape(base + urllib.parse.quote(path), True)
+
+
+def static_version(version):
+    """One version of a creation as plain HTML: its text, its files and its details."""
+    text = re.sub(r'<img([^>]*?) data-file="([^"]*)"',
+                  lambda m: f'<img{m[1]} src="{github_url("", html.unescape(m[2]), raw=True)}"', version["html"])
+    text = re.sub(r'<a data-file="([^"]*)"', lambda m: f'<a href="{github_url("blob", html.unescape(m[1]))}"', text)
+    text = re.sub(r'href="(?:' + re.escape(SITE) + r')?#/p/([\w-]+)"', r'href="../\1/"', text)
+    files = [f'<li><a href="{github_url("blob", path)}">{html.escape(path[len(version["dir"]) + 1:])}</a></li>'
+             for path, _ in version["files"][:STATIC_FILES]]
+    details = []
+    for _, key, value in version["meta"]:
+        shown = html.escape(value)
+        if is_web(value):
+            shown = f'<a href="{html.escape(value, True)}" rel="noopener nofollow">{shown}</a>'
+        details.append(f"<dt>{html.escape(key or 'Note')}</dt><dd>{shown}</dd>")
+    return (f'<div class="layout"><div class="body"><div class="prose">{text}</div>'
+            f'<section class="files"><h2>Files ({len(version["files"])})</h2><ul>{"".join(files)}</ul>'
+            f'<p><a href="{github_url("tree", version["dir"])}">Open this folder on GitHub</a></p></section></div>'
+            f'<aside class="side"><h2>Details</h2><dl>{"".join(details)}</dl></aside></div>')
+
+
+def write_pages(projects, details):
+    shutil.rmtree(os.path.join(DIST, "creation"), ignore_errors=True)
+    shutil.rmtree(os.path.join(DIST, "all"), ignore_errors=True)
+    listed = collections.defaultdict(list)
+    for project in projects:
+        detail, address = details[project["id"]], f"creation/{project['id']}/"
+        name = project.get("name") or project["title"]
+        makers = ", ".join(a.split(" (")[0] for a in project["authors"])
+        kind = f"{project['type']} for Garry's Mod" + (f" by {makers}" if makers else "")
+        versions = detail["versions"]
+        main = versions[detail["main"]]
+        rest = [v for v in versions if v is not main]
+        body = (f'<div class="project-head"><div><h1>{html.escape(name)}</h1><p class="types">{html.escape(kind)}</p></div></div>'
+                + static_version(main)
+                + "".join(f"<h2>Version: {html.escape(v['label'])}</h2>" + static_version(v) for v in rest))
+        # the words of the author, and the comment only when there is nothing else
+        own = re.sub(r"<blockquote>(?:(?!</blockquote>).)*GModCollection Comment.*?</blockquote>|<h\d.*?</h\d>|<span class=\"none\">.*?</span>",
+                     " ", main["html"], flags=re.S)
+        own = html.unescape(re.sub(r"<[^>]+>", " ", own)).strip() or project["text"]
+        summary = re.sub(r"\s+([.,!?:;)])", r"\1", re.sub(r"\s+", " ", f"{kind}. {own}")).strip()
+        if len(summary) > 200:
+            summary = summary[:200].rsplit(" ", 1)[0] + "…"
+        write_page(address + "index.html",
+                   page_shell("../../", f"{name} | GModCollection", summary, address, project.get("thumb"), body))
+        listed[project["type"]].append((name, makers, address))
+    count = len(projects)
+    groups = "".join(
+        f"<h2>{html.escape(kind)} ({len(items)})</h2><ul>"
+        + "".join(f'<li><a href="../{address}">{html.escape(name)}</a>{html.escape(f", by {makers}" if makers else "")}</li>'
+                  for name, makers, address in sorted(items, key=lambda item: item[0].lower())) + "</ul>"
+        for kind, items in sorted(listed.items(), key=lambda group: -len(group[1])))
+    write_page("all/index.html", page_shell(
+        "../", "All creations | GModCollection", f"All {count} creations and packs in this collection of Garry's Mod creations.",
+        "all/", body=f'<h1>All creations</h1><div class="prose">{groups}</div>'))
+    # for an address that does not exist (any more). GitHub shows this at any depth, so its links are complete
+    write_page("404.html", page_shell(SITE, "Not found | GModCollection", "This page is not in the collection.", "", index=False))
+    addresses = ["", "all/"] + [f"creation/{p['id']}/" for p in projects]
+    write_page("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+               + "".join(f"<url><loc>{SITE}{a}</loc></url>\n" for a in addresses) + "</urlset>\n")
 
 
 def report(problems):

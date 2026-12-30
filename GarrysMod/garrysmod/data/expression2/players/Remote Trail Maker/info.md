@@ -15,17 +15,24 @@
 
 ## Description
 
-Every player on the server can give themselves a trail and change it with the chat. If a command does not work, the author says to try it again.
+> GModCollection Comment: The owner of the chip can also say `$ remove` to remove the chip.
 
-### Chat commands
+Hello again
 
-- `$ new`: make a trail
-- `$ length 5`: the length, from 0 to 10
-- `$ ssize 20`: the size at the start, from 0 to 100
-- `$ esize 0`: the size at the end, from 0 to 100
-- `$ col 255 120 0`: the color
-- `$ texture plasma`: the texture
-- `$ alpha 255`: how visible it is, from 0 to 255
-- `$ off`: remove your trail
-- `$ all`: give everyone a trail (only for the owner of the chip)
-- `$ remove`: remove the chip (only for the owner of the chip)
+This time I post a chip which is really useless but funny. It's a Remote Trail Maker!
+### Easy to use
+- type `$ new` to create a new trail on you
+- type `$ length` to change the length of the trail (0 is minimum, 10 is maximum!)
+- type `$ ssize` to change the start size of the trail (0 is minimum, 100 is maximum)
+- type `$ esize` to change the end size of the trail (0 is minimum, 100 is maximum)
+- type `$ off` to remove your trail
+- type `$ col R G B` to change the color of the trail (example: `$ col 255 120 0` for an orange trail)
+- type `$ texture texture` to change the texture of the trail (example: `$ texture plasma` for a trail with the plasma texture)
+- type `$ alpha` to change the alpha of the trail (0 is invisible, 255 is completely visible)
+- type `$ all` to give everyone on the server a trail (chip owner only!)
+
+Tip: if it don't work try it again (xD)
+
+Everyone on the server is able to use every command except the `$ all` command.
+
+It's still very messy but it works great! Find some bugs? Post them here please

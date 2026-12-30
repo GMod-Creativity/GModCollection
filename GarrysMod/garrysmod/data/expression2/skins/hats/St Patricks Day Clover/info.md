@@ -15,4 +15,10 @@
 
 ## Description
 
-A green clover that spins above your head, made for St. Patrick's Day. It also colors you green.
+> GModCollection Comment: The pictures of the author are lost.
+
+Today is... **St Patrick's Day!**
+
+I have made a neat little contraption for such an occasion.
+
+It colors you green and then spins around your head.

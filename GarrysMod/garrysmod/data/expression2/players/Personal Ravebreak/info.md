@@ -16,21 +16,32 @@
 
 ## Description
 
-> GModCollection Comment: The text below is the explanation of the author from the code.
->
-> This flashes fast. Do not use it if you are sensitive to flashing lights. Say `!stop` to stop the rave. The music only plays when the server has the Ravebreak addon.
->
+> GModCollection Comment: About the files:
 > - `personal-ravebreak.txt`: the new version
 > - `personal-ravebreak-old.txt`: the old version
+>
+> The pictures of the author are lost.
 
-Personal Ravebreak by Dr. Awkward (aka Steak Knife)
+Since the Ravebreak addon by Joerdgs is so awesome, I decided to make it into a personal format that everyone can enjoy by themselves! It's not too fancy but it's fun!
+### Seizure Warning!!!
+This expression will produce flashing colors and materials and should not be used if you are in danger of image induced seizures! I am not responsible for any medical trauma you may experience from my code.
+### Features
+- Rave music playback focused on the player.
+- chat command `!ravebreak` starts the rave.
+- chat command `!stop` stops the rave.
+- Random colors and materials cover your whole vision only during a rave.
+- Random colored balls of random sizes appear at random locations around your head during a rave.
+- A hint system that tells you how to control the rave.
+- Hiding holos when not in use.
+- Stopping sound playback if a rave is stopped or even if the expression is deleted.
+- A system that only lets you spawn 1 Personal Ravebreak.
+- Optimized code for a low impact on the server.
+### Notes
+- This code requires the Ravebreak addon.
+- It will only play the rave music if your server has the addon!
 
-Just say !ravebreak to begin partying!
+I should also mention, if you are an admin on your server, you may want to change the code so it doesn't use !ravebreak. Change it to something like /ravebreak or it will conflict with the actual ravebreak addon, unless you want both at once... 0_o
 
-Credit goes to Joerdgs for the original addon.  
-This requires the ravebreak addon.
+I also made the holo hat and cane in the picture, I thought about releasing them but I won't waste my time unless someone is truly interested.
 
 Please respect me and credit me if you use my code.
-
-**SEIZURE WARNING**  
-This device flashes colors and random bits!!!

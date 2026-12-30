@@ -16,13 +16,17 @@
 
 ## Description
 
-One big wheel made of holograms that you sit in, like the vehicle of General Grievous in Star Wars. It leans when you steer.
+> GModCollection Comment: The dupe was not saved, only the code. Wire `Pod` to the wirelink of an advanced pod controller and `Cam` to the wirelink of a cam controller. The video of the author is private now.
 
-### Controls
+Here is my Mono-Wheel contraption (inspired by General Grievous' vehicle on Attack of the Clones). It's entirely e2 and similar to something I've uploaded but I've rewritten most of it to give it better animation and physics.
 
-- `W`, `A`, `S`, `D`: drive and steer
-- `Shift`: speed boost
-- `Alt`: slow
-- `Space`: jump
+It's fun to drive and very fast with the speed boost!
 
-Wire `Pod` to the wirelink of an advanced pod controller and `Cam` to the wirelink of a cam controller. The author used a dupe to get the seat in the right position. That dupe is lost.
+### The controls are
+
+- **WASD** to move
+- Hold **shift** to go fast
+- Hold **alt** to go slow
+- **Space** to jump
+
+I strongly recommend using the dupe file as you won't be able to get the seat in the right position.

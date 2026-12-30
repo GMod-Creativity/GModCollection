@@ -18,6 +18,10 @@
 
 ## Description
 
-Steer the normal Half-Life 2 grenades by looking where they have to go. When a grenade gets close to another player, it sticks to them.
+This enables the use of the HL2 default throwing grenade as a sticky grenade. You can steer the grenade like you can the rpg weapon, when it gets near enough to another player it latches on and well... explodes.
 
-Say `Setm <number>` to set the weight of the grenade, from 1 to 50000.
+<3 Alyssa <3
+
+Type `Setm <number>` in chat (it will hide it) to set the mass of the grenades, the range you can use is 1-50,000
+
+Have fun with it

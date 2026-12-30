@@ -17,8 +17,14 @@
 
 ## Description
 
-A keypad with a touch screen that works like the normal keypad.
+> GModCollection Comment: How to use it:
+> - Weld the chip to a 4:3 plasma TV screen and wire `EGP` to its wirelink
+> - Change `Code` in the code to your own number
+> - Set `Secured` to 1 for the secure mode
 
-Weld the chip to a 4:3 plasma TV screen and wire `EGP` to its wirelink. `Valid` and `Invalid` tell you if the code was right.
-
-Change `Code` in the code to your own number. Set `Secured` to 1 to hide the code and the button you look at. You can also change how long the outputs stay on.
+Hello. This is my EGP-touch screen keypad.
+### Features
+- code from 11111111 to 99999999
+- secure mode: If turned on, you can't see code and buttons don't change color while aiming at them
+- outputs Valid/Invalid as original keypad
+- You can set how long to hold value for Valid and Invalid input independently

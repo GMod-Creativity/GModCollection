@@ -15,8 +15,12 @@
 
 ## Description
 
-Makes a mech walk on two legs. It can walk, run, turn and move sideways.
+> GModCollection Comment: Wire `Hip`, `Left` and `Right` to the hip and the two feet, and `On`, `For`, `Back`, `TLeft`, `TRight`, `Strafe` and `Sprint` to your controls. The videos of the author are no longer online.
 
-Wire `Hip`, `Left` and `Right` to the hip and the two feet, and `On`, `For`, `Back`, `TLeft`, `TRight`, `Strafe` and `Sprint` to your controls.
+I released this on FP, and have been maintaining the thread there for a while. Most recently I did a youtube video on how to actually assemble a pair of legs with the chip.
 
-The author made videos that show how to build the legs, but they are no longer online.
+It features a regular walking movement, strafing, and sprinting.
+
+People have suggested I post it here, because I'm pretty sure not many of you frequent facepunch.
+
+Any issues/comments/whatever, I'm glad to answer questions.

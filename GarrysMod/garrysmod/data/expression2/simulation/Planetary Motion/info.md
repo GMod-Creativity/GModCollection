@@ -15,9 +15,16 @@
 
 ## Description
 
-A simulation of gravity. All planets pull on each other, so they move in orbits. There is already an example with a sun and planets in it.
+> GModCollection Comment: About the files:
+> - `planetary-motion.txt`: the simulation
+> - `center-of-mass.txt`: the center of mass finder
 
-- `planetary-motion.txt`: the simulation
-- `center-of-mass.txt`: an extra function that finds the center of mass of a list of props
+Hello, I've made a gravity simulator with holos, it already has an example solar system in it but feel free to add or remove planets. To add a planet, sun, blackhole, or whatever use the function:
+```plaintext
+addBody(Mass,Density,Initial Velocity,initial position,color)
+```
+(Density has nothing to do with the physics of it, it's only used in calculating radius. E.g. if you want a high mass without the ridiculous size that comes with it, just increase the density.)
 
-To add a planet, use `addBody(Mass, Density, Velocity, Position, Color)` in the code. A higher density makes a planet smaller, but not lighter. The author says the whole system flies away if the planets together do not start in balance.
+(not really pro but thinks he is) tip: If you don't want the entire system to drift away make sure it has a net initial momentum of 0.
+
+And here's a random center of mass finder to sweeten the deal :S

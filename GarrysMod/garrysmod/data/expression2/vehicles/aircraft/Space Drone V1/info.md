@@ -15,18 +15,31 @@
 
 ## Description
 
-A small space fighter made of holograms. The camera part comes from the Holo Mini Ship by MetamistxD.
+> GModCollection Comment: How to fly it:
+>
+> - `Space`: fly forward
+> - `W` and `S`: nose up or down
+> - `A` and `D`: roll
+> - `Mouse 1` and `Mouse 2`: turn left or right
+>
+> The pictures of the author are lost.
 
-### Controls
+Hi all, today I'm here to show you all my 2nd project, I called it space drone.
 
-- `Space`: fly forward
-- `W` and `S`: nose up or down
-- `A` and `D`: roll
-- `Mouse 1` and `Mouse 2`: turn left or right
+PS. THANKS TO MetamistxD because I use the cam controller mode of his space ship
 
-### Instructions
+### To use it you need
 
-1. Place a seat with an adv. pod controller, a cam controller and an entity marker, and link them to it
-2. Wire `WL` to the wirelink of the adv. pod controller, and `Seat` to the entity marker
-3. Wire `Activated` of the cam controller to `Active` of the adv. pod controller
-4. Wire the position and angle of the cam controller to `CamPos` and `CamAng`
+- pod
+- adv pod
+- entity marker
+- cam controller
+
+### Wiring
+
+- wire WL (e2) to wirelink of adv pod
+- wire Seat (e2) to entity marker
+- wire active (cam) to active (adv pod)
+- wire ang, pos (cam) to camPos, camAng (e2)
+
+I hope you like this

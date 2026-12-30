@@ -23,4 +23,4 @@ Put `#include "vdfparser"` at the top of your code. There is also a small code t
 - `parseVDF()`: read the text of a VDF file
 - `getParsedVDF()`: get the tables
 
-Big files take very long and can cause lag. Keys without quotes do not work.
+Big files take very long and can cause lag. The item list of Team Fortress 2 takes more than an hour. Keys without quotes do not work.

@@ -15,4 +15,6 @@
 
 ## Description
 
-A big sword with spikes, made of holograms. You see it in your hand when you hold the crowbar.
+> GModCollection Comment: You see the sword in your hand when you hold the crowbar. The pictures of the author are lost.
+
+This is my new holo sword. I made this one for myself only.....but I decided to put this on the forums for everyone to have!!!! Enjoy slaying dragons!!!!!!!!

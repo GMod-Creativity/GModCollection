@@ -21,15 +21,16 @@
 
 ## Description
 
-A joystick that you move with the physics gun. Pull it forward, back, left or right, or two at once, and the chip gives `W`, `A`, `S` and `D` as outputs, so you can wire it to almost any vehicle except planes. A screen shows which way you push it.
+> GModCollection Comment: The dupe with the joystick itself is lost, so you have to build that part again. The chip uses rangers around the stick that see the ball:
+>
+> - `EGP`: the wirelink of an EGP screen
+> - `F`, `B`, `L`, `R`, `FL`, `FR`, `BL` and `BR`: the rangers (front, back, left, right and the corners between them)
+> - The outputs `W`, `A`, `S` and `D` go to your vehicle
 
-It works with rangers around the stick that see the ball of the joystick. It needs SProps. The dupe with the joystick itself is lost, so you have to build that part again.
+I have created a universal joystick that can be easily wired to any vehicle (besides planes) and can control it by physgunning it forward, backward, left, right, and combining directions. (up-left, down-right, etc.)
 
-### How to use
+It has an EGP screen so you know what you are pressing down on. You need Sprops to see the base/ball. Also as a common mistake, you should grab the base, not the ball, because the base is what's ballsocketed.
 
-1. Wire `EGP` to the wirelink of an EGP screen
-2. Wire `F`, `B`, `L`, `R`, `FL`, `FR`, `BL` and `BR` to the rangers (front, back, left, right and the corners between them)
-3. Grab the base with the physics gun, not the ball
+### Video
 
-Video:  
 [YouTube - GMod Contraptions: Joystick! (VOICE)](https://www.youtube.com/watch?v=NFk6U8jpJtk)

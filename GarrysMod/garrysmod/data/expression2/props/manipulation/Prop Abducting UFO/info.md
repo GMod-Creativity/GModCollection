@@ -16,4 +16,10 @@
 
 ## Description
 
-A UFO made of holograms that pulls props up with its beam. Aim at the ground near a prop and wait until the UFO is above it.
+> GModCollection Comment: Aim at the ground near a prop and wait until the UFO is above it. The pictures of the author are lost.
+
+Well I was playing around with e2 holo when it came out, and came up with a UFO hat, then I said to myself "Why not make it abduct props!".
+
+Soo this is what I came up with.
+
+Ok I got 2 cookies. Good enough for me XD

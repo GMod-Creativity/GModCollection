@@ -10,7 +10,7 @@
 ### Publication Info
 
 - Title: [E2] Hologram Entity Copier
-- Date (dd-mm-yyyy): 01-12-2015
+- Date (dd-mm-yyyy): 12-01-2015
 - Source: https://web.archive.org/web/20150429003757/http://www.wiremod.com:80/forum/finished-contraptions/33932-e2-hologram-entity-copier.html
 - Source Accessed (dd-mm-yyyy): 11-08-2025
 

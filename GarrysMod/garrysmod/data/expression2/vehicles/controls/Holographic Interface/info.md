@@ -16,12 +16,23 @@
 
 ## Description
 
-A slider, a joystick and a button made of holograms, made to steer a spaceship. Weld the chip to a seat, look at one of them and hold `Mouse 1` to use it.
+> GModCollection Comment: Weld the chip to a seat, look at the slider, the joystick or the button and hold `Mouse 1` to use it. The outputs are `SliderValue`, `JoystickValue` and `Toggle` (the button). The pictures of the author are lost.
 
-### Outputs
+Ok, I have made a little holo interface, which is just a slider and a joystick (meant for a spaceship, thrust with slider and pitch/roll with joystick).
 
-- `SliderValue`: from -1 to 1
-- `JoystickValue`: a 2D vector from -1 to 1, with `x` for roll and `y` for pitch
-- `Toggle`: the button
+The slider and joystick range from -1 to 1, and the joystick outputs a 2d vector where x is roll and y is pitch.
 
-The end of the code explains how it knows where you look.
+I got a slight problem though, with the holos "shaking" when you use them, and it is (probably) because of my initial equation not being exact for it, making the outcome a slight overshoot. If you for example press far from the joystick it will shake much at start, then close into where you actually hold (so the shake is also based on range from holo). The slider got same problem, just not as noticeable. If anyone could help me with this part I would be happy.
+
+I figured this out myself, by reading up on line-point intersection.
+
+### Credits
+
+- myself - as I coded everything
+- adadr - can get credit for almost anything I've done with holos so far (he gave me a code I use as "holotraces"). I used his code at first, but now I figured out how to use line-plane intersection math. So he gets credit for giving me some code I used at start when I coded this.
+
+### Updates
+
+EDIT: Updated code with a button, some repositioning, and positioning stuff now is made local to the base holo, not pod.
+
+EDIT3: Updated code with point-line intersection code, some tweaking to positions and scale, some other tweaks and a hell of a lot of comments (including explanation of line-point intersection).

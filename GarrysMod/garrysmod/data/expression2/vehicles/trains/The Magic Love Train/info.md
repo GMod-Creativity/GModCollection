@@ -15,14 +15,18 @@
 
 ## Description
 
-A rollercoaster where you decide where the track goes while you ride. The other coasters follow you.
+> GModCollection Comment: The dupe was not saved, only the code. Wire `Pod` to the wirelink of an advanced pod controller, `E` to the first coaster and `E2` to `E5` to the others. The pictures are lost.
 
-### Controls
+Hi everyone. I present my first ever released E2/Contraption. The magic love train! It is a rollercoaster. You control the track. It's crazy fun! Feedback is welcome.
 
-- `W` and `S`: up and down
-- `A` and `D`: left and right
-- Left and right mouse button: roll
-- `Shift`: faster
-- `R`: reset the angles
+### The Controls are
 
-Wire `Pod` to the wirelink of an advanced pod controller, `E` to the first coaster and `E2` to `E5` to the others. Reload the chip after you spawn it.
+- Pitch: W and S
+- Yaw: A and D
+- Roll: Mouse1 and mouse2
+- Speed: Shift
+- R: reset angles.
+
+EDIT: Don't forget to reload the E2.
+
+EDIT: Code Update, it doesn't constantly make holos anymore and you cannot crash into the ground. Thanks.

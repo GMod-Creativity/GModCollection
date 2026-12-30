@@ -15,7 +15,27 @@
 
 ## Description
 
-Two chips to work with colors.
+> GModCollection Comment: How to use it:
+>
+> - **EyeDropper:** type `wire_expression2_concmd 1` in the console first. Hold `E` and right click to paste the color and material on another prop.
+> - **Palette:** it needs PropCore
 
-- EyeDropper: look at a prop and press `E` to copy its color and material to your color tool and material tool. Hold `E` and right click to paste it on another prop. Type `wire_expression2_concmd 1` in the console first
-- Palette: spawns a row of props with your colors. Add your own colors to `Colors` in the code. It needs PropCore
+### EyeDropper
+
+`eyedropper.txt`
+
+No Video. It's just an E2
+
+Okay so you look at a prop and hit `E`. It will save the prop's Alpha, Color, and Material. Then it will put the material on your material gun and the color on the colour gun.
+
+Have fun.
+
+### Palette Tool
+
+`palette.txt`
+
+To add colors add another index in the array:
+
+e.g. `Colors[5,vector]=vec(255,150,0)`
+
+This just creates props with the colors you specify.

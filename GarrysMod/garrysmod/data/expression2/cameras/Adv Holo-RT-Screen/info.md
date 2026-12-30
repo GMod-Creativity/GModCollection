@@ -15,10 +15,26 @@
 
 ## Description
 
-A screen made of a hologram that shows the picture of an RT camera. Move it with the physgun: against a wall it fits itself to the floor, and in the open it stands on its own.
+> GModCollection Comment: The options are the inputs `QuadraticScreen`, `DrawBorder` and `RotateScreen`. Wire `NumpadOutput` to the wirelink of a numpad output. The pictures of the author are lost.
 
-- `DrawBorder`: a border around the screen
-- `QuadraticScreen`: a square screen
-- `RotateScreen`: turn with the closest RT camera
+This is one of my latest E2.
 
-These are on until you wire something to them. Wire `NumpadOutput` to the wirelink of a numpad output to switch the screen to the right program.
+A Holo RT-Screen, which is way more useful than most.
+
+A basic function is if you link a numpadoutput it will activate it rapidly, to switch your screen to the right program.
+
+It has 2 modes, 1 to attach it to a wall and one for a standing screen.
+
+### 3 options
+
+- **quadratic screen: on/off** - making screens quadratic doesn't look as good as not quadratic, which has distortion (you'll look fat/skinny)
+- **drawborder: on/off** - draws a visual border around the screen
+- **rotate: on/off** - if you have your screen standing it will rotate with the nearest rt-cam
+
+I made them by default on until you wire a constantvalue/button/etc..
+
+If you attach it to a wall the screen will fit to the ground.
+
+You can drag and turn the screen every time and it will resize or switch from standing to the 'wall-mode' and back.
+
+Today I just reduced the ops very effectively from 700-900 (constant) to 30-80 when you don't touch it, up to 110 if you do (+50 if you wire a numpadoutput to it).

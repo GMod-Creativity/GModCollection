@@ -15,4 +15,28 @@
 
 ## Description
 
-The sentry gun from Team Fortress 2, made of holograms (version 1.5). It shoots at other players by itself. Set `NPC` to 1 in the code to also shoot at NPCs.
+> GModCollection Comment: This is version 1.5. The pictures of the author are lost.
+
+You guys remember the Sentry from TF2 right?
+
+I was bored the other day, and I decided to make a HoloGraphic sentry based on the Team Fortress 2 sentry.
+
+Features bullets that stick to targets, team colored gun, and it makes sounds, how awesome is that :P
+
+It is also automatic, requiring no assistance from the owner, so it acts like a true sentry.
+
+The ops is based on how many people are on the server. The more people on the server, the more people it has to check. About 6 people will get about 520 or so ops.
+
+I'd like to thank Blet for getting shot at.
+
+If you have any suggestions, or if you see something that could be better coded please PM me, reward is a cookie.
+
+Please keep in mind that I will update this.
+
+The option to shoot NPCs has been added. If you want this to work, then set the `NPC` variable to 1.
+
+Bullets now fade away, so you no longer have to reset the e2 when people start to complain.
+
+And please give credit if you use code.
+
+It'll only work in multiplayer, since you can't make it shoot you.

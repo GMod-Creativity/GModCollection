@@ -15,11 +15,18 @@
 
 ## Description
 
-The first hologram airplane of the author, made with help from Jacoby and Tyler. It flies where you look.
+> GModCollection Comment: It flies where you look.
+>
+> - `Mouse 1`: faster
+> - `Mouse 2`: slower
+> - Place a seat with an adv. pod controller and a cam controller, and wire `Pod` and `Cam` to their wirelinks
 
-- `Mouse 1`: faster
-- `Mouse 2`: slower
+This is a Hologram Airplane_BETA, my first hologram airplane EVER
 
-Place a seat with an adv. pod controller and a cam controller, and wire `Pod` and `Cam` to their wirelinks.
+Give credit to Jacoby, Tyler, and Me!
+
+Others I forgot the name of.
+
+Please enjoy!
 
 ![image1](./image1.jpg)

@@ -15,15 +15,24 @@
 
 ## Description
 
-A small Harrier jet made of holograms that you can fly.
+> GModCollection Comment: Wire the inputs to a pod controller, and `Poscam` and `Camang` to a cam controller.
+
+Hi Guys,
+
+I want to share my Harrier Jet with you, it is entirely built with e2 Holograms!
+
+By the way, it's a mini Harrier in case you wonder why it's so small.
 
 ### Controls
 
-- Mouse: steer
-- `W`, `A`, `S`, `D`: move
-- `Space` and `Shift`: up and down
-- `Alt`: change the camera
+- `W`, `A`, `S`, `D`, Mouse aimed
+- `Alt` for Cam switching
+- `Space` and `Shift` for Height
 
-Wire the inputs to a pod controller, and `Poscam` and `Camang` to a cam controller. The author calls the code very messy.
+No Rockets or Machine-gun (But I'm Working on it)
+
+I will also post the e2 Code, but be Warned!! It's Messy... very very Messy
+
+**Constructive Critic is Welcome but don't say something like: You're a bad Coder or shit like that!**
 
 ![image1](./image1.jpg)

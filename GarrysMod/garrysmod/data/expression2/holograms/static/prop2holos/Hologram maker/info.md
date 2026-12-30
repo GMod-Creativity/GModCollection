@@ -17,7 +17,7 @@
 
 > GModCollection Comment: The text below is the explanation of the author from the code.
 >
-> It turns a contraption of props into holograms and writes a new E2 with all the holograms in `data/Expression2/e2shared/Holograms/`. Press `Update` in the E2 editor to see it.
+> It turns a contraption of props into holograms and writes a new E2 with all the holograms in `data/Expression2/e2shared/Holograms/`. Press `Update` in the E2 editor to see it. All holograms are parented to hologram 1. To move or turn the whole thing, do it after the other hologram code.
 >
 > You can change `SavingSpeed` and `Size` in the code. The server needs `wire_holograms_modelany 1`.
 

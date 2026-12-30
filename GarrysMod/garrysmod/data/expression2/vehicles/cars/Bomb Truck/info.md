@@ -18,6 +18,14 @@
 
 ## Description
 
-Turns a jeep into a truck full of explosives, like the Bomb Truck from Command & Conquer: Generals. Spawn the chip on a jeep.
+> GModCollection Comment: The pictures of the author are lost.
 
-Nobody can see in through the windows, but you can see out. The truck can explode when you hit something at high speed. Right click while driving to blow it up yourself.
+Spawn this E2 on a jeep, and the jeep will turn into a truck.
+
+The truck has tinted windows, so nobody can see in, but if you sit inside it, you can see out perfectly well.
+
+The truck is filled with explosives, and is very volatile. It may explode if you crash into something at a high speed. The driver can prematurely detonate the truck by right clicking.
+
+This uses the same combat system as my [Airboat Tank](https://web.archive.org/web/2012/http://www.wiremod.com/forum/finished-contraptions/20470-e2-airboattank.html) and [Nuke Cannon](https://web.archive.org/web/2012/http://www.wiremod.com/forum/finished-contraptions/20831-e2-nuke-cannon.html), but it will cause mass damage to anything near the explosion. Be warned, it also takes damage from the combat system.
+
+Idea from the Bomb Truck on Command and Conquer: Generals.

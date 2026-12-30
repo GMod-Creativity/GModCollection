@@ -15,14 +15,29 @@
 
 ## Description
 
-A big guitar made of holograms. You can carry it, play it or hit people with it. The author thanks Hobo for his help with the ideas and the code.
+**This is my first release. Try and be nice. D:**
 
-### How to use
+### Features
 
-- Walk into the guitar to pick it up. Crouch to drop it
-- Hold the crowbar to take the guitar in your hand. With another weapon it hangs on your back
-- Hold `E` and the right mouse button to play. Look up or down to change the note
+Weeeell... It's a guitar. You can pick it up, put it down, play it or strap it to your back. What moar could you want?
+
+I've been meaning to release this for months n months now, but never got around to it... D:
+
+- Hovers above chip until picked up (Walk into the Guitar and drop it by pressing `CTRL`).
+- Strap it to your back or hold it by getting out the Crowbar.
+- Play it by holding `E` and Right clicking while looking up and down to change the note.
+- Or just beat people up with your fancy new guitar.
+
+### Credits
+
+**Hobo** - Helped me massively, with ideas, codes and optimization. I want your babies.
 
 ![image1](./image1.jpg)
+
 ![image2](./image2.jpg)
+
 ![image3](./image3.jpg)
+
+![image4](./image4.jpg)
+
+![image5](./image5.jpg)

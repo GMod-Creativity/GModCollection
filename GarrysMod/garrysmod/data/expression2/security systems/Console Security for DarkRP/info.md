@@ -19,18 +19,18 @@
 
 ## Description
 
-A security system for a base in DarkRP. A screen shows who is at your entrance, with their job, health, armor and weapon. It can call the police and warn your friends with a sound.
+> GModCollection Comment: A screen shows who is at your entrance, with their job, health, armor and weapon. It can call the police and warn your friends with a sound.
+>
+> Two lines of the code were damaged on the forum, so it does not work until you repair those. When it is pasted from a dupe, it also removes itself if you are not the author.
+>
+> How to wire it:
+> - `ConsoleScreen` and `ConsoleScreen2` to the wirelinks of two console screens
+> - `Target` to a target finder that only looks for players
+> - `Keypad`, `Keypad2` and `Safe` to your keypads
+>
+> Chat commands:
+> - `-commands`: all the commands
+> - `-add` and `-remove`, with the name of a player: choose who gets a warning
+> - `-wire`: how to wire it
 
-Two lines of the code were damaged on the forum, so it does not work until you repair those. When it is pasted from a dupe, it also removes itself if you are not the author.
-
-### How to use
-
-1. Wire `ConsoleScreen` and `ConsoleScreen2` to the wirelinks of two console screens
-2. Wire `Target` to a target finder that only looks for players
-3. Wire `Keypad`, `Keypad2` and `Safe` to your keypads
-
-### Chat commands
-
-- `-commands`: all the commands
-- `-add` and `-remove`, with the name of a player: choose who gets a warning
-- `-wire`: how to wire it
+This is an E2 I made in a server called ByB so don't be surprised if some functions are missing, but other than that, this is my first release here so please don't be mean.....

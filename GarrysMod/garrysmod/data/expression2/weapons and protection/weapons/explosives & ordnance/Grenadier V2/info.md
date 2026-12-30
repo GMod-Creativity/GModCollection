@@ -18,6 +18,8 @@
 
 ## Description
 
-Steer the normal Half-Life 2 grenades by looking where they have to go. When a grenade gets close to a player, it sticks to them.
+> GModCollection Comment: It needs PropCore. It does not lock on to players who hold the physgun, the gravity gun or the tool gun.
 
-It does not stick to players who hold the physgun, the gravity gun or the tool gun. It needs PropCore.
+To use! Throw a grenade at someone, it will lock on if it gets close. If it doesn't lock on it will go to your aim position just like an RPG would. NOTE this will only lock on to players that aren't building so long as the `&P[I,entity]:hostile()` condition exists.
+
+Have fun.

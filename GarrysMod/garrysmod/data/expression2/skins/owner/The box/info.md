@@ -15,6 +15,12 @@
 
 ## Description
 
-Hides you in a box when you stand still, like in the Looney Tunes game with Ralph the sheepdog. When you walk, the box goes up. Just spawn the chip.
+The Box!
+
+I don't know if you guys will know what I'm on about when I release this but basically it's the box off the old looney toons game when you're coyote and you have to sneak around ralph the sheep dog (I know their names how awesome!) and you have to do it by moving in this box when he's not looking.
+
+I basically made the box again and you just spawn the chip. And whenever you're standing still the box will come over you so you're hiding in a box. I might put a video up soon.
+
+Anyway enjoy!
 
 ![image1](./image1.jpg)

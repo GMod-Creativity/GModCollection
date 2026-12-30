@@ -15,14 +15,17 @@
 
 ## Description
 
-A helicopter made of holograms that you steer with the mouse.
+> GModCollection Comment: How to use it:
+>
+> - Place a seat with an adv. pod controller and a cam controller, and wire `Pod` and `Camera` to their wirelinks
+> - Mouse: aim
+> - `W`, `A`, `S`, `D`: fly
+> - `Space`: go up
+> - `Shift`: go down
+> - `Mouse 2`: make it see-through
+>
+> The pictures of the author are lost and the video is private now.
 
-### Controls
+One of my latest e2's.
 
-- Mouse: aim
-- `W`, `A`, `S`, `D`: fly
-- `Space`: go up
-- `Shift`: go down
-- `Mouse 2`: make it see-through
-
-Place a seat with an adv. pod controller and a cam controller, and wire `Pod` and `Camera` to their wirelinks.
+Works fine, no bugs so far.

@@ -19,7 +19,7 @@
 
 Connects the chat of different servers with each other. You see who joins, who leaves and from which server they are.
 
-Change `RoomID` to use another room. With `PrivateMode` on, only you see the chat. Say `.mute <player>` or `.unmute <player>` to mute someone.
+Change `RoomID` to use another room. With `PrivateMode` on, only you see the chat, and you start a message with `>` to send it. You can change this sign with `Prefix`. Say `.mute <player>` or `.unmute <player>` to mute someone.
 
 `wire_expression2_concmd` has to be on. The chat goes through a website of the author, so it may not work anymore.
 

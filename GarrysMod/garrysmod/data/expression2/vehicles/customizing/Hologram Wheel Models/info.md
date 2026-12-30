@@ -15,6 +15,12 @@
 
 ## Description
 
-Five wheels made of holograms: 10 spokes, 8 spokes, 6 double spokes (thin and wide) and a white wall for the tire.
+> GModCollection Comment: There are five wheels: 10 spokes, 8 spokes, 6 double spokes (thin and wide) and a white wall for the tire. The pictures of the author are lost.
 
-Spawn the chip on a racing wheel of any size. The wheel becomes invisible and you see the hologram wheel, which gets the right size by itself. The author suggests to parent the chip to the wheel.
+Ho ho ho you hoes. It's me again, I made wheels this time. You can paste them on any size racing wheel including wheel2. It makes the wheel invisible and replaces it with bad ass hologram wheels. It is suggested that you parent the e2s to the wheel. That about sums it up.
+
+I apologize in advance if you spend hours of your life putting these on your old cars.
+
+Also sorry if I seem like a douche in the above post.
+
+Leave suggestions and comments below.

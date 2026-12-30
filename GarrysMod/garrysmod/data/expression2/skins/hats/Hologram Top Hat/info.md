@@ -15,7 +15,14 @@
 
 ## Description
 
-A black top hat that follows you.
+> GModCollection Comment: Say `!on` or `!off` in the chat to show or hide the pointer. The picture of the author is lost.
 
-- `top-hat.txt`: the hat
-- `holo-pointer.txt`: a small pointer that shows where you look. Say `!on` or `!off` in the chat to show or hide it.
+Hi guys, I just learned holograms today and made this little hat: `top-hat.txt`
+
+It follows you no matter where you go. The code is very simple. Feel free to play around with it.
+
+Now I just made a little pointer thing that points at whatever you look at: `holo-pointer.txt`
+
+I had to use interval cause for some reason no other way works with this, but it causes no lag at all.
+
+Comment please.

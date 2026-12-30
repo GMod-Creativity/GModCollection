@@ -15,10 +15,14 @@
 
 ## Description
 
-A machine that makes a hologram copy of a prop.
+> GModCollection Comment: It makes a hologram copy of a prop. It needs PropCore.
 
-1. Spawn the chip
-2. Look at a prop and press `R`
-3. Look at the chip and press `E`
+Hello, I'd like to share this E2 I made.
 
-It also works with players. It needs PropCore.
+### How to use
+
+1. Spawn the E2
+2. Aim and click reload key (`R` by default) at any prop
+3. Aim and click use key (`E` by default) at E2
+
+Now you can create a hologram person too

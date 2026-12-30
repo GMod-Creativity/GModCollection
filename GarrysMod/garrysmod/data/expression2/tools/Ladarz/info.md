@@ -20,15 +20,22 @@
 
 ## Description
 
-Builds a ladder that you can really climb, to get over high walls. It needs PropCore.
+Ever get annoyed at how tall your enemy's walls are?  
+Do you hate that ladder props don't act as real ladders?  
+Well, you've come to the right place my friend! I have the answer to your inclination needs.
 
-Place the chip on the ground and take out your crowbar.
+Introducing... Ladarz!
 
-- `Mouse 1`: add a step
-- `Mouse 2`: move the chip down when it went too far
-- `R`: remove the ladder
+Ladarz is a simple propcore e2 that I whipped up after learning how to make a functional ladder out of thin bar like props.
 
-Video:  
+To use this e2, you first paste the e2 on the ground then take out your crowbar. With your crowbar you whack the air (or whatever or whoever you want) to spawn a ladder step and move the chip up. There is some glitchyness I still need to iron out, but I added a right click feature to move the chip down if it travels too far. And Reload removes the chip so you can ascend up over that wall!
+
+Note: This is my first okay propcore E2, and I'd like help improving from some of the experts on this forum.
+
+I owe inspirations and the how-to on ladder creation to Barglab, without his magic, this would have never existed.
+
+### Video
+
 [YouTube - Gmod Ladarz E2 demo](https://www.youtube.com/watch?v=LPBbLUdDSmQ)
 
 ![image1](./image1.jpg)

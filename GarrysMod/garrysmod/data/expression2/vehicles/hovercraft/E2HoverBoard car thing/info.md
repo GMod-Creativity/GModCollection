@@ -18,8 +18,8 @@
 
 ## Description
 
-A hovering vehicle made of holograms that can also fire.
+> GModCollection Comment: Wire `W`, `A`, `S`, `D`, `M1`, `M2` and `Fire` to a pod controller and `Seat` to the seat. `TU` and `TD` make the throttle go up and down. Nocollide the seat. The video of the author is private now.
 
-Wire `W`, `A`, `S`, `D`, `M1`, `M2` and `Fire` to a pod controller and `Seat` to the seat. `TU` and `TD` make the throttle go up and down. Nocollide the seat.
+Made this in my spare time, one of the only things that works after the update. Propcore is still required and so is holoModelAny.
 
-It needs PropCore, and `holoModelAny` has to be on.
+Tell me what you think!

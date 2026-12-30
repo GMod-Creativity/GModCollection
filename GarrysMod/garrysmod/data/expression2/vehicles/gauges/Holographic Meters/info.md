@@ -17,14 +17,28 @@
 
 ## Description
 
-Six meters made of holograms for ACF vehicles, and a clock:
+> GModCollection Comment: Wire the input of each meter to the ACF engine or fuel tank:
+>
+> - `speedometer.txt`: `Throttle`
+> - `rpm-meter.txt`: `RPM`
+> - `power-meter.txt`: `Power`
+> - `torque-meter.txt`: `Torque`
+> - `fuel-gauge.txt`: `Fuel` and `Capacity`
+> - `fuel-usage-meter.txt`: `FuelUse`
+> - `clock.txt`: nothing to wire. The tick sound is from Counter-Strike: Source
+>
+> You can change the settings at the top of each code.
 
-- Speedometer with a throttle needle (`Throttle`)
-- RPM meter (`RPM`)
-- Power meter (`Power`)
-- Torque meter (`Torque`)
-- Fuel gauge (`Fuel` and `Capacity`)
-- Fuel usage meter (`FuelUse`)
-- Clock with the time of the server
+I've been working on and tweaking my holographic meters for quite a while and am now ready to release them.
 
-The chips need SProps, and `wire_holograms_modelany` has to be 1 or 2. The tick sound of the clock is from Counter-Strike: Source. You can change the settings at the top of each code.
+They require SProps and `wire_holograms_modelany 1/2` to use.
+
+- Basic Speedometer + Throttle Gauge
+- RPM Meter
+- Power Meter
+- Torque Meter
+- Fuel Meter
+- Fuel Usage Meter
+- and a fun clock I made for the hell of it. (Reads server time)
+
+Enjoy!

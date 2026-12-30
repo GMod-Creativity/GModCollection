@@ -18,8 +18,45 @@
 
 ## Description
 
-Turns an airboat into a tank with its own health. It becomes darker when it is damaged, and explodes in the end. Place the chip on an airboat.
+> GModCollection Comment: The pictures of the author are lost.
 
-Drive with `W`, `A`, `S`, `D`, aim with the mouse and click to shoot.
+**V2 RELEASED!**
 
-It can fight against the Nuke Cannon of the same author.
+Don't worry, this isn't some numpad turret on the front of an airboat with hoverballs and walls of max power thrusters all with sound on. It's an E2 for use with the airboat, and it literally is a tank.
+
+This does not require anything except the latest version of wiremod.
+
+If you want to battle them you should also try my [Bomb Truck](https://web.archive.org/web/2012/http://www.wiremod.com/forum/finished-contraptions/20829-e2-bomb-truck.html) and my [Nuke Cannon](https://web.archive.org/web/2012/http://www.wiremod.com/forum/finished-contraptions/20831-e2-nuke-cannon.html), as they use the same combat system.
+
+### You will need
+
+- One Airboat
+
+### Instructions
+
+- Spawn the E2 on your airboat
+
+### How to use
+
+- Enter the airboat, with E
+
+### Controls
+
+- WASD to move around
+- Move the mouse to aim
+- Click to shoot
+
+Since the airboat has both first and thirdperson views, **so does this**.
+
+Simple as that? Wow!
+
+### Changelog
+
+**V2.0**
+
+- Implemented hp and damage system, now you can battle with them.
+- The tank will become darker and darker as it takes damage, and will explode (killing the driver) when its health is depleted.
+- Improved the holoCreation, it should look fine when spawned on an angle now.
+- The projectiles no longer fire in a straight line.
+- Added trails to the projectiles.
+- Improved the Projectile Explosions.

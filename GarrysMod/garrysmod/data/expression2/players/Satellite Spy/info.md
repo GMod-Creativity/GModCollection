@@ -16,10 +16,26 @@
 
 ## Description
 
-A camera to fly around with or to look through the eyes of other players. It has 3 modes that you change with the scroll wheel.
+> GModCollection Comment: Place a seat with an adv. pod controller and a cam controller, and wire `Pod` and `Cam` to their wirelinks. The text about what you look at comes out of `String`, for the adv. hud indicator. The video of the author is lost.
 
-- NoClip: fly with `W`, `A`, `S`, `D` and `Space`. `Shift` is faster, `Alt` is slower and `R` goes back to the seat
-- 3rd person: choose a player with `W` and `S`, and look around with the mouse
-- 1st person: choose a player with `W` and `S`
+Here is my new contraption!
 
-Place a seat with an adv. pod controller and a cam controller, and wire `Pod` and `Cam` to their wirelinks. The text about what you look at comes out of `String`, which the author showed on an adv. hud indicator.
+Requirements: UWSVN (Adv hud indicator)
+### Using
+Mouse wheel - change modes
+
+Mode 1 (NoClip)
+- WASD, Space - flying
+- Shift/Alt - fast/slow moving
+- Mouse - view angle
+- R - reset position
+
+Mode 2 (3rd person)
+- WS - select target
+- Mouse - view angle
+
+Mode 3 (1st person)
+- WS - select target
+- ATTENTION! IN THIS MODE CAMERA ISN'T PARENTED!
+### Bugs
+- bug with camera in 3 mode - when target is in vehicle

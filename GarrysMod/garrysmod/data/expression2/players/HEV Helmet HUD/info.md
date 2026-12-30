@@ -17,11 +17,24 @@
 
 ## Description
 
-An HEV helmet that shows you where all players are, also through walls. Walk over the helmet to put it on. When you die, you drop it and someone else can take it.
+> GModCollection Comment: How to use it:
+> - Walk over the helmet to put it on
+> - Say `!drop` to drop it
+> - The marks turn from green to black when a player has less health
+>
+> The pictures of the author are lost.
 
-The marks turn from green to black when a player has less health.
+Current version: **0.89**
 
-### Commands
-
-- `!track <name>`: gives one player a flashing color
-- `!drop`: drops the helmet
+My WIP HEV Helmet HUD. Currently it shows where each player is. It puts holos in your view so no one else sees it. I'm still working on it, adding a health and armor bar next.
+### Features
+- Tracking players
+- Picking up of the helmet
+- Dying and dropping the helmet
+- Sounds
+- Able to track a specific player with `!track <part of player name>`
+### Version 1 will have
+- HUD Health Bars
+- More efficient code [done]
+- HUD Armor Bars
+- Post suggestions!

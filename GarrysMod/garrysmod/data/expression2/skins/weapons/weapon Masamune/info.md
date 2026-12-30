@@ -15,4 +15,6 @@
 
 ## Description
 
-A very long sword that takes the place of your crowbar. It was the first Expression 2 of the author.
+> GModCollection Comment: A very long sword that takes the place of your crowbar.
+
+This is my sword Masamune that was my first E2 I made.

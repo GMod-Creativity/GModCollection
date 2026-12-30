@@ -9,7 +9,7 @@
 ### Publication Info
 
 - Title: [E2] TargetFinder | Cat Troll Box
-- Date (dd-mm-yyyy): 08-03-2014
+- Date (dd-mm-yyyy): 03-08-2014
 - Source: https://web.archive.org/web/20150327005916/http://www.wiremod.com:80/forum/finished-contraptions/33395-e2-targetfinder-cat-troll-box.html
 - Source Accessed (dd-mm-yyyy): 16-08-2025
 

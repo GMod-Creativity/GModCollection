@@ -15,4 +15,8 @@
 
 ## Description
 
-A stickman made of holograms that takes the place of your player. It is based on the idea of the Crazy Stickman by Paper Clip.
+> GModCollection Comment: The video of the author is lost.
+
+I was playing around with paperclips hologuy that basically replaces the player with a cute lil holo guy.. If you set the scale to 0.2 that is.
+
+But aside from that I decided it was a cool concept and decided to try make my own. Tell me what you guys think!

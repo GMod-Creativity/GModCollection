@@ -15,4 +15,8 @@
 
 ## Description
 
-A simple yellow smiley for your head. It was the first hologram Expression 2 of the author.
+Hey guys, this is my first holo E2, it's just a basic smiley face, nothing really too special about it. But I did all I knew at the time.
+
+Yes my code is really sloppy, if anyone wants to format it correctly feel free to.
+
+And please don't copy and distribute without my permission and if I find someone who's using this I'm gonna summon my rats to kill you.

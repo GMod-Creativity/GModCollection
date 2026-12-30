@@ -18,14 +18,18 @@
 
 ## Description
 
-A newer version of the QuadRotor. This drone has no weapons, is a bit slower and flies more like a real one.
+> GModCollection Comment: Wire `Pod` to the wirelink of a pod controller, `Cam` to a cam controller and `Eye` to an eye pod. The video of the author is private now.
 
-### Controls
+NOT A REUPLOAD
 
-- `W`, `A`, `S`, `D`: move
-- Look left or right: turn
-- Mouse wheel: scroll down for more throttle, scroll up for less
-- `Shift`: hover mode
-- `Alt`: heat camera (FLIR)
+Made a newer version of my quadrotor but this one is unarmed, goes a bit slower, more realistic, sounds cooler (you can remove that god awful buzzing if you want ;D)
 
-Wire `Pod` to the wirelink of a pod controller, `Cam` to a cam controller and `Eye` to an eye pod.
+### Control
+
+- W A S D to move
+- Look left or right to rotate that direction
+- Alt for FLIR
+- Scroll down on your mouse to throttle up and scroll up to throttle down
+- Shift is for hover mode
+
+Tell me what you think!

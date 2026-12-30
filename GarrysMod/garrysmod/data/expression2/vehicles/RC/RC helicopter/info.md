@@ -16,14 +16,28 @@
 
 ## Description
 
-A small remote controlled helicopter.
+> GModCollection Comment: Wire `Pod` and `Cam` to the wirelinks of a pod controller and a cam controller, and `Heli` to the prop that has to fly. The video of the author is no longer online.
+>
+> - `rc-helicopter.txt`: the first version
+> - `rc-helicopter-update.txt`: the small update
 
-### Controls
+My little RC helicopter
 
-- `R`: engine on or off
-- `W`, `A`, `S`, `D`: move
-- `Space` and `Alt`: up and down
+### Using
 
-Wire `Pod` and `Cam` to the wirelinks of a pod controller and a cam controller, and `Heli` to the prop that has to fly. `holoModelAny` has to be on.
+- R - switch on/off engine
+- WASD - moving forward/left/backward/right
+- Space/Alt - rise/down
 
-There are two versions. The update has a better camera and a rotor that turns, and also needs holoanim.
+Requirements: holo model any
+
+Bugs:
+
+- glitch with camera
+
+### SMALL UPDATE
+
+- FIXED: camera
+- ADDED: rotating rotor
+
+Requirements: holo model any, holo anim

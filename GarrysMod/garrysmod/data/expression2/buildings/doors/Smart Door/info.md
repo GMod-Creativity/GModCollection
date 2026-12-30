@@ -17,16 +17,24 @@
 
 ## Description
 
-Opens a door for you and the players on your list, and uses few ops. Every door has its own `DoorID`, so you can control more doors.
+> GModCollection Comment: Wire `OpenDoor` to your door, and `Open` to a button if you want one.
 
-Wire `OpenDoor` to your door, and `Open` to a button if you want one.
+I consider myself an amateur E2 coder, and still constantly learn things about it, so if you have any ideas/suggestions/bug reports, make sure you tell me!
+
+I got sick of seeing Smart Door chips that used stupidly large amounts of ops (I saw one that was using 580 ops!), so I decided to make my own, with a much larger feature set.
 
 ### Commands
 
-You can leave out the number of the door to use a command for all doors, but not with `!range`.
+Parameters with `[brackets]` around them are optional.  
+Parameters with `<less than and greater than symbols>` around them are required.
 
-- `!range <door> <1 or 2>`: set the two corners of the area in front of the door to where you look
-- `!add <door> <name>` and `!delete <door> <name>`: add or remove a player
-- `!open <door>`, `!close <door>` and `!toggle <door>`: open or close the door
-- `!holos <door>`: show the corners
-- `!update <door>`: use this after you move the chip
+- `!add [DoorID] <Player>` - Adds a player to the whitelist of the specified Smart Door ID, or if no ID is specified, to all of them
+- `!delete [DoorID] <Player>` (Aliases: `!remove`, `!rem`, `!rm`, `!del`) - Removes a player from the whitelist of the specified Smart Door ID, or if no ID is specified, from all of them
+- `!toggle [DoorID]` (Alias: `!t`) - Toggles open/close for the Smart Door with the specified ID, or all of them if the ID is not specified
+- `!open [DoorID]` (Alias: `!o`) - Opens the Smart Door with the specified ID, or all of them if the ID is not specified
+- `!close [DoorID]` (Alias: `!c`) - Closes the Smart Door with the specified ID, or all of them if the ID is not specified
+- `!range <DoorID> <1 or 2>` (Alias: `!corner`) - Sets the first or second bounding corner for the trigger range of the Smart Door with the specified ID to your current aim position
+- `!update [DoorID]` (Alias: `!u`) - Updates the trigger range for the Smart Door with the specified ID, or all of them if the ID is not specified - needs to be used whenever you move the E2 chip around
+- `!holos [DoorID]` (Alias: `!h`) - Displays the trigger range corners as holograms for the Smart Door with the specified ID, or all of them if the ID is not specified
+
+Enjoy!

@@ -20,14 +20,14 @@
 
 ## Description
 
-Codes that use `applyTorque` to drive a vehicle and turn a turret:
+> GModCollection Comment: Wire `PodController` or `Pod` to the wirelink of a pod controller and the other inputs to the wheels. For the turret control, `XAxisWheel` and `ZAxisWheel` are the wheels that turn the turret.
+>
+> Drive with `W` and `S`, go faster with `Shift` and brake with `Space`. The author asks not to steal the code or say that it is yours.
 
-- **Turret control:** wire `XAxisWheel` and `ZAxisWheel` to the wheels that turn the turret
-- **Driving V4:** the finished version, which can steer. Made together with Averbach
-- **Driving V3:** cannot steer
-- **Driving V2:** steers with hydraulics and needs an extra plate
-- **Driving V1:** cannot steer. The author says it is not good
+- `turret-control.txt`: Turret Control
+- `driving-v4.txt`: Averbach's and Rapitor's ApplyTorque Driving Code V4 (Finished, has turning)
+- `driving-v3.txt`: Driving V3 (No Turning)
+- `driving-v2.txt`: Driving V2 (Hydraulic Turning, but need external plate)
+- `driving-v1.txt`: Driving V1 (No turning at all, and isn't good)
 
-Wire `PodController` or `Pod` to the wirelink of a pod controller and the other inputs to the wheels. Drive with `W` and `S`, go faster with `Shift` and brake with `Space`.
-
-The author asks not to steal the code or say that it is yours.
+More will be added.

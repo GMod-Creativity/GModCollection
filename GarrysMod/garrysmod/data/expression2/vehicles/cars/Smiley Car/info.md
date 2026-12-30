@@ -15,10 +15,25 @@
 
 ## Description
 
-Turns a jeep into a yellow smiley. The jeep becomes invisible and leaves a trail. It only works on a jeep.
+> GModCollection Comment: Say `!help` if the instructions do not show in the console. The pictures of the author are lost.
 
-### Controls
+This is just a "side project" that I have been working on. I didn't really work hard on this but I guess it's cool?...lol.. It didn't take long to make.
 
-- Left mouse button: beep
-- `!remove`: remove the chip and the jeep
-- `!help`: help if the instructions do not show in the console
+### Description
+
+This is an Expression 2. When you spawn it on a jeep (only a jeep), it creates several holograms to form a smiley face. It makes the jeep turn invisible. Also I added the ability to beep. (dunno why lawl)
+
+The car is now HQ! (model: hqicosphere2), (previous model: hqsphere)
+
+### Instructions
+
+- Press `Mouse button 1` to beep.
+- You can only place this on a jeep.
+- Type `!remove` to remove the chip and jeep, otherwise the chip will disappear.
+
+Please post some replies if you guys like it.
+
+### ATTENTION
+
+This expression 2 is made by me (roflc0pter).  
+DO NOT CLAIM THIS TO BE YOUR OWN

@@ -10,8 +10,8 @@
 
 ### Publication Info
 
-- Title: [E2] Instant Chassis - Steering and Suspension
-- Date (dd-mm-yyyy): 21-01-2011
+- Title: [E2] Instant Chassis V2
+- Date (dd-mm-yyyy): 22-12-2011
 - Source: https://web.archive.org/web/20150716034205/http://www.wiremod.com:80/forum/finished-contraptions/28138-e2-instant-chassis-v2.html
 - Source: https://web.archive.org/web/20160504052312/http://www.wiremod.com:80/forum/finished-contraptions/24483-e2-instant-chassis-steering-suspension.html
 - Source: Meta Construct, advanced duplicator 1: public folder

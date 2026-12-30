@@ -24,3 +24,5 @@
 Draws a 3D model or a line drawing with a small hologram ball on every point. This is the example from the author: a smiley.
 
 The points were made with a script for 3ds Max, which is not in the forum post. You can also put your own points between the two marked lines in the code. Do not use too many, because most servers allow about 200 holograms.
+
+The author thanks havenard for the way the holograms are made.

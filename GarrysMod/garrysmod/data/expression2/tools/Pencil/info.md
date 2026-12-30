@@ -15,10 +15,13 @@
 
 ## Description
 
-A pencil that draws with holograms, with an eraser on the other side. It only works on the ground.
+> GModCollection Comment: The video of the author is lost.
 
-### Controls
+This is a pencil that uses holograms to draw. Only works on the ground because this is fail. I need to cut my toenails.
 
-- Mouse: move the pencil
-- Left mouse button: put the pencil on the ground or lift it
-- Right mouse button: change between the pencil and the eraser
+### Instructions
+
+- Yeah, hit `M1` to put pencil to the ground.
+- Then, move your mouse around like a cheetah.
+- Push `M1` to bring it back up.
+- `M2` to switch to eraser and `M1` to push eraser to ground.

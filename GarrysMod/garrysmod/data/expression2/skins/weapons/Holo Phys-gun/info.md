@@ -15,4 +15,17 @@
 
 ## Description
 
-A physgun made of holograms, with parts that turn. It hangs on your back when you don't hold the physgun. The color can be changed at the start of the code.
+> GModCollection Comment: The pictures of the author are lost.
+
+Jelknab's "awesome" physgun!
+
+Holographic physgun made by Jelknab
+
+### Features
+
+1. Turning Parts
+2. Nice looking
+3. Color can be selected in the first part of the e2
+4. Doesn't lag at all.
+5. Is wearable
+6. Goes on your back when not using it

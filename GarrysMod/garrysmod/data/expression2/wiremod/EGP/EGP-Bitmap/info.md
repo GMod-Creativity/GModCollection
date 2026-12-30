@@ -19,17 +19,13 @@
 
 ## Description
 
-Draw on an EGP screen with lines, boxes and circles in eight colors.
+> GModCollection Comment: You draw on an EGP screen with lines, boxes and circles in eight colors. Wire `EGP` to the wirelink of the screen. The picture of the author is lost.
 
-### Instructions
+※ Mouse Aim code from Rybec's code
 
-1. Wire `EGP` to the wirelink of the screen
-2. Reset the chip
-3. Hold `E` and drag to draw
+1. You have to reset this chip after you finish wiring
+2. Press `E` and Drag
+3. If you type `player Player's Nickname` (or a part of the Nickname) then it changes this panel's owner
+4. If you type `reset` then it clears everything that you drew
 
-### Commands
-
-- `player <name>`: let another player draw
-- `reset`: clear the drawing
-
-The code to aim on the screen is based on the code of Rybec.
+I'm "[HWEMC]hoyo (airtaxi)" in Garry's mod

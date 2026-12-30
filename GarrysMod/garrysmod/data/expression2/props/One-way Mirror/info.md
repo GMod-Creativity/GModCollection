@@ -17,6 +17,18 @@
 
 ## Description
 
-Turns a PHX prop into a mirror on one side and glass on the other side, so you can look through it from one side only.
+> GModCollection Comment: The pictures of the author are lost.
 
-Spawn the chip on a flat or round PHX prop. Change `Side=1` to `Side=-1` in the code to swap the sides. The idea is from Grumpy Hitler.
+### Description
+This is a [one-way mirror](https://en.wikipedia.org/wiki/One-way_mirror) E2 that can be spawned on pretty much any phoenix prop. It allows you to see through the prop from one side but only see a mirror from the other.
+
+I got this idea from Grumpy Hitler's video, so all credits for it to him.
+### Instructions
+1. Spawn a phoenix prop;
+2. Spawn the E2 on it.
+
+Simples. It also works on circular phoenix props and changes the holo model to suit, and it works through dupes as well.
+
+You can also change which side of the prop is the mirror and which is glass by changing the "Side=1" in the code to "Side=-1".
+
+(not sure if being duped triggers a run, if not the 'if(duped()){reset()}' thing won't work. I'll check tomorrow.)

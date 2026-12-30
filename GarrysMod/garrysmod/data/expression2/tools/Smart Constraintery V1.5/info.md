@@ -15,8 +15,21 @@
 
 ## Description
 
-Welds, nocollides and parents a contraption for you, so it does not shake or fall apart. It was made for SpaceBuild and for contraptions without moving parts.
+> GModCollection Comment: It removes the old constraints first, and then welds, nocollides and parents the props.
 
-Place the chip on the prop that everything has to be parented to. That prop turns green and the others turn red until they are done. It removes the old constraints first.
+As a builder, I've run into problems where contraptions just don't want to work unless you spam constraints all over the thing. As an administrator, I've watched people's contraptions melt down from a missing nocollide/no parenting. And as a server owner I've had people's contraptions spaz out ruining it for other people connected.
 
-It needs PropCore and Constraint Core.
+So I designed an expression 2 that will hopefully fix some of these problems. ("At Least for me and other Space Builders.")
+
+As a quick note, this e2 was designed on a SpaceBuild server, for contraptions that don't include moving parts. That said it won't magically make any contraption work. But it should help if you're having wobble/spaz problems.
+
+### Requires
+
+- PropCore enabled.
+- Constraint Core (Or anything with `E:weldto(E,N)`)
+
+### Usage
+
+To use this e2 you place it on your decided parent. (That has all the other props constrained to it.)
+
+It should color your parent green, and all the connected props red as it constrains them. When it's done your contraption should be its starter color. You can also change the interval to run the chip faster, but I don't recommend it. As it can cause some server lag.

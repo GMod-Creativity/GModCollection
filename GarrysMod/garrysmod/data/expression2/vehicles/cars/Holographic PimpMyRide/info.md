@@ -15,6 +15,10 @@
 
 ## Description
 
-Turns a simple car into a blue car made of holograms, with an engine, lights, a seat and an exhaust that smokes. The front wheels turn when you steer and the back lights react when you brake.
+> GModCollection Comment: The pictures are lost, so you cannot see the right spot: weld the chip to the front of the car. Wire `Pod` to the wirelink of the advanced pod controller. The front wheels turn when you steer and the back lights react when you brake.
 
-Weld the chip to the front of the car and wire `Pod` to the wirelink of an advanced pod controller. The trails of the exhaust do not look good on every server.
+It's been a while ago I made this, so I thought of uploading it.
+
+The only bug I know is that the exhaust trails are glitchy on some servers.
+
+Simply spawn it on the same spot as the first picture, and wirelink it to an advanced pod controller.

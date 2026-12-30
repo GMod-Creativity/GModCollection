@@ -16,12 +16,21 @@
 
 ## Description
 
-Fires a big blue laser out of your mouth. The laser bounces off walls and other surfaces.
+> GModCollection Comment: How to use it:
+>
+> - Hold the crowbar or the gravity gun and left click to fire
+> - Wire `Light` to the wirelink of a wired light
+> - Weld a hoverdrive to the light and wire `Hoverdrive` to its wirelink
+>
+> The video of the author is lost.
 
-### Instructions
+I made this a while ago because someone was making something that looked awfully like a particular mouth...
 
-1. Hold the crowbar or the gravity gun and left click to fire
-2. To make the laser glow and destroy things, spawn a wired light and wire `Light` to its wirelink
-3. To bring the light to you faster, weld a hoverdrive to the light and wire `Hoverdrive` to its wirelink. Without it, the light can kill you when it flies back
+It "reflects" off surfaces. It can destroy items, or it can function without destroying anything.
 
-Nocollide the light and the hoverdrive. Sometimes the light gets stuck, or the laser goes through a wall.
+Without a Wired Light, the head of the beam won't glow, and it won't destroy anything, but it will still show. With a Wired Light but no Hoverdrive, it takes some time for the Wired Light to get to the new starting position, and it may kill you in the process. No-colliding the two optional components makes it work better.
+
+### Known issues
+
+- Sometimes the Wired Light gets stuck (the glow will turn off automatically)
+- Sometimes the beam goes through a wall or object

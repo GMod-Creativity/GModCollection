@@ -18,11 +18,23 @@
 
 ## Description
 
-Hold `E` to get a rave on your own screen. The colors change fast, your flashlight goes on and off and the view zooms in and out. The author warns that the colors can stay when there is lag. Press `E` again to fix that.
-
-Type `wire_expression2_concmd 1` in the console first.
-
 > GModCollection Comment: This flashes fast. Do not use it if you are sensitive to flashing lights.
 
-Video:  
+### Description
+This is quite fun; it spams your flashlight, plays with your suit zoom, and plays with your color mod. It's just like having a little rave inside your mind. I would have added the ravebreak music, but it seems pointless, and not everyone has that.
+
+Updated to include toggling of "Sobel" effect too.
+
+The video is in singleplayer. It's not quite as fast in multiplayer, though it depends on the server of course.
+### Instructions
+Just spawn the chip and hold your **USE** key.
+
+concmd must be on. (`wire_expression2_concmd 1` in console)
+### Blurb
+It seems the color mod can stick on if you are lagging, so hitting E again will fix that.
+
+EDIT: Fixed
+
+### Video
+
 [YouTube - Trippy E2 - Garry's Mod [HD]](https://www.youtube.com/watch?v=9oY-I5Ji2Zw)

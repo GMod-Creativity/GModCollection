@@ -16,14 +16,13 @@
 
 ## Description
 
-Turns a prop into an elevator with two floors.
+> GModCollection Comment: The elevator has two floors: wire `Floor1`, `Floor2` or `Toggle` to buttons. It needs PropCore and constraintcore.
 
-### Instructions
+This small E2 allows you to easily build elevators. It uses applyForce and applyTorque to keep the elevator in place and moving, here's how to use it:
 
-1. Place the chip and a prop
-2. Look at the prop and press `Enter` on the numpad
-3. Move the ghost prop to the height of the second floor
-4. Say `-speed <number>`, for example `-speed 50`
-5. Wire `Floor1`, `Floor2` or `Toggle` to buttons
+1. Place down the chip and a prop
+2. Press numpad enter while looking at the prop, and move the ghost prop to desired height
+3. Select speed by saying `-speed <movement speed>`
+4. Wire up the inputs and enjoy
 
-It needs PropCore and constraintcore.
+Well... that's all there is to it. Nothing big, really.

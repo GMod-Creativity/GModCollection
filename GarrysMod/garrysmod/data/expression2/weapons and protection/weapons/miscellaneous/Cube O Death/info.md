@@ -15,17 +15,30 @@
 
 ## Description
 
-A cube that floats and spins above your head and can attack players. Press `E` on a player to attack them. Press `E` on something else to attack the player closest to you.
+> GModCollection Comment: Change `AntiDupe` to 0 if you want to dupe it. The pictures and the video of the author are lost.
+
+### Description
+
+This is basically a cube that floats and spins above your head. Which you can do a lot of things with. It has quite a few commands. I hope you enjoy it. =D
 
 ### Commands
 
-- `!owner`: come to you
-- `!orbit`: fly around you
-- `!aim`: go to where you look when you left click
-- `!player <name>`: go to where a player looks and block their view
-- `!attack <name>`: attack a player
-- `!hover`: stay in one place
-- `!mass <number>`: change the weight
-- `!color <r> <g> <b>`: change the color
+- If you press `E` on someone they become the target and get attacked.
+- If you press `E` on anything but a player it targets and attacks the closest player to you.
+- To change Anti Dupe open the editor and change `AntiDupe=` to 0 or 1
 
-Change `AntiDupe` to 0 if you want to dupe it. xTarifx helped with the code.
+```plaintext
+!owner           The entity will go to you.
+!orbit           The entity will orbit you.
+!aim             The entity will go to your aimpos when you left click.
+!player <name>   The entity will go to that person's aim position and block their aim.
+!attack <name>   The entity will attack that person.
+!hover           The entity will hover where it is.
+!mass <number>   Sets the mass of the entity.
+!color <R G B>   Sets the color of the entity.
+```
+
+### Credits
+
+- Roflc0pter - Main coding of this e2.
+- xTarifx - Fixed bugs and helped me along the way. (go check out his e2's)

@@ -17,9 +17,16 @@
 
 ## Description
 
-The big red button from Portal, made with a hologram. It goes down when a player or a prop is on it, and then gives 200 on `A`. It needs Portal and HoloModelAny.
+> GModCollection Comment: It needs Portal and HoloModelAny. In this code the output `A` gives 200 instead of 1.
 
-Video:  
+This chip is moderately simple, but quite fun. It's a button, made out of holograms that reacts to pressure (someone standing on it, or a prop). It outputs 1 to whatever is wired to it. It is a piece to my testchamber_002 replicate (soon to be released) which will have fully functioning doors, apertus vents, cameras and more. The video below is a simple demonstration of but a few things it is capable of. Enjoy!
+
+Comments/feedback appreciated.
+
+Edit: There may have been some confusion about this. The button reacts to physical props as well.
+
+### Video
+
 [YouTube - Gmod: Catnip's E2 Aperture Science Button](https://www.youtube.com/watch?v=DeN3JKlyk3c)
 
 ![image1](./image1.jpg)

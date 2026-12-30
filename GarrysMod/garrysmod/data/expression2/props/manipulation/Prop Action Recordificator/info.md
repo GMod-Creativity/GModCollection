@@ -16,16 +16,18 @@
 
 ## Description
 
-Records how the chip moves and turns, and then plays it back.
+> GModCollection Comment: `!return` goes back to the start. Nocollide the chip with everything for the best result. The video of the author is lost.
 
+Okie, so I'll get straight to it. This is basically just a simple chip I made that records a HUGE (I'm not joking, it's 3 cells for every tick) array, of everything that happens to it (Color change, Position, Angle) and then replays it.
 ### Commands
+```plaintext
+!play - Plays back recording
+!rec - Begins recording
+!pause - Pauses Playback
+!stop - stops all actions
+!rate N - Sets playback rate in the form of a percent, 100 is normal, 200 is double, -100 is rewind etc;
+!save - Locks the recording so it can't be overwritten
+```
+You can do waaay more than I did, and as you can see, you can make interesting things with multiple of them.
 
-- `!rec`: start recording
-- `!stop`: stop everything
-- `!play`: play the recording
-- `!pause`: pause
-- `!return`: go back to the start
-- `!rate <number>`: change the speed. 100 is normal, 200 is twice as fast and -100 plays it backwards
-- `!save`: lock the recording, so you cannot record over it
-
-Nocollide the chip with everything for the best result. You can change the model in the code.
+EDIT: oh yeah, and you can change the model if you want to

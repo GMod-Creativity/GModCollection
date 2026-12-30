@@ -17,4 +17,10 @@
 
 ## Description
 
-Hides you in a cardboard box when you crouch, like Solid Snake in Metal Gear Solid. It needs Counter-Strike: Source for the texture.
+> GModCollection Comment: It needs Counter-Strike: Source for the texture.
+
+Hi guys! This is my first post on the wiremod forums. I'm kind of new to e2, so forgive me if you think this wasn't worth looking at.
+
+Basically, it's a solid snake box turtle re-make. For all you non MGS players, it's a box that hides you when you crouch. Yes, I know it's probably already been done. But I've had this for a while and just now decided to upload.
+
+Again, I'm new to this so forgive me if the format is incorrect. Enjoy!

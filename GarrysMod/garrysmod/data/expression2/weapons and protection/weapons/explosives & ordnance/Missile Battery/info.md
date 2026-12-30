@@ -18,6 +18,6 @@
 
 ## Description
 
-Makes a missile for every player on the server, high up in the sky. Left click with the gravity gun to fire at them. The missiles have rainbow trails.
+> GModCollection Comment: The missiles are high up in the sky. It needs PropCore. With a lot of players it uses a lot of ops.
 
-It needs PropCore. With a lot of players it uses a lot of ops.
+Creates an individual missile turret for everyone on the server at any given time. Left click with a gravity gun out to fire. Have fun. Would love to see recommendations below!

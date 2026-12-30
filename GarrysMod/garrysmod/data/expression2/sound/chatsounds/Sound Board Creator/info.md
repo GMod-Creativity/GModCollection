@@ -15,17 +15,32 @@
 
 ## Description
 
-Make your own sound board. When a player says one of your words in the chat, a sound is played from that player. You can save your lists as files.
+> GModCollection Comment: **Commands**
+>
+> - `/new <name>`: make a new file
+> - `/load <name>` and `/save`: load or save a file
+> - `/list`: show your files
+> - `/add <word> <path>`: add a sound
+> - `/del <word>`: remove a sound
+> - `/path <word>`: show the path of a sound
+> - `/soundlist`: show all words
+> - `/help`: show all commands
+>
+> The e2files of the author were not saved.
 
-Add `%50` to play it slower, for example `bonk%50`. Normal is 100. A word can have more than one sound, and then it picks one.
+I have been working on this particular e2 for a few weeks now, and now I'd like to present an e2 that will create chat-based sound boards, whereupon you may edit, add, load, save, and play with sounds played upon particular 'sound commands'.
 
-### Commands
+This e2 uses a system of string commands, external e2 files, and one sound table. Sound commands are what you would say in chat to trigger the playing of a sound.
 
-- `/new <name>`: make a new file
-- `/load <name>` and `/save`: load or save a file
-- `/list`: show your files
-- `/add <word> <path>`: add a sound
-- `/del <word>`: remove a sound
-- `/path <word>`: show the path of a sound
-- `/soundlist`: show all words
-- `/help`: show all commands
+### Functions
+
+- creates, loads, lists text files.
+- uses encoded data from those text files to create a table of sound commands, and sound paths.
+- allows the owner to edit the table directly through chat
+- parents holograms upon each player (except the owner) to play the sound based upon the sound command that player gives
+- plays the owner's sound commands off him/herself and his mouth may move to some.
+- places any text files in the `garrysmod\data\e2files` folder.
+- allows pitch modulation through chat. Example: `bonk%50` would play that sound half as fast. The default would be 100, and will be 100 if no pitch is specified.
+- allows multiple sound paths for one sound command, and one sound command would play any random sound path from that particular sound command.
+
+Remember you can type `/help` to display the instructions for the e2.

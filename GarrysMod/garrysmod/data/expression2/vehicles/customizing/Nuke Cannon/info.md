@@ -18,9 +18,19 @@
 
 ## Description
 
-Turns a jeep into a truck with a big cannon on its back. It aims and shoots slowly, but the explosion is huge. Place the chip on a jeep.
+> GModCollection Comment: The video is no longer online.
 
-- `Mouse 2`: get the cannon ready
-- `Mouse 1`: fire
+Spawn this E2 on a jeep, and the jeep will turn into a nuke cannon.
 
-It can fight against the AirBoatTank of the same author. The idea comes from the game Command & Conquer: Generals.
+It is kind of like a truck that carries around an artillery cannon on its back. The cannon itself uses nuclear ammunition, and must therefore be handled with care. Because of this, the aiming system has been slowed.
+
+It has tinted windows, so nobody can see in, but if you sit inside it, you can see out perfectly well.
+
+This uses the same combat system as my [Airboat Tank](https://web.archive.org/web/2012/http://www.wiremod.com/forum/finished-contraptions/20470-e2-airboattank.html) and [Bomb Truck](https://web.archive.org/web/2012/http://www.wiremod.com/forum/finished-contraptions/20829-e2-bomb-truck.html). It is slow to aim and slow to fire, but will cause mass damage to anything within range of the explosion. For experienced users, this will be devastatingly powerful at extreme ranges.
+
+### Controls
+
+- Right click to deploy the cannon.
+- Left click while the cannon is deployed to fire.
+
+Idea from the Chinese Nuke Cannon on Command and Conquer: Generals.

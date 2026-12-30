@@ -19,13 +19,18 @@
 
 ## Description
 
-Copies all props of a player and spawns them again a bit further away, with the same color and material. It does not copy constraints such as welds.
+> GModCollection Comment: Change `"corona"` in the code to the name of the player. It needs PropCore.
 
-Change `"corona"` in the code to the name of the player. It needs PropCore.
+**Instructions:** chip prints them out when you spawn it.
 
-The video shows an older version.
+**Description:** Duplicates any base / building you so desire. Prop protection is not of any consequence, you do not need to be added to their prop protection list to use this e2 on their building. Enjoy!
 
-Video:  
+Sorry about the poor video quality, seems I need a better screen recorder! **Video is of an earlier version of the script.**
+
+Future version will also duplicate constraints! That bit is still WIP
+
+### Video
+
 [YouTube - Advanced duplcation e2](https://www.youtube.com/watch?v=IJgM76Gn5HA)
 
 ![image1](./image1.jpg)

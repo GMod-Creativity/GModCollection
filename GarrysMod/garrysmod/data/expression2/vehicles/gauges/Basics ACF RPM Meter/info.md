@@ -15,4 +15,6 @@
 
 ## Description
 
-An RPM meter made of holograms for ACF engines. Wire `RPM` to the RPM of the engine.
+> GModCollection Comment: Wire `RPM` to the RPM of the engine. The picture of the author is lost.
+
+So here is some basic ACF RPM Meter. I hope you will like it :3

@@ -15,10 +15,21 @@
 
 ## Description
 
-Planets that turn around a sun, with rings and trails. You only have to place the chip. {HECU} Amic3r and CloverField helped to make it.
+> GModCollection Comment: About the files:
+> - `holo-planets-v1.txt`: the first version
+> - `holo-planets-v2.txt`: the second version
+>
+> The video of the author is private now.
 
-- `holo-planets-v1.txt`: the first version
-- `holo-planets-v2.txt`: the second version
+Hello! This is a solar system.
+
+It's easy to use. Instructions: spawn a chip and gotcha!
+
+I hope you like it. Don't forget the credits.
+
+V2 is available!
+### Credits
+[+] {HECU} Amic3r, CloverField, Killas(Pyc)(EN)
 
 ![image1](./image1.jpg)
 

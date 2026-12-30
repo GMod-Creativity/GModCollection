@@ -16,9 +16,19 @@
 
 ## Description
 
-Plays the voices of the turrets and GLaDOS from Portal.
+> GModCollection Comment: It plays the voices of the turrets and GLaDOS. The pictures of the author are lost.
 
-- Right mouse button: choose another sound
-- `E`: play the sound
+Hello,
 
-It needs the sounds from Portal.
+This is my first release (not originally first E2)
+
+### Controls
+
+- `E` = To Play the Sound
+- `Mouse2` = To Switch between the Sounds
+
+### Requirement
+
+The Portal Sounds: Ultimate Portal Sounds (garrysmod.org)
+
+Thanks to wiseguy for the upload

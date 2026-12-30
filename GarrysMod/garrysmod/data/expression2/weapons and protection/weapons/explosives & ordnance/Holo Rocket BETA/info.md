@@ -15,11 +15,17 @@
 
 ## Description
 
-A rocket made of holograms that flies up, falls down and explodes. Made with help from Jacoby and Haza.
+> GModCollection Comment: When it hits a player it uses the ULX command `ulx slay`, so that only works if you are allowed to use it.
 
-When it hits a player it uses the ULX command `ulx slay`, so that only works if you are allowed to use it.
+Hello there again, my holo rocket is almost done
 
-### Commands
+Credits: Me, Jacoby, and Haza thx
 
-- `launch`: fires the rocket
-- `reset`: starts again
+### To Use
+
+- say `launch` to fire it
+- say `reset` to reset the e2
+
+And please don't say you made it!
+
+Enjoy!

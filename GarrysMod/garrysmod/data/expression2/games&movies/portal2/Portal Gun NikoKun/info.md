@@ -26,7 +26,7 @@ Hold the physics gun or gravity gun.
 - `Right click`: orange portal
 - `Use`: closes the portals
 
-If the portals look black, spawn an RT camera and remove it again. The author lets everyone use and change it with credit. gabe2k2 and Maso helped with it.
+If the portals look black, spawn an RT camera and remove it again. If the gun or the holograms spawn in a strange way, spawn the chip again. The author lets everyone use and change it with credit. gabe2k2 and Maso helped with it.
 
 Video:  
 [YouTube - NikoKun's Wire E2 portal gun.](https://www.youtube.com/watch?v=nD0AdEFsVD8)

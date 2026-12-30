@@ -19,18 +19,38 @@
 
 ## Description
 
-A tiny plane made of holograms, with a doll as the pilot. This is version 1.1, with better controls and the sound of the wind.
+> GModCollection Comment: Without `holoModelAny` the chip removes itself.
 
-The server needs the setting `wire_holo_modelany 1`. Without it, the chip removes itself.
+My Latest Expression2 (E2). I hope you guys enjoy it.
 
-### How to wire
+### Updated V1.1!
 
-1. Place a chair
-2. Place an Adv. Pod Controller and link it to the chair
-3. Place a Cam Controller and link it to the chair
-4. Wire `Seat` to the Adv. Pod Controller
-5. Wire `Cam` to the Cam Controller
-6. Wire `Driver` to `Entity` of the pod controller
-7. Wire `Activated` of the Cam Controller to `Active` of the pod controller
+- Better Controls.
+- Wind Sound.
+
+### To Do
+
+- Firing.
+- Minigame.
+- Better Controls.
+- Optimizing.
+
+### How to Wire
+
+1. Spawn a Chair.
+2. Spawn an Adv Pod Controller and link it to the chair.
+3. Spawn a Cam Controller and link it to the chair.
+4. Wire the `Seat` to the Adv Pod.
+5. Wire the `Cam` to the Cam Controller.
+6. Wire `Driver` to Pod Controller `Entity`
+7. Wire Cam Controller `Activate` to Pod Controller `Active`
+8. Enjoy
+
+How to Enable HoloModelAny = `wire_holo_modelany 1`  
+Note: Not sure if it's correct =P.
+
+### Video
+
+[YouTube - Gmod FailCake Baby Plane E2 =)](https://www.youtube.com/watch?v=3GDZAvniC0o)
 
 ![image1](./image1.jpg)

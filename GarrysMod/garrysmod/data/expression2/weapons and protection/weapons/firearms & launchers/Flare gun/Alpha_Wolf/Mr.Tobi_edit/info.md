@@ -5,7 +5,7 @@
 ### Author
 
 - Author: Alpha_Wolf
-- Aliases: Alpha_Wolf.ãƒ¯ã‚¦
+- Aliases: Alpha_Wolf.ワウ
 
 ### Edited
 

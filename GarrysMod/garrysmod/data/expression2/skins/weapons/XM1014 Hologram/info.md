@@ -15,4 +15,6 @@
 
 ## Description
 
-A copy of the XM1014 shotgun made of holograms. It is only a model, attached to the chip.
+> GModCollection Comment: The pictures of the author are lost.
+
+This is an XM1014 replica made by holograms. It is all parented to the e2, you can change that. The colors are on it, not done so well, so you can change those too.

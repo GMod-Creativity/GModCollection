@@ -17,9 +17,22 @@
 
 ## Description
 
-> GModCollection Comment: The text below is the explanation of the author from the code.
->
-> Arrows show which switches are near you, and the green one is chosen. It turns off when the train goes faster than 30 km/h. You can change this and the distance at the start of the code.
+> GModCollection Comment: The green arrow is the switch that is chosen. The chip turns off when the train goes faster than 30 km/h. You can change this and the distance at the start of the code. The instructions are the author's own, from the code.
+
+Hey there!
+
+This E2 will allow the user to simply switch Tracks or activate map buttons without exiting their vehicle and will work without any map-specific setup. In-Depth instructions are included in the E2 file for usage and setup.
+
+### Features
+
+- Creates clearly visible pointers over switches & buttons within a predefined radius. (Configurable)
+- Can press E on switches remotely with the use of a wire User.
+- Auto shutdown if the speed of the chip is over a set amount. (Configurable)
+- Adjustable pointer height.
+- Low operation usage (30-60ops)
+- Simple to use.
+
+Enjoy! ^^
 
 ### Instructions
 

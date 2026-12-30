@@ -16,4 +16,10 @@
 
 ## Description
 
-A Santa hat that stays on your head when you look around. Change `Radius` in the code to make it bigger or smaller.
+> GModCollection Comment: Change `Radius` in the code to make it bigger or smaller. The pictures of the author are lost.
+
+Well, my first contraption here, in this case a holo that I made today... I made this because I got sick of seeing people make a santa holo and simply parent it above their head... Those made me laugh and think fail... So I present my santa holo hat that stays with your head...
+
+Yes I know the ball is slightly off. You can fix that if you would like. I am just not in the mood to find the exact location... It takes forever, trust me...
+
+Have fun!

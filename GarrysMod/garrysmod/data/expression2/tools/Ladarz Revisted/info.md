@@ -20,25 +20,41 @@
 
 ## Description
 
-A newer version of Ladarz that builds stairs. You can choose how many steps you want, or the chip measures it for you. It needs PropCore.
+> GModCollection Comment: It builds stairs and needs PropCore. The code is the version from the Pastebin link in the post.
 
-### Controls
+YEAH! YEAH! YEAH!
 
-Hold the crowbar:
+I went back to my Ladarz e2 and worked on it for hours. It will now take Chat Commands for how long you want it to be.
 
-- Left and right mouse button: turn 90 degrees
-- `E`: spawn the steps
-- `R`: remove the chip
-- Crouch: parent the steps to the chip
+BUT!!!!!!!
 
-### Commands
+It can also use a ranger to detect how many steps you need.
 
-- `Deg <number>`: how much the stairs turn, from 1 to 5
-- `S <number>`: how many steps
-- `S DYS`: let the chip calculate the number of steps
-- `Set`: use the calculated number
+### New Controls
 
-The commands need the right capital letters.
+All need the Crowbar.
 
-Video:  
+- `Mouse 1`: spin 90 degrees right
+- `Mouse 2`: spin 90 degrees left
+- `E`: Spawns step(s)
+- `R`: Deletes e2
+- `Crouch`: parents steps to E2 entity
+
+Chat (case sensitive):
+
+- `Deg #`: sets the degree, make it just like 1-5 no decimals. 6+ makes it annoying.
+- `S #`: Tells it how many steps you want it to spawn
+- `Set`: Locks in the Automation magic number
+- `S DYS`: Tells the E2 to do the math itself.
+
+### Notes
+
+- Derp-ups: if you undo a step, it doesn't delete that step from the array or position counter. May not work on certain servers/maps. Someone inform me if it spawns weirdly with the map & server name.
+- I made a new thread because of paranoia :3
+- Edit#1: It goes **down**, I found it easier to make it that way.
+- Edit#2: MAJOR FIX IN CALCULATIOOOOOOOOOOOOOOOOOOOONS plus a DL page.
+- Edit#3: VIDEEEEEEEEEEEEEEOOOOOOOOOOOOOO
+
+### Video
+
 [YouTube - Ladarz: Fixed](https://www.youtube.com/watch?v=bbYwptJC0CA)

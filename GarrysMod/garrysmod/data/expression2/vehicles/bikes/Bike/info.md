@@ -16,11 +16,8 @@
 
 ## Description
 
-A bicycle that you can ride. Wire `Seat` to a chair, and the chip puts the chair on the bike.
+> GModCollection Comment: Drive with `W` and `S` and steer with `A` and `D`. It also needs PropCore. The line for E2Power is in the code, but it is turned off. The video is no longer online.
 
-### Controls
+This is just a bike. You must connect chair to "Seat:entity" input.
 
-- `W` and `S`: forward and backward
-- `A` and `D`: steer
-
-It needs PropCore and constraintcore to weld the chair. There is also a line for E2Power in the code, which is turned off.
+You need constraintcore or E2Power for auto weld seat.

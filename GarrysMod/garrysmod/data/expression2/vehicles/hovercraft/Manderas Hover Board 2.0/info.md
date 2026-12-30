@@ -18,7 +18,14 @@
 
 ## Description
 
-A hover board that can jump, do tricks in the air and grind. It also follows the slope of the ground. Wire `APC` to an adv. pod controller.
+> GModCollection Comment: Wire `APC` to an adv. pod controller.
 
-Video:  
+Hi, I decided to develop a second version of my Hover Board! After some time and effort I came up with this. The first version could drive around, jump and do tricks in the air. So, what's new with 2.0? I updated the Model, made it a lot more ops efficient and also gave it some sweet new features such as Grinding and making the angle adjust to the surface. I added a lot more but instead of me writing it all here you can download it and see for yourself! ^^
+
+Tell me what you think, any feedback is appreciated!
+
+Mandera
+
+### Video
+
 [YouTube - Garry's Mod Hover Board 2.0](https://www.youtube.com/watch?v=x3RIiKfWkbY)

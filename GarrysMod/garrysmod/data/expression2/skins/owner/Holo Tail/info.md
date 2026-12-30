@@ -15,9 +15,20 @@
 
 ## Description
 
-A tail made of holograms that follows you. It turns red and points up when you shoot, and black when you are dead.
+> GModCollection Comment: How to use it:
+>
+> - `!1 red`: change the color of tail number 1
+> - `!1 <name>`: give tail number 1 to another player
+>
+> The pictures of the author are lost.
 
-- `!1 red`: change the color of tail number 1
-- `!1 <name>`: give tail number 1 to another player
+Well I guess this is my first official release. Most of the tail is taken from an e2 with a nameless owner. You can change the amount of sections, but any more than 10 causes the dead part to break the e2. Any criticism or optimization tips are appreciated.
 
-More than 10 parts can break the chip. It is based on the holo whip of Flieboy.
+- Shooting causes it to turn red and point up.
+- Being dead causes it to turn black and fall to the ground.
+
+It's on the toybox too.
+
+NOTE: the E2 toybox will have the most up to date version..
+
+Credit to Flieboy, for making the original holo whip.

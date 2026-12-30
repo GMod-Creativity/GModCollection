@@ -20,16 +20,19 @@
 
 ## Description
 
-Drive around as a watermelon that talks and can explode.
+> GModCollection Comment: Wire `Pod` to the wirelink of an advanced pod controller and `Cam` to the wirelink of a cam controller. It needs PropCore.
+>
+> - `W`, `A`, `S`, `D`: roll
+> - `Space`: jump
+> - `Alt`: first or third person view
+> - `Shift`: explode
 
-### Controls
+I got bored and decided to play TTT. When I died on a map my spectator view was redirected to an obstacle course for watermelons. That inspired me to make this.
 
-- `W`, `A`, `S`, `D`: roll
-- `Space`: jump
-- `Alt`: first or third person view
-- `Shift`: explode
+Feel free to leave any criticism to my e2. If all the time for me to make this was combined instead of short periods of fine-tuning and improvements it would be about 1-2 hours of work.
 
-Wire `Pod` to the wirelink of an advanced pod controller and `Cam` to the wirelink of a cam controller. It needs PropCore.
+Sorry for such a small thread. There isn't much to the code anyways.
 
-Video:  
+### Video
+
 [YouTube - Controllable Watermelon](https://www.youtube.com/watch?v=xinf5Y_tKXg)

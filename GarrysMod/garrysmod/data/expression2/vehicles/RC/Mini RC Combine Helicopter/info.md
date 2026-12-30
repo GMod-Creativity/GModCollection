@@ -20,16 +20,22 @@
 
 ## Description
 
-A very small Combine helicopter that you can fly. It is based on code by woweno. The part that checks for HoloModelAny is by FailCake. It needs HoloModelAny, and removes itself without it.
+> GModCollection Comment: The dupes and pictures are lost, so you have to wire it yourself. Wire `Pod` to the wirelink of the pod controller, `Cam` to the wirelink of a cam controller and `Fire` to a turret.
+>
+> - `combine-helicopter-chair.txt`: the version for a chair
+> - `combine-helicopter-rc.txt`: the version for the remote controller
+>
+> **Controls**
+>
+> - `W`, `A`, `S` and `D`: fly
+> - `Space` and `Alt`: up and down
+> - `Shift`: go faster
+> - Left mouse button: shoot
 
-- `combine-helicopter-chair.txt`: fly it from a chair
-- `combine-helicopter-rc.txt`: fly it with a remote controller
+Hai, I see you like cheese, sheep, and cats :3
 
-The dupes are lost, so you have to wire it yourself. Wire `Pod` to the wirelink of the pod controller, `Cam` to the wirelink of a cam controller and `Fire` to a turret.
+So I'ma tell you about my "new" E2! I admit, I did not make this full code, so if you moderators, failcake, woweno, or someone who claims I have code in here from them, I will try to force myself to give in and take it down.
 
-### Controls
+So, what it is, is a RC Mini Combine Helicopter from HL2.
 
-- `W`, `A`, `S` and `D`: fly
-- `Space` and `Alt`: up and down
-- `Shift`: go faster
-- Left mouse button: shoot
+OK, I have 2 versions, 1 is chair controlled, another is specially coded to work with the remote controller.

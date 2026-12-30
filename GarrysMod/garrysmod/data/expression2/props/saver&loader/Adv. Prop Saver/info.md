@@ -15,8 +15,12 @@
 
 ## Description
 
-Saves the props around the chip in a file and spawns them again later. It remembers the model, position, color, material and skin.
+> GModCollection Comment: It saves the props around the chip in a file and spawns them again later. It remembers the model, position, color, material and skin, but not the wires.
+>
+> A menu opens on your screen. Choose a size, click `Scan`, type a name and click `Save`. With `Load` and `Spawn` you get the props back.
+>
+> Derma is the E2 Derma addon. The pictures of the author are lost.
 
-A menu opens on your screen. Choose a size, click `Scan`, type a name and click `Save`. With `Load` and `Spawn` you get the props back.
+Another test with Expression 2.
 
-It needs PropCore and the E2 Derma addon. It does not save wires.
+Needs PropCore and Derma.

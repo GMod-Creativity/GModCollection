@@ -18,11 +18,18 @@
 
 ## Description
 
-A quadrotor made of holograms that you can fly, with a gun.
+> GModCollection Comment: How to use it:
+>
+> - `W`, `A`, `S`, `D`, `Space` and `Shift`: fly
+> - `Mouse 1`: fire
+> - Wire `Pod` to the wirelink of a pod controller and `TURR` to the wirelink of a wired turret
+>
+> The video of the author is private now.
 
-### Controls
+Today I decided to waste my life on GarrysMod once again. So I made a QuadRotor today!
 
-- `W`, `A`, `S`, `D`, `Space` and `Shift`: fly
-- Left mouse button: fire
+Requirements: holoModelAny, Propcore.
 
-Wire `Pod` to the wirelink of a pod controller and `TURR` to the wirelink of a wired turret. It needs PropCore, and `holoModelAny` has to be on. It uses models and sounds of Team Fortress 2 and Half-Life 2.
+Uses TF2 and HL2 assets.
+
+Tell me what you think!

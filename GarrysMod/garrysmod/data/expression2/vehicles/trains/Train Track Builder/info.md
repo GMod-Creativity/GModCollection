@@ -20,21 +20,27 @@
 
 ## Description
 
-Builds train tracks with the track props of SProps.
+> GModCollection Comment: It needs PropCore and SProps. The pictures of the author are lost.
 
-### Instructions
+Basically all it does is build train tracks, plain and simple. Currently there are only sprops tracks.
 
-1. Spawn a chair, and link a pod controller and a cam controller to it
-2. Spawn the chip on the chair
-3. Spawn a train track prop of SProps
-4. Sit in the chair and left click the prop to select it
+### Setup
+
+1. Spawn any chair/vehicle
+2. Spawn Pod Controller on the chair and link it to the chair
+3. Spawn Cam Controller on the chair and link it to the chair
+4. Spawn the E2 on the chair, that's it
+5. Spawn any supported train track prop
+6. Sit in the chair and select the spawned prop using left mouse click.
 
 ### Controls
 
-- `W`, `A`, `S`, `D`, `Space`, `Shift` and `Ctrl`: move around, like noclip
-- Mouse wheel: choose the next piece of track
-- Left mouse button: select a track, or its other end
-- Right mouse button: change the end of the new piece
-- `Alt`: spawn the new piece
+- **W/A/S/D/Space/Shift/Ctrl:** Move around the space, similar to noclip controls. Ctrl is togglable.
+- **Mouse Wheel Up/Down:** Switch the ghost prop model
+- **Left Mouse:** Select the track/Switch the selected prop joint (if clicked on already selected prop)
+- **Right Mouse:** Switch the ghost prop joint
+- **Alt:** Spawn new track in place of the ghost prop.
 
-It needs PropCore. The last piece that closes a circle has to be placed by hand.
+The only problem this track builder has is connecting the ends of tracks, you'll have to do it manually.
+
+I was planning to add more props, but after I added sprops I got tired of it. It was really time consuming to get the correct joint position using Precision Tool.

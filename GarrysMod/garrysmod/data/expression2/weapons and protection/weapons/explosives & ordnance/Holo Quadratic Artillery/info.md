@@ -15,11 +15,8 @@
 
 ## Description
 
-Shoots a hologram in an arc to a target and shows the path with cones. It is only a hologram, so it does no damage.
+> GModCollection Comment: It is only a hologram, so it does no damage. At the top of the code you can change how high the arc is and how fast it goes.
 
-### How to use
+Here is some random artillery type thing I made over the weekend. Fire, well, fires the "shell". Target is the target to attack, as an entity. The outputs are just for debugging purposes.
 
-1. Wire `Target` to an entity
-2. Wire `Fire` to a button
-
-At the top of the code you can change how high the arc is and how fast it goes.
+I know the part to get XMult/YMult is horrible and un-optimized, and I'm sure there is a way to condense all the if/else statements into a single calculation (maybe using some trig functions), but whatever. I would appreciate any feedback on the code.

@@ -17,6 +17,24 @@
 
 ## Description
 
-A drum kit made of holograms. Place an officer chair with an adv. pod controller, place the chip on the chair and wire `Chair` to the controller.
+> GModCollection Comment: The picture of the author is lost.
 
-Play with `W`, `A`, `S`, `D`, `R` and `Space`. Type `!drums` to change the sounds.
+### Description
+
+It's a holographic drumkit with interchangeable sounds.
+
+### Instructions
+
+1. Spawn an officer chair
+2. Attach an adv pod controller to it
+3. Link the controller
+4. Spawn the E2 on it
+5. Wire the E2 to the pod controller
+
+The controls are `W`, `A`, `S`, `D`, `R`, `Space`. Type `!drums` to change the sounds.
+
+### Blurb
+
+Currently it only has two sound sets that are changeable using chat commands (`!drums`); metal and cardboard, but I'll be adding more in the future. I'm also working on a "Normal" soundset as you can see in the E2, that uses sounds that sound realistically like a drumkit.
+
+I also plan to add a drumkit frame so it looks nicer.

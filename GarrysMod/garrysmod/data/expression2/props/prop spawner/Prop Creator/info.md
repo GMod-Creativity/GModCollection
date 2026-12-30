@@ -19,21 +19,32 @@
 
 ## Description
 
-Spawn, move and color props with chat commands and your mouse. It can also save a contraption and load it again, but without welds. It needs PropCore.
+> GModCollection Comment: It needs PropCore. The folder in the text is now `garrysmod/data/e2files/`, and `prop.txt` can be an empty file. The video of the author is lost.
+>
+> More commands from the code:
+> - `on` and `off`: turn moving with the mouse on or off
+> - `clone <x, y or z>`: copies the prop next to it
+> - `axis <x, y, z or off>`: only move in one direction
+> - `angle <p> <y> <r>` and `color <r> <g> <b>`: change the prop
+> - `save` and `load`: save or load everything
+>
+> About the files:
+> - `prop-creator.txt`: the main chip
+> - `prop-creator-save-chip.txt`: the duplicate save chip
 
-First make an empty file `prop.txt` in `garrysmod/data/e2files/`.
+You should make prop.txt in `garrysmod\garrysmod\data\e2files\` to use it.
 
-### Commands
+This is prop creator, and it includes duplicating props (actually, it doesn't have welds and a vehicle is changed to a prop).
+### Usage
+- You can spawn a PHX panel (tile) by typing create [size] (EX. `create 2*2`)
+- You can move a prop by clicking the right mouse button and dragging it
 
-- `on` and `off`: turn moving with the mouse on or off. Hold `Mouse 2` on a prop to move it
-- `create <size>`: spawns a PHX plate, for example `create 2*2`
-- `clone <x, y or z>`: copies the prop next to it
-- `axis <x, y, z or off>`: only move in one direction
-- `angle <p> <y> <r>` and `color <r> <g> <b>`: change the prop
-- `save` and `load`: save or load everything
+WARNING: the code is too dirty and includes useless variables
+### Usage of the duplicate save chip
+1. First, make suitable distance (chip to props)
+2. Wire chip and undermost prop (and the chip should be at the ground)
+3. Delete chip (2 seconds later)
+4. Spawn main chip
+5. Type "load" and wait for a few seconds
 
-### Copy a contraption
-
-1. Put the save chip on the ground near the contraption and wire `E` to the lowest prop
-2. Remove the save chip after 2 seconds
-3. Spawn the main chip and say `load`
+Thanks for viewing this thread

@@ -18,4 +18,8 @@
 
 ## Description
 
-A sword made of holograms that takes the place of your crowbar. You see it when you hold the crowbar, and it does the same damage as the crowbar.
+> GModCollection Comment: The picture of the author is lost.
+
+As the title says it's an e2 sword I made with holos and it parents over the crowbar. It does the same damage as the crowbar.
+
+I will try to improve the sword when I can.

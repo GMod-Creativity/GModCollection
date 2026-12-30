@@ -15,9 +15,13 @@
 
 ## Description
 
-A giant explosion of holograms that keeps growing. It does no damage. The author warns that you need a good computer or low settings.
+> GModCollection Comment: It is an explosion of holograms, so it does no damage.
 
-Type `wire_holograms_size_max 9000` in the console first, otherwise the holograms stay small.
+OK this is my First thread
+
+This is the Atomic bomb I made when I was bored. I will give you the code but it requires all settings down or a good rig, and use this command in console to work: `wire_holograms_size_max 9000`
+
+**BTW I'm making other bombs realistic too**
 
 ![image1](./image1.jpg)
 

@@ -15,10 +15,18 @@
 
 ## Description
 
-A small menu for ULX that is always at the bottom of your screen. Hold `C` to use it.
+> GModCollection Comment: You can slap, whip, blind, freeze, jail, ragdoll, ignite, bring, kick and ban players, and turn god mode on or off.
 
-You can slap, whip, blind, freeze, jail, ragdoll, ignite, bring, kick and ban players, and turn god mode on or off.
+I wanted to make something with the amazing [E2 Derma](https://web.archive.org/web/2012/http://www.wiremod.com/forum/e2-development/12386-e2-derma.html) addon for Wiremod. This is what I came up with. For anyone who runs their own server and uses ULX for administration, you will likely find this addon useful. This creates an essentially compact view of the "!menu", which is visible at all times at the bottom center of your screen. Just hold `C` and use the commands - I've tested them all (except I haven't actually kicked or banned anyone, but the confirmation dialog works, and the commands are in place). Haven't had any other people join my server, so not positive that the player list works... But I'm 90% sure it does.
 
-It needs ULX and the E2 Derma addon, and `wire_expression2_concmd` has to be on. The page for maps is not finished.
+You will need the E2 Derma scripts on the link above for this to work. And the server will too, I'm sure.
+
+You also need to enable `wire_expression2_concmd` in the console so the console commands work. This option is clientside I believe.
+
+There's some leftover code that doesn't affect the script. I was going to make a map menu, but couldn't find a function to get the list of maps.
+
+Maybe someone will find this useful. Personally, I just think the E2 Derma needs more love.
+
+EDIT: Updated 8pm Oct 25 09
 
 ![image1](./image1.jpg)

@@ -18,6 +18,19 @@
 
 ## Description
 
-A missile that you can put on a plane or helicopter. It drops, starts its engine after a second and flies on until it hits something. You can shoot again after 5 seconds.
+> GModCollection Comment: Wire `Fire` to a button. You can shoot again after 5 seconds. The missile also works without the sounds. The two videos of the author are private now.
 
-Wire `Fire` to a button. It needs PropCore and `holoModelAny`. The sounds are from ACF and WAC, the missile also works without them.
+Made a semi realistic missile for gmod, useful for mounting on aircraft or helicopters. Acts a bit more like a rocket than a missile but is still pretty fun to use.
+
+BETTER SOUND QUALITY!
+
+### Requirements
+
+- UWSVN
+- WireSVN
+- Propcore enabled and holoModelAny enabled
+
+Optional requirements (sounds):
+
+- ACF
+- WAC

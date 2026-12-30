@@ -21,11 +21,16 @@
 
 ## Description
 
-The voice of the HEV suit from Half-Life. It warns you when your health or armor is low, when you are on fire and when you die.
+> GModCollection Comment: It warns you when your health or armor is low, when you are on fire and when you die.
 
-It needs the `fvox` sounds of Half-Life 1 or Half-Life: Source. The sounds of Half-Life 2 do not work. The author called it a work in progress.
+I am currently working on a HEV E2. This E2 will tell you your HP and armor. It's a basic E2 to simulate the HEV from Half Life. I really appreciated the idea of the HEV from HL2 and thought it needed some way to return, so here you go. :3
 
-Video:  
+These are NOT default HL2 sounds! You need to add the Fvox sounds from Half Life 1 or Half Life Source.
+
+Keep in mind this is a work in progress and I will be adding more in the future.
+
+### Video
+
 [YouTube - GMod E2: HEV Demonstration](https://www.youtube.com/watch?v=Mm-8HFl46cU)
 
 ![image1](./image1.jpg)

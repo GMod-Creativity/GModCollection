@@ -16,6 +16,8 @@
 
 ## Description
 
-The Target Finder of Wiremod, but made completely in Expression 2. It has almost the same options and gives you the target, its position and how many targets there are.
+> GModCollection Comment: Change the options at the top of the code, such as `Range`, `FindNPCs`, `TargetProps` and `PaintTarget`. Use `SwapTarget` to go to the next target.
 
-Change the options at the top of the code, such as `Range`, `FindNPCs`, `TargetProps` and `PaintTarget`. Use `SwapTarget` to go to the next target.
+Seen a lot of people asking for a Target Finder made from nothing but E2 so I decided to write this up this morning. It has every option that the normal wiremod Target Finder has except the number of entities to track (didn't put it in because it's useless). Haven't tested it much so please write back with any bugs you find.
+
+It has a single input for swapping targets and all of the other outputs are for Target Data. Hopefully this will teach some of the newer members how to use entity discovery.

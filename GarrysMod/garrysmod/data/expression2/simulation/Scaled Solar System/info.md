@@ -15,6 +15,14 @@
 
 ## Description
 
-The sun and the eight planets with their real sizes, distances and speeds compared to each other. All planets have a trail, because most of them are very small.
+> GModCollection Comment: You can change `Scale` and `Speed` in the code. The video of the author is lost.
 
-You can change `Scale` and `Speed` in the code. With a big scale, Neptune does not fit on the map. With a small scale, you only see the trails.
+So, good fun, I was bored in the wee hours of the morn, and I decided to make an accurately scaled solar system model. I actually went around the interwebs collecting information on distance from sun, time of orbit, size, etc. It only includes the planets and the sun. It has trails on all of the planets, though they are larger on the Jovians. I did not include Pluto. The orbits do not have accurate eccentricity or tilt, and the planets don't spin (because they're spheres, you wouldn't have noticed at their sizes).
+
+Realize that this IS accurate sizing, and don't complain about how small the planets are.
+
+I did not choose to include the rings on Uranus or Neptune, as they would have been barely noticeable at that size and alpha. I did, however, include those on Saturn.
+
+I had to scale down the model to find Neptune, it didn't fit on flatgrass at its scale during the beginning. At some scales the planets will become too small to see, and only their trails will be left.
+
+Have fun!

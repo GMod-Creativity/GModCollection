@@ -18,6 +18,25 @@
 
 ## Description
 
-Blows up bombs before they reach you. It looks for the MK82, WW2 bomb, amraam and explosive barrel within 2500 units. Every blocked bomb takes energy from the shield, and it starts again when it is empty. Your own props are not blocked.
+> GModCollection Comment: It blocks bombs within 2500 units, but not your own. Every blocked bomb takes energy from the shield, and it starts again when it is empty. The video of the author is private now.
 
-It needs PropCore, and Portal 2 for the sounds. The shield itself is turned off in the code: remove the `#` before `holoCreate(1)` to see it.
+Tis finished!
+
+### Blocks
+
+- MK82
+- WW2Bomb
+- Amraam
+- the HL2 explosive barrel
+
+If you want the particles and the holo, remove the '#' by the holoCreate(1) and all the particle functions (was disabled for compatibility on most servers)
+
+### Requirements
+
+- Portal 2 (mounted)
+- Propcore
+
+Optional:
+
+- Server with modified max scale for holos
+- Server with the particles extension

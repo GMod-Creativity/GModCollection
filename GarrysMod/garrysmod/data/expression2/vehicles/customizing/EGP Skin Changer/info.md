@@ -15,10 +15,21 @@
 
 ## Description
 
-A screen with two buttons to change the skin of a vehicle.
+> GModCollection Comment: The dupe and the pictures are lost, so you have to wire it yourself:
+>
+> - `EGP`: the wirelink of an EGP screen
+> - `Ent`: the vehicle, for example from a ranger
+> - `X`, `Y`, `Use` and `Active`: where you point on the screen and if you click
 
-The dupe is lost, so you have to wire it yourself:
+Hey guys,  
+here's my second release. It's a skin changer for vehicles with an EGP menu.
 
-- `EGP`: the wirelink of an EGP screen
-- `Ent`: the vehicle, for example from a ranger
-- `X`, `Y`, `Use` and `Active`: where you point on the screen and if you click
+### Instructions
+
+1. Spawn the adv. dupe
+2. Put a vehicle on the prop (over the ranger)
+3. Go to the egp screen and choose your skin
+4. ???
+5. Profit
+
+Have fun

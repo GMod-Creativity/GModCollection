@@ -19,6 +19,6 @@
 
 ## Description
 
-A rocket pod like the one in Battlefield 3, with 15 rockets. Wire `Fire` and `Reload` to buttons or a pod controller. `Ammo` shows how many rockets are left.
+> GModCollection Comment: It has 15 rockets. Wire `Fire` and `Reload` to buttons or a pod controller. `Ammo` shows how many rockets are left. It needs PropCore.
 
-It needs PropCore.
+Seeing that my disgusting 'Universal Rocket Chip' was glitchy and useless, I've decided to release my follow up! It's called the Rocket Pod, based off BF3.

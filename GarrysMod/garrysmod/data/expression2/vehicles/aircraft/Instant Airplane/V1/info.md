@@ -18,4 +18,8 @@
 
 ## Description
 
-The first version of the instant airplane. It only works on seats.
+> GModCollection Comment: This is the first version. The video of the author is private now.
+
+Yet another expression two that I made when I was bored.
+
+Note: This Expression 2 only works on seats and will be constantly updated because it is a W.I.P.

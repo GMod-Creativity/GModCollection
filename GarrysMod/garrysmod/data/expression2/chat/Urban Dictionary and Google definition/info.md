@@ -15,7 +15,7 @@
 
 ## Description
 
-Two chips that look up what a word means. Say `define <word>` to get the answer in chat, from Urban Dictionary or from Google.
+Two chips that look up what a word means. Say `define <word>` to get the answer in chat, from Urban Dictionary or from Google. Long answers are cut off at 125 characters.
 
 Type these two lines in the console first:
 

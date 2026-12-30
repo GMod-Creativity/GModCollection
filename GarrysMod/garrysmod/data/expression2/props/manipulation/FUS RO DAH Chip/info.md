@@ -15,11 +15,12 @@
 
 ## Description
 
-Push a prop away with your voice, like in Skyrim. TeamKill4 helped with the code. It needs PropCore to spawn the crate.
+> GModCollection Comment: It needs PropCore to spawn the crate. TK4 is TeamKill4, who helped with the code.
 
-### Chat commands
+First and foremost, I would like to declare that for all intents and purposes this is **NOT** a minge chip. If you would like to use it as a minge chip, then hey ho let me tell you that on most servers you can NOT use applyForce on other players' props even if you are an admin.
 
-Use capital letters:
+Anyway, greetings wiremod community. This e2 is basically an e2 to spawn a crate and push props around in a parabolic shape.
 
-- `FUS RO DAH`: push away the prop in front of you
-- `PROPPUS CREATUS CRATEUS`: spawn a crate where you look
+Self explanatory on how to use it; just place it down and say `PROPPUS CREATUS CRATEUS` to spawn a crate. To make it blast away, you say `FUS RO DAH`. Yes, this is case sensitive, etc. so you cannot say FUS RO DAH! (with exclamation mark) or FuS RO DAH (odd case)
+
+PS: Pretty self explanatory; Please credit me and TK4

@@ -19,7 +19,7 @@
 
 > GModCollection Comment: The text below is the explanation of the author from the code.
 >
-> It has three EGP screens where players can send messages to each other. A message can be 25 characters long.
+> It has three EGP screens where players can send messages to each other. A message can be 25 characters long. You hear a sound when someone replies. Screens 2 and 3 can hang on a wall.
 >
 > Each screen has its own keyboard: wire `Memory`, `Memory2` and `Memory3` to the keyboards, `User`, `User2` and `User3` to their users and `WL1`, `WL2` and `WL3` to the wirelinks of the screens. Press `Enter` to send a message and `Delete` to clear it.
 >

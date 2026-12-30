@@ -17,19 +17,28 @@
 
 ## Description
 
-A remote controlled car that can drive on walls and ceilings. A gnome appears as the driver when you get in the seat.
+> GModCollection Comment: The dupe of the car is lost. Wire `Base` to the base of the car, `W1` to `W4` to the wheels, and `Pod` and `Cam` to the wirelinks of a pod controller and a cam controller.
+
+"What makes this car so special?" I hear you ask.  
+Well, it can climb walls/ceilings, and has fancy TF2 effects.  
+Those are two things.  
+Not sure what else though...  
+Oh right, a gnome driver appears upon seatificatiomism.
 
 ### Controls
 
-- `W`, `A`, `S`, `D`: drive and steer
-- `Space`: jump
-- `Shift`: turbo
-- `R`: flip the car
-- Left mouse button: wall climbing on or off
+- WSAD - Basic car controls
+- Space - Jump
+- Mouse1 - Toggle wallclimbing
+- Shift - Turbo
+- Reload - Flip car
 
-Wire `Base` to the base of the car, `W1` to `W4` to the wheels, and `Pod` and `Cam` to the wirelinks of a pod controller and a cam controller. It uses effects of Team Fortress 2. The dupe of the car is lost.
+Please let me know what you think, and have fun.
 
-Video:  
+Note: There is no charge/battery system in this one. I found it would make it less fun.
+
+### Video
+
 [YouTube - Garry's mod: ShadowBrains RC Car](https://www.youtube.com/watch?v=4vTagXPoZC4)
 
 ![image1](./image1.jpg)

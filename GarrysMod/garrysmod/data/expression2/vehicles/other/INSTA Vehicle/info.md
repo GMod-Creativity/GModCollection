@@ -15,10 +15,14 @@
 
 ## Description
 
-Turns a chair into a hovering vehicle. Place the chip on a chair and sit down. It does not work on the jeep, the airboat or other cars.
+> GModCollection Comment: It does not work on the jeep, the airboat or other cars. The pictures of the author are lost.
+>
+> - Left mouse button: forward
+> - Right mouse button: back
+> - Mouse: turn
 
-### Controls
+Oh hey!
 
-- Left mouse button: forward
-- Right mouse button: back
-- Mouse: turn
+This is my INSTA Vehicle. This E2 allows you to instantly turn a chair into a vehicle.
+
+It's simple as 1.2.3 just place the E2 on a chair and drive

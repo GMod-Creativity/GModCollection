@@ -15,11 +15,15 @@
 
 ## Description
 
-A trip wire that blinds a player who walks through it with a white hologram for 15 seconds. It also plays an alarm and tells you who it was. It does not work on your friends list. It was the first thing that the author released.
+> GModCollection Comment: The white hologram blinds a player for 15 seconds.
 
-### Chat commands
+Hey guys this is my first release of anything I've ever made so I hope you like it!
 
-- `-add NAME`: add a friend
-- `-remove NAME`: remove a friend
-- `-friends`: show your friends
-- `-clear`: remove all friends
+Basically this is a tripwire that flashes the person who crossed it with a hologram and warns you. Your friends list is the list of people who it does not go off on.
+### Commands
+- `-clear`: clears all your friends from the list
+- `-friends`: prints all your friends' names in the chat box
+- `-add NAME`: insert all or part of a name where NAME is to add that friend to your friends list
+- `-remove NAME`: insert all or part of a name where NAME is to remove that friend from your friends list
+
+Enjoy!!!!!

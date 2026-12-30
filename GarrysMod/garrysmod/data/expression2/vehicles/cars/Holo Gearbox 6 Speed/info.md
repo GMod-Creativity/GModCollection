@@ -18,15 +18,19 @@
 
 ## Description
 
-> GModCollection Comment: The text below is the explanation of the author from the code.
->
-> It is a gear stick with 6 gears that moves like a real one, with sounds. The clutch goes by itself when you change gears. It needs ACF for the sounds and SProps for the models.
->
-> Wire `GearUp` and `GearDown` to the keys that you want to use. The time to change gears and the sounds can be set at the top of the code.
->
-> The author knew of one problem: you have to press twice to go up a gear.
+> GModCollection Comment: Wire `GearUp` and `GearDown` to the keys that you want to use. The time to change gears and the sounds can be set at the top of the code. It also needs SProps for the models. The part "Instructions" is the author's own, from the code. The pictures of the author are lost.
 
-### INSTRUCTIONS
+Hey there, a while back I made a holo gearbox which is semi realistic, as in the clutch is automatically engaged when you change gears, you don't need to manually control it, this is perfect for acf engines, but your e2 engines can easily be adapted to use it.
+
+IMPORTANT: For the code given, you need ACF for the sounds! (however, you can change these to whatever you wish.)
+
+You need to wire gear from your acf gearbox or E2 engine gear to the holo gearbox, the gears are managed inside the chip, as well as clutch, if wired.
+
+There's a small bug in the code, causing you to need to double click to gear up, I got used to this quickly, but I'll try and fix it when I get time.
+
+It has realistic gear shifting movements and sounds, which is the main reason I made it. Uses arrays to shift between gears for simplicity. Hope you like it!
+
+### Instructions
 
 - First, choose the settings you wish to use with the e2.
 - Wire Gear and Clutch of your acf gearbox / e2 engine / prop engine to the Gear output on the chip, for realistic shifting.

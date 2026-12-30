@@ -15,6 +15,9 @@
 
 ## Description
 
-A Claymore mine made of holograms. Spawn the chip and wait until someone comes too close, then it explodes. It needs PropCore.
+> GModCollection Comment: It needs PropCore. If the author's name is taken out of the code, the chip makes you say in chat that you steal credit.
 
-If the author's name is taken out of the code, the chip makes you say in chat that you steal credit.
+Hello everyone.
+
+I made some claymore m18 because I was bored.  
+All you got to do is spawn the e2 and wait till someone is stupid enough to walk in the explode range.

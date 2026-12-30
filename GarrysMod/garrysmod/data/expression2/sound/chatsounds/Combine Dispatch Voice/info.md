@@ -15,8 +15,15 @@
 
 ## Description
 
-Sounds of the Combine and Dr. Breen from Half-Life 2.
+> GModCollection Comment: Say a short word to play a sound of the dispatch, for example `weapon`, `lb` or `b1`. All words are in the code.
 
-- Dispatch voice: say a short word to play a sound, for example `weapon`, `lb` or `b1`. All words are in the code
-- Lost biosignal: plays the message of the dispatch when you die
-- Death scream: plays the scream of a Metrocop when you die
+Hello,
+
+This is my first E2 Creation called Combine_Dispatcher_Voice. Wouldn't you want to fly around servers with Wiremod repeating Dispatch announcements and radio chatter? It's simple but pretty sure there's no other one like it, so here it is: `dispatch-voice.txt`
+
+And this one is split into two sections, if you've played HL2 or HL2RP you'll notice that when you kill a Metropolice or "Civil Protection" (CP) that they emit a scream and you can hear Dispatch say "Lost Bio-signal of a civil protection unit". Well basically the first one is when you die it plays the Lost Bio signal clip and the second one is the metropolice scream.
+
+- `lost-biosignal.txt`: Lost Bio signal
+- `death-scream.txt`: the death clip
+
+Enjoy, don't be afraid to feed back

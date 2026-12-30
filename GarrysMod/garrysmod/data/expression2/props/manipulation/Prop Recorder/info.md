@@ -17,17 +17,22 @@
 
 ## Description
 
-> GModCollection Comment: The text below is the explanation of the author from the code.
->
-> It records how props move and plays it again. It needs PropCore. A prop that you choose turns green.
+> GModCollection Comment: The video of the author is lost.
 
-PROP RECORDER MADE BY JACK
+Hi
 
-Choose Physgun and right click to select/deselect props
+I'm releasing my E2 that can record props (their position and angle), and then replay it forward and backward, including pause/resume. I remember I saw something similar before, but anyway I feel to release this.
 
+Selecting and deselecting props is similar to SmartWeld or other tools, with the Right Click of mouse. Prop turns green and after deselect it gets back original color. You need to select with physgun, it will not work with other weapons. Freezing prop with right click will NOT select/deselect prop.
+### Chat commands
+Other functions are controlled by chat commands:
 - `/rec` - starts/resumes recording of selected props
 - `/back` - plays backward
 - `/play` - plays forward
 - `/stop` - stops recording/playing
 - `/resume` - resumes playing
 - `/reset` - Erase recording and clears prop list
+
+You can select/deselect props while recording.
+
+This requires PropCore.

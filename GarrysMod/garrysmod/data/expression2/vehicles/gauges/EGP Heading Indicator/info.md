@@ -15,10 +15,15 @@
 
 ## Description
 
-Shows on an EGP screen which way the chip points, like the compass in a plane.
+> GModCollection Comment: The picture of the author is lost.
 
-### How to use
+### Description
+
+This script shows the heading (Yaw) of the chip in an EGP screen using the same style as in airplanes
+
+### How to Use
 
 1. Place an EGP screen
-2. Place the chip on your vehicle
-3. Wire `S` to the wirelink of the screen
+2. Use the Wirelink tool on the screen
+3. Place an E2 with this script somewhere
+4. Wire the S input on the chip to the screen

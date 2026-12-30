@@ -23,11 +23,18 @@
 
 ## Description
 
-A music player on a screen. It needs the 3D Stream Radio addon. It was made by a friend of the publisher, as their first Expression 2.
+> GModCollection Comment: The publisher posted this for a friend, who made it as their first Expression 2. The video shows a newer version.
 
-This is the old version, which still has some bugs. The video shows a newer version.
+Hey guys, this is my friend's first ever contraption for E2.
 
-Video:  
+Of course this needs 3D Stream Radio and of course Wire Mod to work.
+
+Enjoy <3
+
+This is the Old Version. It's still buggy but it's working fine. The New version is in the video, which still has some bugs but is nearly done.
+
+### Video
+
 [YouTube - E2 Music Player](https://www.youtube.com/watch?v=TMGVE1RZn2s)
 
 ![image1](./image1.jpg)

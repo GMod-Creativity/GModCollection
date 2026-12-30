@@ -17,16 +17,23 @@
 
 ## Description
 
-A keypad that builds itself from props, with buttons and a small display. It needs PropCore. The outputs are `Valid` and `Invalid`.
+> GModCollection Comment: The code is `1234`. Change `Pass` in the code to use your own. The pictures and the video of the author are lost.
 
-The code is `1234`. Change `Pass` in the code to use your own.
+Hey guys.
 
-### Commands
+I want to show you my E2 Keypad. It requires prop core enabled so it can spawn buttons, and display segments.
 
-Look at the keypad when you use them.
-
-- `-set <number>`: change the code
-- `-set`: use the code that is typed in now
-- `-pass`: show the code
-- `-secure <1 or 0>`: hide the numbers or not
-- `-remove`: remove the keypad
+It works like a regular keypad, it has 2 outputs, valid and invalid.
+### Settings
+In first() you can set:
+- Password in range 0-9999 or none ()
+- Secure mode (1 or 0)
+- Values to output when correct and wrong code entered
+- Length in seconds to hold these values
+### Chat commands
+While looking at the keypad you can use these chat commands:
+- `-set number` - this will set code to number
+- `-set` - this will set code to the code that is currently entered
+- `-remove` - this removes the keypad
+- `-secure number` - this will change secure mode to 1 or 0, depends on number entered
+- `-pass` - this will hint you the code if you forgot it

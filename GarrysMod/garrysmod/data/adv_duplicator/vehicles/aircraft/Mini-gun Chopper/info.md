@@ -15,6 +15,8 @@
 
 ## Description
 
+> GModCollection Comment: It needs addons for the helicopter, the soldiers and the minigun. The author linked to them on garrysmod.org, but those links do not work anymore.
+
 This is a good posed helicopter with a mini-gun. It works with w,a,s, and d as movement.
 
 - Rightclick is cluster bomb
@@ -24,11 +26,5 @@ This is a good posed helicopter with a mini-gun. It works with w,a,s, and d as m
 - Ctrl is to land
 
 There is another dude, but I forgot to add him a pistol XD.
-
-You need these:
-
-- http://www.garrysmod.org/downloads/?a=view&id=39243
-- http://www.garrysmod.org/downloads/?a=view&id=66612
-- http://www.garrysmod.org/downloads/?a=view&id=37992
 
 There Yah Go :). I love it and I love shooting Hunters with it. Perfect for survival with zombies as an escape chopper.

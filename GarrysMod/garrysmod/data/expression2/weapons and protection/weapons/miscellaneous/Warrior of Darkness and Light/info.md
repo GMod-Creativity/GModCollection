@@ -15,15 +15,17 @@
 
 ## Description
 
-Become a warrior with wings, a sword, a shield and energy balls. There is a dark and a light version. It needs PropCore, and it only works while you hold the crowbar.
+> GModCollection Comment: About the files:
+>
+> - `darkness.txt` and `light.txt`: the full versions, with a sword, a shield and energy balls
+> - `darkness-wings.txt` and `light-wings.txt`: only the wings
 
-- `darkness.txt` and `light.txt`: the full versions
-- `darkness-wings.txt` and `light-wings.txt`: only the wings
-
-The author says not to have cameras spawned when you place it, and that it can give the error "send reliable stream overflow".
+**PROPCORE!!!** Ops idle - 20. Ops when is used<1000. Place an E2 chip with no cameras spawned. May cause a "send reliable stream overflow" error.
 
 ### Controls
 
-- `E`: make a shield
-- `R`: shoot an energy ball. You can do this when the counter is above 50. From 250 it is a much stronger one.
-- The wings move when you are in the air
+- not OnGround the wings are moving (try it in the noclip).
+- KeyUse - spawn a shield.
+- KeyReload (if hint counter is bigger than 50) - normal energy sphere, if (hint counter is bigger than 250) - 5x energy sphere.
+
+EVERYTHING WORKS ONLY WHEN THE **CROWBAR** IS EQUIPPED!!!

@@ -15,15 +15,18 @@
 
 ## Description
 
-> GModCollection Comment: The text below is the explanation of the author from the code.
->
-> The turret calculates where a moving target will be, with bullet drop. It needs Gcombat, `wire_holograms_modelany 1` and the models of Counter-Strike: Source.
+> GModCollection Comment: It needs Gcombat. About the files:
 >
 > - `aa-turret.txt`: the turret
-> - `random-targets.txt`: spawns flying targets to practice on. Press `E` on the chip to start and stop them
-> - `instructions.txt`: the same explanation as here
+> - `random-targets.txt`: the E2 that spawns targets
+> - `instructions.txt`: the same instructions as here
 
-### INFO AND HELP
+Hey guys, ever since I've played Gmod I have built about 1000 turrets in every shape and style. They have generally all been pretty bad, and I have never had the patience to code a really accurate (lead) one. So I coded this. It's very simple and easy to setup. It calculates lead, bullet drop and has targeting functions. I am really happy with the result, it is great fun. It uses around 15 holograms for aesthetics.
+
+- You need Counter Strike Source for the aesthetics
+- You need HoloModelAny for the aesthetics too (comes with UWSVN) - type `wire_holograms_modelany 1` in console to enable it
+
+### Instructions (same as in the E2)
 
 1. Spawn the E2
 2. Spawn a Gcombat 25mm Cannon (Gcombat Extended / GCX Cannons / 25mm Cannon) on top of the white dot. Use the popcan model
@@ -34,3 +37,20 @@
 7. Right click to fire the turret
 8. Aim at a prop and press E to lock on to that target
 9. Push the R key to toggle between flying or hovering mode
+
+Only recently did I download ACF and realise how outdated Gcombat is, but I didn't want to use ACF with this. So no complaints on that part.
+
+Credit to Bull for helping me with a part of the bullet drop calculations.
+
+### Target spawning
+
+To test my turret I was continuously spawning props, disabling their gravity, throwing them around and then shooting at them. This became tedious, so I made an E2 to spawn targets for me.
+
+Simply spawn the E2, then push E on it to turn it on.
+
+- Feel free to change the 2 variables in the code (Max_distance and Max_Targets), pretty self explanatory.
+- Also feel free to add any models you want to at the top of the E2 (Models array)
+
+Thanks guys, hope you have fun with these.
+
+Please comment any bugs or problems you encounter. Positive feedback is appreciated =]

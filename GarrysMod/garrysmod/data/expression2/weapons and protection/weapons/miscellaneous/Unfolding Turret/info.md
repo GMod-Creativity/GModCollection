@@ -18,9 +18,11 @@
 
 ## Description
 
-> GModCollection Comment: The text below is the explanation of the author from the code.
->
-> A turret made of holograms that unfolds and looks for the nearest player. The author made it for a turret contest, but could not finish it in time.
+> GModCollection Comment: A turret made of holograms that unfolds and looks for the nearest player. The part "How to use" is the author's own explanation from the code.
+
+I made this for the Turrets contest, but my Gmod went down and I wasn't able to finish in time. I figured this was as good of a time as any to release this along w/ the portal turret.
+
+### How to use
 
 To make the turret functional spawn a wire turret, nocollide all the turret and wire it with wirelink.  
 Press your use key on it to activate it, make sure it's unfrozen.

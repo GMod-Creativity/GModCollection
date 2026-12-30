@@ -18,11 +18,14 @@
 
 ## Description
 
-A turret that hides in the floor. When a player comes close, it comes up and shoots.
+> GModCollection Comment: The turret hides in the floor. When a player comes close, it comes up and shoots. It does not shoot at the owner.
 
-It needs PropCore and does not shoot at the owner.
+Let me introduce to you, the sneakiest turret you have ever met. Definitely the sneakiest. Probably. Maybe. The concept is quite simple, as the video demonstrates. Epic music included.
 
-Video:  
+The turret does not require "shootTo()" only prop core, and holoModelAny. Enjoy.
+
+### Video
+
 [YouTube - Rec#23](https://www.youtube.com/watch?v=OyPt_pwWeEE)
 
 ![image1](./image1.jpg)

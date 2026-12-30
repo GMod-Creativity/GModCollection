@@ -19,11 +19,16 @@
 
 ## Description
 
-A small drawing program for an EGP screen, with a color bar. Wire `EGP` to the wirelink of the screen, and use `E` to choose a color and to draw lines, boxes and circles.
+> GModCollection Comment: A small drawing program for an EGP screen. Wire `EGP` to the wirelink of the screen, and use `E` to choose a color and to draw lines, boxes and circles.
+>
+> **Commands**
+>
+> - `reset`: clears the drawing
+> - `player <name>`: lets another player draw
 
-Type `sbox_maxwire_egp_elements 10000` in the console first, because the color bar needs a lot of lines.
+You should type `sbox_maxwire_egp_elements 10000` (or bigger) to console at first!!!!
 
-### Commands
+I've made bitmap a few weeks ago, but I'm not satisfied so much about that so I made Version2.
 
-- `reset`: clears the drawing
-- `player <name>`: lets another player draw
+P.S. I fixed that "tick quota exceed" is displayed and broke down the chip.  
+P.S. If you spawn it first, you can't see colorbar and preview color but if you choose color then you can see it!

@@ -15,9 +15,13 @@
 
 ## Description
 
-> GModCollection Comment: The text below is the explanation of the author from the code.
->
-> You throw computer screens like Dr. Hax, with his voice. It needs PropCore. The screens can kill other players if the server does not protect against that.
+> GModCollection Comment: You throw computer screens like Dr. Hax, with his voice. It needs PropCore. The screens can kill other players if the server does not protect against that. The instructions are the author's own, from the code.
+
+Here is my new E2! The HAAAX!
+
+Become Dr.Hax!
+
+Everything is explained in the E2. If you have any problems report them on this forum.
 
 ### Instructions
 

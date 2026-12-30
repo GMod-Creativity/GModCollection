@@ -18,6 +18,6 @@
 
 ## Description
 
-A heavy laser cannon that charges up, fires one big shot and then reloads. Wire `Fire` to a button.
+> GModCollection Comment: It charges up, fires one big shot and then reloads. It needs PropCore. The sounds are from Team Fortress 2. The dupe was not saved, only the code. The video of the author is private now.
 
-It needs PropCore. The sounds are from Team Fortress 2.
+Rangers are awesome for lasers. Just wire fire and you're good to go.

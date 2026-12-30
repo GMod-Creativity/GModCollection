@@ -15,4 +15,6 @@
 
 ## Description
 
-A scoreboard on an EGP screen. It shows the name of the server, the gamemode, the map and the players. Wire `EGP` to the wirelink of the screen.
+> GModCollection Comment: It shows the name of the server, the gamemode, the map and the players. Wire `EGP` to the wirelink of the screen.
+
+Egp scoreboard by rostulmen.

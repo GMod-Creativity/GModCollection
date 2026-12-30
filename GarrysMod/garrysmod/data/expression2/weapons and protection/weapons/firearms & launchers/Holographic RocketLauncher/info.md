@@ -15,11 +15,16 @@
 
 ## Description
 
-A rocket launcher made of holograms. The rocket follows where you aim, or locks on to a prop. The author knew of one problem: sometimes the rocket starts at another place than the launcher.
+> GModCollection Comment: How to use it:
+>
+> - Right mouse button: shoot and reload
+> - `E`: lock on to the prop you look at
+> - `!idle`: carry the launcher on your back
+> - `!ready`: take it in your hands
 
-### Controls
+I made this on my own, I did not use the javelin made by Unsmart.  
+It's an easy to use rocketlauncher, mouse aimed and capable of locking onto props.  
+Don't re-upload this to any site.  
+Enjoy! =D
 
-- Right mouse button: shoot and reload
-- `E`: lock on to the prop you look at
-- `!idle`: carry the launcher on your back
-- `!ready`: take it in your hands
+**Known Bugs:** Sometimes when you shoot the rocket starts at a different position than the launcher. This is completely random and I have no idea how to fix this.

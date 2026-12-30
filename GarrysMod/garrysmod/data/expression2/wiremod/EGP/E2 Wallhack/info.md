@@ -20,4 +20,6 @@
 
 ## Description
 
-Shows on an EGP HUD where all players are, also behind walls. Wire `EGP` to the wirelink of an EGP HUD and press `E` on it.
+> GModCollection Comment: It shows where all players are, also behind walls.
+
+This is E2 wallhack. It updates when players count is changed. WireLink E2 to EGP(HUD), then press on EGP and have fun.

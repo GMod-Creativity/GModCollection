@@ -15,11 +15,19 @@
 
 ## Description
 
-> GModCollection Comment: The text below is the explanation of the author from the code.
->
-> The gun of the Combine helicopter, with a barrel that spins and the real sounds. Wire `LinkTurret` to the wirelink of a wired turret, and `Fire` to a button or a pod controller. The turret goes to the right place by itself.
+> GModCollection Comment: Wire `LinkTurret` to the wirelink of the turret. The turret goes to the right place by itself. The questions and answers are the author's own, from the code.
 
-Toxic Teady's Hunter Chopper Gun
+Hello everyone! This is my combine chopper gun E2.
+
+Pretty self explanatory.
+
+To use when spawned: Spawn the chip, then spawn a wire turret. Wirelink the turret to the chip. Wire the fire from the chip to an output (Buttons, levers, pod controllers etc.) and you're done!
+
+I spent 1-3 Hours on this combine chopper gun.
+
+And have fun!
+
+### Questions
 
 **Q: The gun is not shooting when I wire the fire button!**  
 A: You need to link a turret to the gun.

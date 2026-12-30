@@ -15,6 +15,6 @@
 
 ## Description
 
-Shows a list of all players on a console screen. Choose a player to see their team, SteamID, ping, health, armor, time on the server, kills and deaths.
+> GModCollection Comment: Choose a player to see their team, SteamID, ping, health, armor, time on the server, kills and deaths. Wire `SCREEN` to the console screen, and `Up`, `Down` and `Enter` to the three buttons.
 
-Wire `SCREEN` to the console screen, and `Up`, `Down` and `Enter` to three buttons.
+As the name suggests this contraption is a simple Expression 2 that lets you view information about players. It was very simple to make and since I couldn't think of anything else to make at the moment, I made this. The end product turned out looking cool, so I thought I would post it. All you need is 1 console screen, 3 buttons (up, down, enter), and the E2 itself. Have fun!

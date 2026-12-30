@@ -15,6 +15,15 @@
 
 ## Description
 
-The mini sentry from Team Fortress 2, made of holograms. It looks for NPCs nearby and shoots at them.
+> GModCollection Comment: It looks for NPCs nearby and shoots at them. Change `"npc"` in the code to shoot at something else.
 
-It needs an E2 extension with `shootTo()`, otherwise it does no damage. Change `"npc"` in the code to shoot at something else.
+Hey guys, this is my Team Fortress 2 mini sentry made completely out of holograms.
+
+**This will need the shootTo() function to work correctly.** Otherwise it won't kill anything.
+
+I know the code may seem messy, and stupid in some areas. I am sorry for that.
+
+### Future updates?
+
+- Hook up to a EGP control panel
+- Code clean up

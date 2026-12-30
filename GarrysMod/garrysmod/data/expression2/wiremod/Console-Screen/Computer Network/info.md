@@ -15,14 +15,20 @@
 
 ## Description
 
-A network of computers that send messages to each other through a server. The author made it to show how data signals work.
+> GModCollection Comment: Wire `C` of the computers and the server to the wirelink of a console screen if you want to see what happens.
 
-Wire `C` of the computers and the server to the wirelink of a console screen. The computers and the server need the same network name. The id of a computer is in its name.
+Hello there,  
+Anyways I had this idea in my head that I could make a Computer Network that depends on one e2 server using Data Signals.
 
-### Commands
+This code is for you people who wanna learn how to work with Data Signals or experiment with them!
 
-- `!server <name>`: let the server join a network
-- `!connect <id> <name>`: let a computer join a network
-- `!sendmes <id> <message>`: send a message from a computer to the server
-- `!sendto <from id> <to id> <message>`: send one word to another computer
-- `!reset`: reset the network
+- To make the server join a specific network type `!server <name>`
+- To make a computer join a specific network type `!connect <id> <name>`
+
+Keep in mind that the computers and the server have to be in the same network to work. \<id> refers to the id of the expression 2, it's on the e2's name.
+
+- Type `!reset` to reset the network
+- Type `!sendmes <id> <mes>` to send a message from ID to SERVER
+- Type `!sendto <idfrom> <idto> <mes>` - only supports one string #cause lazy
+
+No need for wiring and feel free to fix stuff edit stuff and do what ever the fuck you want with it.

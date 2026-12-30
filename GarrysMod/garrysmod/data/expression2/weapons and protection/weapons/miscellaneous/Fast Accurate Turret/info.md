@@ -15,18 +15,26 @@
 
 ## Description
 
-A turret that floats above your head or above a GPS and shoots at NPCs, or shoots where you aim. The author warns that it flies away to the middle of the map when you say something else in the chat.
+> GModCollection Comment: For the GPS commands, wire `GPS` to the position of a GPS.
 
-### How to use
+Hi, this is my first contraption I upload here.
 
-1. Type `wire_expression2_model models/props_phx/construct/metal_plate1.mdl` in the console before you place the chip
-2. Place a wire turret and a ranger with `Output Position` on the front of the plate
-3. Wire `RX`, `RY` and `RZ` to `Pos X`, `Pos Y` and `Pos Z` of the ranger
-4. Wire `Fire` of the turret to `Fire` of the chip
-5. Change the weight of the ranger and the turret to `0.001`
-6. For the GPS commands, wire `GPS` to the position of a GPS
+I think it's a good turret. It's chat controlled but there are unfortunately some bugs like if you write something in the chat which the turret does not support it flies to vector 0,0,0. If you know how to fix it, please do it and give me the new code.
 
-### Chat commands
+1. First you have to type in console: `wire_expression2_model models/props_phx/construct/metal_plate1.mdl`
+2. Then place a wire turret at the front of the plate.
+3. Then place a ranger at the front of the plate with "output position" marked, the others don't matter.
+4. Then wire "RX" from the e2 to the ranger output "Pos X"
+5. Then wire "RY" from the e2 to the ranger output "Pos Y"
+6. Then wire "RZ" from the e2 to the ranger output "Pos Z"
+7. Then wire "Fire" of the wire turret to the e2 output "Fire"
+8. Then change the weight of the ranger and the wire turret to "0.001"
 
-- `!turret me` and `!turret gps`: float above you or the GPS and shoot every NPC
-- `!assist me` and `!assist gps`: float above you or the GPS and shoot where you shoot
+You're done!
+
+### The chat commands are
+
+- `!turret gps` = turret hovers above the GPS and kills every NPC.
+- `!turret me` = turret hovers above your head and kills every NPC.
+- `!assist gps` = turret hovers above the gps and aims or fires where you're aiming or firing.
+- `!assist me` = turret hovers above your head and aims or fires where you're aiming or firing.

@@ -18,12 +18,18 @@
 
 ## Description
 
-Two defence towers from Command & Conquer: Red Alert 2, made of holograms. There is also a version of the gatling cannon that shoots missiles at vehicles.
+> GModCollection Comment: About the files:
+>
+> - `prism-tower.txt`: charges up and blows up the nearest player within 2000 units
+> - `gatling-cannon.txt`: shoots at the nearest player within 2500 units. Wire `T1` and `T2` to the wirelinks of two wire turrets
+> - `missile-turret.txt`: shoots amraams at vehicles within 4500 units
+>
+> They need PropCore and do not shoot at the owner. The two cannons also skip players named `tbom` and `Dylan`. Change these names in the code if you want to skip someone else.
+>
+> The video is private now. The download of the sounds was not saved. The prism tower works without them, but then it is silent.
 
-- Prism Tower: charges up and blows up the nearest player within 2000 units
-- Gatling Cannon: shoots at the nearest player within 2500 units. Wire `T1` and `T2` to the wirelinks of two wire turrets
-- Missile Turret: shoots amraams at vehicles within 4500 units
+So I have been playing an excessive amount of C&C RA2: Yuri's Revenge, so I made the prism tower and gatling cannon from it (they look horrible I know). They turned out pretty well and I even extracted the prism tower sounds from the RA2MD.Mix for the prism tower. Anyway! Take a look at this video!
 
-They need PropCore and do not shoot at the owner. The two cannons also skip players named `tbom` and `Dylan`. Change these names in the code if you want to skip someone else.
-
-The prism tower used sounds from the game that you had to download. The code works without them, but then it is silent.
+- Prism Tower E2 (You are free to edit it in any way to improve its function, just please credit me as the original creator)
+- Gatling Cannon (Same case as the prism tower)
+- And a little bonus! I edited the gatling cannon to fire amraams at vehicles and track them (basically an anti air/vehicle turret)

@@ -19,22 +19,41 @@
 
 ## Description
 
-Writes text on a wall by shooting it with a turret. It needs the `shootTo()` function.
+> GModCollection Comment: The chip shoots the letters on a wall with a turret.
 
-### Controls
+(Please accept my apologies for my bad English)
 
-- `Zoom`: prints the last thing that was said
-- `R`: goes back to the start of the line
+This is my printer, which prints with a turret. For it to work you need the extension **shootTo()**.
 
-### Chat commands
+### Control
 
-- `Save "Text"` and `Load`: save and load a text
-- `Wide N`: size of the letters, 2.5 to 3.5 works best
-- `Enter`: new line
-- `Mode` and `Mode owner`: listen to everyone or only to the owner
-- `hmmm`: stop writing
+- Zoom = print lastsaid
+- R = returns to the top of the line
 
-Video:  
+**If not properly formed because of the ping then press R and Zoom several times... this will help**
+
+### Chat cmds
+
+- `Save "Text"` = save text "Text"
+- `Load` = load "Text"
+- `Wide N` = N - font size (better 2.5 _ 3.5)
+- `Enter` = new string
+- `Mode` = e2 running from all players
+- `Mode owner` = only from owner
+- `bla-bla-bla` = writing text from chat
+- `hmmm` = stop writing
+
+### Good and bad
+
+\+ high speed typing  
+\+ light control  
+\+ You can add your own characters  
+\- sometimes because of lags have to print additional
+
+I hope you like !!! Enjoy
+
+### Video
+
 [YouTube - Foton's E2 Printer .avi](https://www.youtube.com/watch?v=un91q7w_Zew)
 
 ![image1](./image1.jpg)

@@ -15,14 +15,16 @@
 
 ## Description
 
-> GModCollection Comment: The text below is the explanation of the author from the code.
->
-> It goes to the next line by itself when the text is too long. This is version 4.
+> GModCollection Comment: It goes to the next line by itself when the text is too long. The part "How to use" is the author's own explanation from the code.
 >
 > - `Screen`: the wirelink of the console screen
 > - `String`: the text
 > - `Clear`: clear the screen
 > - `Tcolour` and `Bgcolour`: the color of the text and the background
+
+So this far I've been releasing this scattershot all over, but I see it's been getting some use in other contraptions and thought a dedicated topic might be in order so it's more easily found. It's my string printer expression in its fourth iteration, now taking advantage of my writeString() function to speed printing further. Not much else has changed - input colour sanitizing works a bit differently now, because writeString() does some of that for me.
+
+### How to use
 
 By Magos Mechanicus
 

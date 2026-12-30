@@ -16,13 +16,45 @@
 
 ## Description
 
-A desktop in the style of Windows 10 on an EGP screen or emitter (version 10.3, update 3), with apps, settings and a task manager. The author worked on it for more than 250 hours. The dupe of the laptop was not saved, only the code.
+> GModCollection Comment: The dupe of the laptop was not saved, only the code.
+>
+> - **Main chip:** wire `Screen` to the EGP screen and `Keyboard` to a keyboard
+> - **GPS chip:** wire it to `Device` for the Radar app
+> - **Chat server chip:** wire it to `Device` for the Chat app
 
-- **Main chip:** wire `Screen` to the EGP screen and `Keyboard` to a keyboard
-- **GPS chip:** wire it to `Device` for the Radar app
-- **Chat server chip:** wire it to `Device` for the Chat app
+Hi. I make OS, like a Windows 10. I spent >250 hours for making this system.  
+You need EGP screen or EGP emitter.
 
-Its data is saved in `garrysmod/data/e2files/windows10`. If you used an older version, delete the old files there first, because the game can crash otherwise.
+You can find your files of data in this folder or the same directory:
+
+```plaintext
+C:\Program Files\Steam\steamapps\common\GarrysMod\garrysmod\data\e2files\windows10
+```
+
+**ATTENTION!** If you want to update your laptop or PC - delete all files, like a Win999.txt in that folder. I just use new decoder and if you don't delete this - you can crash.
+
+### Update 3 release! Changes
+
+- API 3.1
+- New structure of ROM
+- ChatServerv2
+- New app - Oscillograph
+- You can load other ROM file (Settings>Other)
+- Save values in Chat, Diagrams, Oscillograph
+- New functions of TaskManager. You can check memory of apps and EGPID system
+- Now you can press left and right arrow in text field.
+- Changes in Chat app.
+- Optimisation of Diagrams app
+- New system of timers (tickquota optimisations)
+- Many samples in TestApp
+- You can change center of scanning: if your screen is too far, you can scan near with E2 entity.
+- Update of EGPID system
+
+### Files
+
+- `windows10.3.txt`: stable update 3
+- `gps-v6.txt`: GPSv6 for Radar app (Device input)
+- `chat-server-v2.txt`: Chat server v2 for Chat app (Device input)
 
 ![image1](./image1.jpg)
 

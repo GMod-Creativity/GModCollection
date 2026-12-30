@@ -15,6 +15,8 @@
 
 ## Description
 
-A set of functions to draw on a digital screen: `drawPixel`, `readPixel`, `drawLetter`, `drawLine`, `drawCircle` and `drawFCircle` (a filled circle). Start with `initScreen`.
+> GModCollection Comment: Start with `initScreen`. After that you can use `drawPixel`, `readPixel`, `drawLetter`, `drawLine`, `drawCircle` and `drawFCircle` (a filled circle).
+>
+> Add it to your own code with `#include "digiscreen_lib"`.
 
-Add it to your own code with `#include "digiscreen_lib"`.
+Today I want to share with you my digital screen function, I have been working on it some good time, so I hope you appreciate them.

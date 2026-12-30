@@ -17,6 +17,10 @@
 
 ## Description
 
-Sends a question to players that they have to answer with yes or no. The screen floats in front of them until they click, and then they can send it to someone else.
+> GModCollection Comment: Wire `Egp` to the wirelink of the screen and `EgpUser` to its user. Say `!annoy` to start.
 
-Wire `Egp` to the wirelink of the screen and `EgpUser` to its user. Say `!annoy` to start.
+Hey guys, I'm releasing this E2 which allows you to send YES/NO answers to people. And they have to answer YES/NO. It floats in front of them until pressed. Then they can send it to the next person.
+
+It's useful in some ways but totally fucking annoying in others.
+
+Enjoy <3

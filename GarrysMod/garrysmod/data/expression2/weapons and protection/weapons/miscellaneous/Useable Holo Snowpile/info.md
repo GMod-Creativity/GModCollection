@@ -17,6 +17,15 @@
 
 ## Description
 
-A pile of snow. Walk to it with a crowbar to take a snowball, and click to throw it. The snowball breaks into small pieces. If you switch to another weapon, you drop it.
+### Description
 
-The idea came from Flink.
+This is a pile of snow, marked with a flag, that when you walk up to it with a crowbar, you'll pick up a snowball (replacing your crowbar).
+
+The snowballs "hit" effect is, it bursts into 19 other gradually decreasing sized snowballs (nice particle type effect).
+
+### Instructions
+
+You can click to fire the snowball, and go back to the pile for another.  
+If you switch weapon you'll drop the snowball.
+
+PS: Thanks to Flink for the idea.

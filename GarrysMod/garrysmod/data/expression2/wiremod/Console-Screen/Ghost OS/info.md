@@ -15,16 +15,49 @@
 
 ## Description
 
-An operating system on a console screen (version 2.3), with sums, memory, sounds, files and small scripts. The dupe that belongs to it was not saved, only the code.
+> GModCollection Comment: The dupe that belongs to it was not saved, only the code. Make a folder `ghostos` in `garrysmod/data/e2files` for the files.
 
-Make a folder `ghostos` in `garrysmod/data/e2files` for the files.
+Hi all, I have created an OS with E2 :P
 
-Some of the commands:
+### The commands are
 
-- `help`: shows all commands
-- `clear` and `echo`: clear the screen, or show a text
-- `1+2`, `6/2`, `2^8`: sums
-- `tset`, `tread`, `tclear` and `twipe`: save, read and clear variables
-- `play`, `beep`, `stop` and `stop_all`: sounds
-- `load`, `read` and `delete`: files
-- `run`: runs a file with commands
+```plaintext
+clear      --> clears the screen
+help       --> Displays this information
+echo       --> reprints what you typed after the command
+
+-----Math commands:
+A+B        --> adds A and B together
+A-B        --> subtracts B from A
+A*B        --> multiplies A and B together
+A/B        --> Divides A by B
+A^B        --> A to the power of B
+
+-----Memory Commands:
+write A B  --> Writes B to the address A
+read A B   --> Reads from A to B
+
+-----Global Variable Commands:
+gwrite A B --> Writes B at global address A
+gread A    --> Reads address A
+
+-----Table Ram commands:
+tset A B   --> sets table variable A to string B
+tread A    --> reads table variable A and prints it to the screen
+tclear A   --> clears table variable A
+twipe      --> Clears the whole table
+
+-----Sound Commands:
+play A B   --> Plays sound B with the ID of A
+beep A     --> Beeps at the pitch of A
+stop A     --> Stops sound A
+stop_all   --> Stops all sound
+
+-----File Commands:
+load A     --> Loads the selected file from: data\ghostos\ to the server
+read A     --> Prints the whole file to the console/screen depending on size
+delete A   --> Deletes file at A
+run A      --> Runs a Ghost Script file. NOTE: No help or run commands
+```
+
+That's all so far, adding new commands all the time, post any command suggestions you have. (I have no idea how file functions work yet, so please don't ask for any.)

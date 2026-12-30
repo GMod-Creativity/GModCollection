@@ -15,9 +15,28 @@
 
 ## Description
 
-A gatling gun made of holograms that replaces the gravity gun. The barrels need time to spin up.
+> GModCollection Comment: About the files:
+>
+> - `gatling.txt`: the gatling gun
+> - `simple-pod-protection.txt`: the pod protection
+>
+> The pictures of the author are lost.
 
-- `E`: spin
-- `R`: shoot
+Now I'll offer you my Gatling. It replaces your gravgun (the orange one) with the gatling.
 
-`simple-pod-protection.txt` is a separate chip for on a seat: it kills other players who sit in it, and tells you who it was.
+Shoot with R and spin up with E (it also spins up when you press R and you have to hold the keys).
+
+It's quite realistic with the spinning:
+
+- has a motorforce and friction to control spin-up time and the 'spin down'(?)
+- has a little gauge with an indicator to show you if it could shoot
+- it only shoots if a barrel (it has 3) is in position (angle 0 with some tolerance) to shoot (idk how to explain correctly)
+- if a shot fails because you spawned too many entities in this second it plays a sound to let you know why it didn't shoot
+
+The gauge is quite small, it's on the body of the gatling.
+
+### Simple Pod Protection
+
+A very simple Chip which has to be placed on a POD/Vehicle ... it prevents other players entering your seat by killing them.
+
+It prints a message to the player that he isn't allowed and a message to you which tells you which player tries to enter your pod, and plays an alarm sound.

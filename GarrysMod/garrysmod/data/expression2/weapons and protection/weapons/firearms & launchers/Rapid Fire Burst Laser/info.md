@@ -18,6 +18,13 @@
 
 ## Description
 
-A small laser gun that shoots very fast, with an explosion where it hits. Wire `Fire` to a button.
+> GModCollection Comment: Wire `Fire` to a button. The sounds in this code are from Half-Life 2 and Team Fortress 2. The two videos of the author are private now.
 
-It needs PropCore and a server where you can spawn 20 to 35 props per second. The sounds are from Team Fortress 2.
+A very small E2 that packs a big punch and looks rather nice as well!
+
+Works by using rangers to detect where it will hit along with a random spread, then spawns a holo on the E2 with a trail, then sets it to the hitpoint and spawns a prop on that position and detonates it.
+
+### Requirements
+
+- Portal 2 for sound (you can change it if you want)
+- A server with propcore and can spawn more than 20-35 props per second (default is 4)

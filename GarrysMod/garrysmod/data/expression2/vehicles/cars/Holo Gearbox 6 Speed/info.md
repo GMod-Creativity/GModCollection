@@ -18,14 +18,16 @@
 
 ## Description
 
-A gear stick with 6 gears that moves like a real one, with sounds. The clutch goes by itself when you change gears. It needs ACF for the sounds and SProps for the models.
+> GModCollection Comment: The text below is the explanation of the author from the code.
+>
+> It is a gear stick with 6 gears that moves like a real one, with sounds. The clutch goes by itself when you change gears. It needs ACF for the sounds and SProps for the models.
+>
+> Wire `GearUp` and `GearDown` to the keys that you want to use. The time to change gears and the sounds can be set at the top of the code.
+>
+> The author knew of one problem: you have to press twice to go up a gear.
 
-The author knew of one problem: you have to press twice to go up a gear.
+### INSTRUCTIONS
 
-### How to use
-
-1. Wire `Gear` and `Clutch` to your ACF gearbox or your own engine
-2. Wire `GearUp` and `GearDown` to the keys that you want to use
-3. Parent the chip to the base of the car
-
-The time to change gears and the sounds can be set at the top of the code.
+- First, choose the settings you wish to use with the e2.
+- Wire Gear and Clutch of your acf gearbox / e2 engine / prop engine to the Gear output on the chip, for realistic shifting.
+- Refresh the E2, parent the E2 to the base of the car, and you're all done!

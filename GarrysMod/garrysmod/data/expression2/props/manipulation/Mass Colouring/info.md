@@ -16,15 +16,31 @@
 
 ## Description
 
-Changes the color of all props of a player.
+> GModCollection Comment: The text below is the explanation of the author from the code.
+>
+> You need admin rights to change the props of other players.
 
-### Commands
+### Usage
 
-- `!colour <player> blue`: one color
-- `!colour <player> 50,0,0 pink`: more colors, from one to the other
-- `!colour <player> random`: random colors
-- `!colour <player> rainbow`: rainbow colors
-- `!colour <player> invert`: the opposite colors
-- `!colour <player> undo`: put everything back
+```plaintext
+!colour <prop owner's name; or * for all> <Predefined colour>
+!colour <prop owner's name; or * for all> <N>,<N>,<N>,[N]
+```
 
-A color can be a name, one number or three numbers from 0 to 255. You need admin rights to change the props of other players.
+N is a value between 0 and 255, in the format of Red Green Blue [Alpha].
+
+You can use any amount of colours or vectors, for example
+
+```plaintext
+!color Ernst blue 20,255,20 red pink
+```
+
+would make all Ernst's entities blue, 20,255,20 which is green, red or pink.
+
+### Extra commands
+
+- random - Sets all the props to random colours.
+- rainbow - Attempts to colour all the props into a rainbow.
+- invert - Inverts the colours.
+- remove - Removes both material and colour.
+- undo - Removes all changes made by this e2, on target's entities.

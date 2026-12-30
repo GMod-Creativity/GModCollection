@@ -17,19 +17,26 @@
 
 ## Description
 
-Three EGP screens where players can send messages to each other. Admins cannot read them in the normal chat. A message can be 25 characters long.
+> GModCollection Comment: The text below is the explanation of the author from the code.
+>
+> It has three EGP screens where players can send messages to each other. A message can be 25 characters long.
+>
+> Each screen has its own keyboard: wire `Memory`, `Memory2` and `Memory3` to the keyboards, `User`, `User2` and `User3` to their users and `WL1`, `WL2` and `WL3` to the wirelinks of the screens. Press `Enter` to send a message and `Delete` to clear it.
+>
+> **Commands**
+>
+> - `/cmd`: show the commands
+> - `/clr`: clear the screen
+> - `/kick <number>`: kick a player
+> - `/mute <number>` and `/unmute <number>`: mute or unmute a player
+> - `/name <name>`: change the name of the chat room
 
-### Commands
+Created by: Holywiremod
 
-- `/cmd`: show the commands
-- `/clr`: clear the screen
-- `/kick <number>`: kick a player
-- `/mute <number>` and `/unmute <number>`: mute or unmute a player
-- `/name <name>`: change the name of the chat room
+Wire Chat 1.0 allows communication between three different users without worry of being monitored by admins.
 
-Each screen has its own keyboard: wire `Memory`, `Memory2` and `Memory3` to the keyboards, `User`, `User2` and `User3` to their users and `WL1`, `WL2` and `WL3` to the wirelinks of the screens. Press `Enter` to send a message and `Delete` to clear it.
+### Video
 
-Video:  
 [YouTube - Wire Chat 1.0](https://www.youtube.com/watch?v=-cxlYL47cSk)
 
 ![image1](./image1.jpg)

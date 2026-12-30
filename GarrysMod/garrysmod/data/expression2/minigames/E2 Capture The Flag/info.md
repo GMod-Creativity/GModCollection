@@ -18,10 +18,12 @@
 
 ## Description
 
-Capture the flag for two teams. It needs `holoModelAny` and `wire_expression2_concmd 1`.
+> GModCollection Comment: The text below is the explanation of the author from the code.
+>
+> It is for two teams and needs `holoModelAny` and `wire_expression2_concmd 1`. Players join the red team with `/R` and the blue team with `/B`. Only the owner can place the flags and use `/rem`.
 
-### Commands
+Thank you for trying out my E2, this is still a work in progress, so any bugs you notice will most likely be fixed in the future.
 
-- `/pr` and `/pb`: place the red and the blue flag (owner)
-- `/R` and `/B`: join the red or the blue team
-- `/rem`: remove a player who is in a team twice (owner)
+To get started type `/pr` to place the red flag, then `/pb` to place the blue flag. Once the flags have been placed there is no way to move them without respawning or reloading the E2.
+
+If there is an error such as a duplicate of a player on the other team, or on the same team, then just type `/rem`, then `>b` or `>r` for the team, then the index in that array and it will remove that index from the array.

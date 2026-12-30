@@ -17,13 +17,17 @@
 
 ## Description
 
-Records how props move and plays it again, forward and backward. It needs PropCore.
+> GModCollection Comment: The text below is the explanation of the author from the code.
+>
+> It records how props move and plays it again. It needs PropCore. A prop that you choose turns green.
 
-Hold the physgun and press `Mouse 2` on a prop to choose it. It turns green.
+PROP RECORDER MADE BY JACK
 
-### Commands
+Choose Physgun and right click to select/deselect props
 
-- `/rec`: start or continue recording
-- `/play` and `/back`: play forward or backward
-- `/stop` and `/resume`: stop or continue
-- `/reset`: clear everything
+- `/rec` - starts/resumes recording of selected props
+- `/back` - plays backward
+- `/play` - plays forward
+- `/stop` - stops recording/playing
+- `/resume` - resumes playing
+- `/reset` - Erase recording and clears prop list

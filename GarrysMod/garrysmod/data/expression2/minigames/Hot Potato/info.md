@@ -19,9 +19,17 @@
 
 ## Description
 
-Throw a fireball made of a hologram at other players, who can catch it and throw it back. The owner of the chip starts. Throw with `Mouse 1`, and stand still for the best result.
+> GModCollection Comment: The text below is the explanation of the author from the code.
+>
+> You throw a fireball made of a hologram at other players. The owner of the chip starts. The speed of the ball can be changed at the start of the code.
 
-The speed of the ball can be changed at the start of the code.
+Spawn the chip, throw the fireball at another player, catch the fireball when thrown back at you.  
+For best results, stay still while playing.
 
-Video:  
+There is nothing else you need to do other than have an IQ of 3, up-to-date version of Wiremod and be playing on a server that allows Expression 2 holograms.
+
+Also, mouse 1/left mouse button to throw it.
+
+### Video
+
 [YouTube - Garry's Mod - Hot Potato (Expression 2)](https://www.youtube.com/watch?v=_gt0eC_O-60)

@@ -17,6 +17,24 @@
 
 ## Description
 
-A gun shop for DarkRP on an EGP screen, with a login screen and a background that changes color.
+> GModCollection Comment: The text below is the explanation of the author from the code.
+>
+> It is a gun shop for DarkRP on an EGP screen, with a login screen and a background that changes color.
+>
+> Wire `E` to the wirelink of the EGP, `User` to the user of the screen and `R1` to `R4` to what you sell. You can change the prices, the advert and more under `Config` in the code. Do not turn `GunDealer` and `BlackMarket` on at the same time.
 
-Wire `E` to the wirelink of the EGP, `User` to the user of the screen and `R1` to `R4` to what you sell. You can change the prices, the advert and more under `Config` in the code. Do not turn `GunDealer` and `BlackMarket` on at the same time.
+### WHY THIS IS MY FINAL GUN STORE
+
+This is my final gun store because I wish to stop Expression 2 coding. The reason for this is I know more about Expression 2 than I do from school... I'm going into my final year of school and don't want to ruin my life for a "game".
+
+I will try find time for it but I am not sure I will be very "active" for the year. Just letting you guys know now :3
+
+### WHY THIS IS VERY VERY LATE LIKE VERY
+
+This is very very very late because I have been busy making a server(s). That's why. Sorry :L And I've been making stores for everybody else!
+
+### GUN STORE MAKING SERVICE!
+
+YES! I will be making gun stores for people! But on one condition! DO NOT BEG ME!
+
+That's all from this! Enjoy the E2!

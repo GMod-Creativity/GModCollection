@@ -15,11 +15,29 @@
 
 ## Description
 
-Lets you program your own robot with simple commands. Put wheels, rangers and 4 thrusters on a box, place the chip on top and load a script.
+> GModCollection Comment: The text below is the explanation of the author from the code.
+>
+> You program your own robot with simple commands. Put wheels, rangers and 4 thrusters on a box, place the chip on top and load a script.
+>
+> - Wire the thrusters to `FORWARD`, `BACKWARD`, `LEFT` and `RIGHT`
+> - Wire the rangers to `SENSOR1`, `SENSOR2` and `SENSOR3`
+>
+> All commands are in the code. There are three example scripts: AvoidBot, ColorBot and AnnoyBot. These are not E2 codes, but scripts for CODEBOTS.
 
-- Wire the thrusters to `FORWARD`, `BACKWARD`, `LEFT` and `RIGHT`
-- Wire the rangers to `SENSOR1`, `SENSOR2` and `SENSOR3`
+Would you like to play a game?
 
-You can also give commands in chat by starting with a `'`, for example `'print Hello world!, beep 150`. All commands are in the code.
+CODEBOTS was developed by Filipe D. June 2010.
 
-There are three example scripts: AvoidBot, ColorBot and AnnoyBot. These are not E2 codes, but scripts for CODEBOTS.
+You are free to modify and redistribute CODEBOTS in any form you wish, as long as you credit the original author(s), and respect the original license.
+
+### CHAT INPUT
+
+Handles basic support for chat-command input to the stack.
+
+USE THE ' OPERATOR BEFORE YOUR LINE, SPLIT COMMANDS WITH COMMAS, EXAMPLE:
+
+```plaintext
+'print Hello world!, beep 150, beep 10
+```
+
+CHAT INPUT does not overwrite the current script (if any). WILL NOT WORK IF THE SCRIPT IS RUNNING IN A CLOSED LOOP.

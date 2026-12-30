@@ -15,10 +15,23 @@
 
 ## Description
 
-Makes a hologram from one line of text, so you do not need a separate line for the position, size, angle, color and model.
+> GModCollection Comment: The text below is the explanation of the author from the code.
+>
+> There are 4 examples in the code.
 
-Every value is separated by a `|`: number, position, size, angle, color and model. For example:
+Super holo maker allows you to easily create holograms with minimal OPS after creation. Super holo Maker is recommended to be used with, but is not limited to, still hologram models, such as artillery, faces, or poses.
 
-`1|0|0|40|0.3|0.3|0.9|0|0|50|0|0|0|cylinder|`
+Fill in each field based on the diagram below. Each | means a new value. Position is added onto the chip's position.  
+So if you put 1|2|3 then the holo pos will be entity():pos() + vec(1,2,3)
 
-There are 4 examples in the code.
+```plaintext
+(Holo Number, +Position(x,y,z) Scale(x,y,z) Angle(x,y,z) Color(R,G,B) HoloModelName
+A:setString(1,"1|0|0|40|0.3|0.3|0.9|0|0|50|0|0|0|cylinder|")
+```
+
+PLEASE DO NOT CLAIM THIS AS YOUR OWN OR I WON'T RELEASE ANY OF MY STUFF AGAIN!
+
+### Credits
+
+- Super holo maker was made by Remscar!
+- FLASH LIGHT MODEL BY Mr.Orange on D3Vine Build

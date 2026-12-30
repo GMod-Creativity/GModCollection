@@ -15,11 +15,17 @@
 
 ## Description
 
-A prop with thrusters and a green atomic bomb on top. It needs Wiremod, PHX 3 and Nuke 4.
+This is a PHX 3 prop with thrusters and a green atomic bomb on top...
 
-### How to use
+IMPORTANT!!! it will be error unless you have:
 
-1. Unfreeze the atomic bomb on top
-2. Press `E` to arm it
+- PHX 3
+- NUKE 4
 
-The props do not go away after it hits the ground. Press `Z` to undo them.
+### Known bugs
+
+- The atomic bomb on top needs to be unfrozen
+- press use to ARM it
+- props do NOT disappear press z when it hits the ground
+
+third upload thx!

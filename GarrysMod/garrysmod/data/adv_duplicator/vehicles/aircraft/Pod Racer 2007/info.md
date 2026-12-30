@@ -16,6 +16,8 @@
 
 ## Description
 
-A small pod racer with thrusters, hoverballs and a car seat. It needs PHX.
-
-It was saved in 2007 with one of the first versions of the Advanced Duplicator, so it may not work in newer versions.
+> GModCollection Comment: gmods.org has no description by the author.
+>
+> A small pod racer with thrusters, hoverballs and a car seat. It needs PHX.
+>
+> It was saved in 2007 with one of the first versions of the Advanced Duplicator, so it may not work in newer versions.

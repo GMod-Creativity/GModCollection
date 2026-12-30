@@ -15,6 +15,14 @@
 
 ## Description
 
-A goldfish that swims around in the water and eats bugbait. Sometimes it jumps out of the water, and on land it flops around.
+> GModCollection Comment: The text below is the explanation of the author from the code.
+>
+> A goldfish that sometimes jumps out of the water. On land it flops around. It needs Counter-Strike: Source for the model.
 
-Spawn the chip on the ground close to the water, not on a prop. The water should not be too shallow. The fish needs Counter-Strike: Source for the model.
+### DIRECTIONS
+
+Spawn on the ground, not on a prop. It sets the e2 as the entity, but you can set the entity with an entity marker and inputs.
+
+The fish likes to nibble at bugbait, so spawn bugbait and wait.
+
+They are meant to be spawned in low to high water, not in very shallow (6 units tall or less) water. Note they are somewhat dumb and may need your assistance in very shallow water.

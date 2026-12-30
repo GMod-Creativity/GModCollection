@@ -16,6 +16,11 @@
 
 ## Description
 
-A small hyperdrive for spaceships, from fighters to big command ships. It makes the ship jump forward.
+> GModCollection Comment: It makes the ship jump forward. Press `9` on the numpad to jump.
 
-Press `9` on the numpad to jump. To jump further or less far, change the number of the constant value.
+by Tom Strident
+
+Jump to target: 9
+
+It can be used in every kind of spaceship (fighters, fat commandships, etc...).  
+You can also change the distance of the jump: just select the operation "Constant Value" and modify it as you want.

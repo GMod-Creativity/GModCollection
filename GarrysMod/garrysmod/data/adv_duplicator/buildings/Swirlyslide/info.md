@@ -15,6 +15,8 @@
 
 ## Description
 
-A tall slide that swirls down. You slide on ice.
+> GModCollection Comment: You slide on ice.
 
-The author warns that people who get seizures or motion sickness should not go down it.
+A tall swirling slide of fun ^^
+
+**WARNING!!! seizure or motion sickness prone people should not go down it!!!**

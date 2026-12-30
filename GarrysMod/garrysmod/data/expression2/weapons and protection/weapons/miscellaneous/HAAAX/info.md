@@ -15,8 +15,11 @@
 
 ## Description
 
-Throw computer screens like Dr. Hax, with his voice. It needs PropCore. The screens can kill other players if the server does not protect against that.
+> GModCollection Comment: The text below is the explanation of the author from the code.
+>
+> You throw computer screens like Dr. Hax, with his voice. It needs PropCore. The screens can kill other players if the server does not protect against that.
 
-### How to use
+### Instructions
 
-Take the gravity gun, hold the right mouse button and press the left mouse button. Change `Power` in the code to throw harder or softer.
+Throw a screen by pressing mouse1 while holding mouse2 with the physcannon out.  
+Change the power of your HAAAX ! by changing the 'Power' value.

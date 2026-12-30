@@ -17,10 +17,16 @@
 
 ## Description
 
-Hologram tracks for tanks with 2 to 6 road wheels on each side. There is a version for two tracks, and one for a single track, for example for a snowmobile.
+> GModCollection Comment: The text below is the explanation of the author from the code.
+>
+> Wire `La` to the marker on the left and `Ra` to the marker on the right. There is a version for two tracks, and one for a single track, for example for a snowmobile.
 
-### Instructions
+This is a near-total rewrite of the old track chip with many optimizations. It may look the same but it's totally different. The interface has been kept almost entirely the same, for commonality and ease of use.
 
-1. Parent the chip to the vehicle, upright and facing forward
-2. Link the wheels of each side to an advanced entity marker, from front to back
-3. Wire `La` to the marker on the left and `Ra` to the marker on the right
+Added in 4.2: skin 0 lets you mat the chip itself and also fixed rotation of some links
+
+To use this, parent it upright, facing forward, to your vehicle. Make sure the chip loads upright.  
+Scaling should be relatively automatic, use the variables to tweak them.
+
+To use, link entity markers on one side from front to back, sprocket/roadwheels/idler.  
+It supports up to 6 roadwheels. If you have other things linked to the adv entity marker you must manually specify the number of wheels.

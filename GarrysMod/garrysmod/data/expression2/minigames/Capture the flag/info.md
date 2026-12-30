@@ -15,6 +15,25 @@
 
 ## Description
 
-Capture the Flag for two teams, with a scoreboard on an EGP screen. It also has a tag mode for servers without fighting, and can warn or kick players who use noclip or vehicles.
+> GModCollection Comment: The text below is the explanation of the author from the code.
+>
+> Wire the chip to an EGP screen for the scoreboard and reload it. The admin commands are for the owner.
 
-Wire the chip to an EGP screen and reload it. All commands are explained at the top of the code: `!ctf admin` for the owner, `!ctf join` and `!ctf leave` for players.
+A CTF game made by cheezychicken.  
+Below is the help guide. All commands available are listed here.
+
+### ADMIN COMMANDS: use !ctf admin [COMMAND]
+
+- `set redbase` Sets the redbase position to your aimpos. Can be set multiple times.
+- `set bluebase` As with redbase, but, oddly enough, for the blue base!
+- `set maxplayers [NUMBER]` Sets the max players to NUMBER. I haven't tested how far the scoreboard goes up to, so have fun!
+- `set tag [ON/1/OFF/0]` Turns tagmode on or off. It's best to have it off if PvP is enabled. Keep it on if PvP is off. Tagmode means all players have to do is touch the flag carrier of the opposing team to return it to the base. All death functions still work, however.
+- `set disallownoclip [0/1/2]` At 0 there is no punishment for people going into noclip. At 1 it gives a verbal warning, do with them as you wish! At 2 it autokicks. No second chances!
+- `set disallowvehicles [0/1/2]` At 0 there is no punishment for people going into vehicles. At 1 it gives a verbal warning, do with them as you wish! At 2 it autokicks. No second chances!
+- `kick [NAME]` Exactly what it says on the tin. Give it a partial name and poof, he's out of there! (There is no Ban functionality yet. If people say it's needed I'll add it)
+- `resetscores` Again, just resets the scores to 0. Helpful if you want to start a new game with the same teams
+
+### PLAYER COMMANDS: use !ctf [COMMAND]
+
+- `join` Joins the game on whichever side has the least players. Or red...
+- `leave/exit/quit` Exits the game.

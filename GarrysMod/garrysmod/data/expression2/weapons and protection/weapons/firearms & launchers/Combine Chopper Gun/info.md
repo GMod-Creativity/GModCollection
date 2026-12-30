@@ -15,6 +15,14 @@
 
 ## Description
 
-The gun of the Combine helicopter, with a barrel that spins and the real sounds.
+> GModCollection Comment: The text below is the explanation of the author from the code.
+>
+> The gun of the Combine helicopter, with a barrel that spins and the real sounds. Wire `LinkTurret` to the wirelink of a wired turret, and `Fire` to a button or a pod controller. The turret goes to the right place by itself.
 
-Wire `LinkTurret` to the wirelink of a wired turret, and `Fire` to a button or a pod controller. The turret goes to the right place by itself.
+Toxic Teady's Hunter Chopper Gun
+
+**Q: The gun is not shooting when I wire the fire button!**  
+A: You need to link a turret to the gun.
+
+**Q: Is it safe to dupe it?**  
+A: Yes.

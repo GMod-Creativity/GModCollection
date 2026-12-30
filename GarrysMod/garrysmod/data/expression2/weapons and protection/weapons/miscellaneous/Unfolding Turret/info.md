@@ -18,10 +18,9 @@
 
 ## Description
 
-A turret made of holograms that unfolds and looks for the nearest player. The author made it for a turret contest, but could not finish it in time.
+> GModCollection Comment: The text below is the explanation of the author from the code.
+>
+> A turret made of holograms that unfolds and looks for the nearest player. The author made it for a turret contest, but could not finish it in time.
 
-### Instructions
-
-1. Spawn the chip and make sure it is unfrozen
-2. Press `E` on it to turn it on
-3. To let it really shoot, spawn a wire turret, nocollide it and wire `Turret` to its wirelink
+To make the turret functional spawn a wire turret, nocollide all the turret and wire it with wirelink.  
+Press your use key on it to activate it, make sure it's unfrozen.

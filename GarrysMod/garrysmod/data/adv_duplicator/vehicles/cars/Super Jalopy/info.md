@@ -15,4 +15,9 @@
 
 ## Description
 
-The Jalopy, the old car from Half-Life 2: Episode Two, with extra parts such as a street sign, a radiator and a hula doll.
+> GModCollection Comment: The Jalopy is the old car from Half-Life 2: Episode Two. This one has extra parts such as a street sign, a radiator and a hula doll.
+
+\*\*\*\*\* 1000 DOWNLOADS OMG!!! THX SOOOO MUCH!! \*\*\*\*\*  
+\*\*\*\*\* 500 DOWNLOADS!!! Thank you! :D \*\*\*\*\*
+
+BTW, please comment, I want to hear what you think about it ;D

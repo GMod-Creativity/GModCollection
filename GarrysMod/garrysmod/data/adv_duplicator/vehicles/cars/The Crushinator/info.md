@@ -16,17 +16,19 @@
 
 ## Description
 
-Two dupes: a car that crushes people and zombies, and a turret with a laser. They need PHX 3, Wiremod, the camo materials and the laser by Madjawa.
+> GModCollection Comment: There are two dupes: the car and the turret. The numbers are on the numpad.
+
+A car that crushes you or zombies or Kleiners :D
+
+### Requirements
+
+- Phx3
+- Camo material
+- Wire mod
+- Adv_duplicator
+- Madjawa laser
 
 ### Controls
 
-The Crushinator (numpad):
-
-- `8`: forward
-- `5`: backward
-- `4` and `6`: left and right
-
-The turret:
-
-- `A` and `D`: left and right
-- Left mouse button: shoot the laser
+- The Crushinator (not wire): 8 forward, 5 backward, 4 and 6 left and right
+- Turret: A and D left and right, Mouse1 shoot laser.

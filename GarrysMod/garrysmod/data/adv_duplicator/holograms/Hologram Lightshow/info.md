@@ -15,4 +15,6 @@
 
 ## Description
 
-Lights that move in a circle and go up and down. It is made with a holo emitter and wire gates.
+> GModCollection Comment: It is made with a holo emitter and wire gates.
+
+Lights move in a circle and up and down. Enjoy.

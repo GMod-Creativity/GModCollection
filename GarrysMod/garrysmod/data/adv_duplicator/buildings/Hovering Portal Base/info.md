@@ -15,11 +15,12 @@
 
 ## Description
 
-A big base made of Portal props that floats in the air. The author made it with Spacebuild in mind, because it is big and looks futuristic. It needs the models from Portal.
+> GModCollection Comment: The controls are on the numpad. It needs the models from Portal. Only the dupe is here, not the saved game.
 
-### Controls (numpad)
+I finally got adv dupe to work and got the duplication version of my hovering portal base save. This includes the saved game of it too (deleted the save upload because this file includes dupe and save).
 
-- `9`: up
-- `6`: down
+The controls are 9=up and 6=down.
 
-If you add something to it and share it, the author asks you to give credit.
+This base is very good for spacebuild because it's big and has a futuristic look to it. If you are going to add on to this and reupload please give some credit to me. I believe that's it.
+
+{FuZz} black knight

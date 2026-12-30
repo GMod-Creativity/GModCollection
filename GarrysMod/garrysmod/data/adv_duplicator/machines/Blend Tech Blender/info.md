@@ -15,11 +15,11 @@
 
 ## Description
 
-A blender with a saw blade that you can throw things in. The author says to use it with a dismemberment mod. It needs PHX and Wiremod.
+> GModCollection Comment: A blender with a saw blade that you can throw things in. The controls are on the numpad. It needs PHX and Wiremod. Freeze the base first.
 
-Freeze the base first.
+Behold the Blend Tech Blender! Great for parties!
 
-### Controls (numpad)
+- 1 - Forward
+- 2 - Backwards
 
-- `1`: forward
-- `2`: backward
+Use with dismemberment mod.

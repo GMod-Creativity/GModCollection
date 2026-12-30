@@ -16,14 +16,21 @@
 
 ## Description
 
-A rave with music, colors and balls around your head that only you start. It is based on the Ravebreak addon by Joerdgs. The music only plays when the server has that addon.
+> GModCollection Comment: The text below is the explanation of the author from the code.
+>
+> This flashes fast. Do not use it if you are sensitive to flashing lights. Say `!stop` to stop the rave. The music only plays when the server has the Ravebreak addon.
+>
+> - `personal-ravebreak.txt`: the new version
+> - `personal-ravebreak-old.txt`: the old version
 
-- `personal-ravebreak.txt`: the new version
-- `personal-ravebreak-old.txt`: the old version
+Personal Ravebreak by Dr. Awkward (aka Steak Knife)
 
-> GModCollection Comment: This flashes fast. Do not use it if you are sensitive to flashing lights.
+Just say !ravebreak to begin partying!
 
-### Chat commands
+Credit goes to Joerdgs for the original addon.  
+This requires the ravebreak addon.
 
-- `!ravebreak`: start the rave
-- `!stop`: stop the rave
+Please respect me and credit me if you use my code.
+
+**SEIZURE WARNING**  
+This device flashes colors and random bits!!!

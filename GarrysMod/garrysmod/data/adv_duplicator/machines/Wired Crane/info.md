@@ -16,10 +16,15 @@
 
 ## Description
 
-A crane that you can drive, with a hook to pick things up.
+Stop reporting files mingebags!  
+This is a wired crane I have made and it works so don't report me for that.
 
 ### Controls
 
-- `W`, `A`, `S` and `D`: move
-- Left and right mouse button: move the hook
-- `Space`: hold it to grab things, let go to release them
+- a s d w = movement
+- left and right mouse button = hook movement
+- hold down space to grab things and release to release it :)
+
+### Credits
+
+- The Maw

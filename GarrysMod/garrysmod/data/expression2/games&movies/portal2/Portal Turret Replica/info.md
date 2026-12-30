@@ -18,4 +18,10 @@
 
 ## Description
 
-A copy of the turret from Portal, made of holograms. To let it really shoot, wire each wirelink to a wired turret and reload the chip. It fires at targets that are in range.
+> GModCollection Comment: The text below is the explanation of the author from the code.
+>
+> It is made of holograms and fires at targets that are in range.
+
+You can enable/disable the turret by pressing your Use key on it.  
+To use the turrets, wire each Wirelink to a wire turret and reload the chip.  
+I suggest that you nocollide all the turrets beforehand as well, or else it will collide.

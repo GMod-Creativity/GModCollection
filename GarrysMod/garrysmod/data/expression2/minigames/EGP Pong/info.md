@@ -18,13 +18,21 @@
 
 ## Description
 
-Pong on an EGP screen, against the computer or against another player (version 1.3).
+> GModCollection Comment: The text below is the explanation of the author from the code.
+>
+> You play against the computer or against another player. This is version 1.3.
 
-### Instructions
+You will need an 'EGP SCREEN'.  
+2 pod controllers if you want to play 2 player. Otherwise, just one will work.  
+You'll need a seat or 2 and this expression.
 
-1. Spawn an EGP screen, and a pod controller and seat for each player
-2. Link the pod controllers to the seats
-3. Wire `EGP` to the screen, `Pod` to the left player and `Pod2` to the right player
-4. Update the chip
+Spawn all and link the pod controllers to the seats. One pod controller to one seat.
 
-`W`, `A`, `S`, `D` and the left mouse button control the menu, `W` and `S` move the paddles.
+- Wire the 'EGP:wirelink' input to the egp screen.
+- Wire the 'Pod:wirelink' input to the 'pod controller' linked to the seat on the left side.
+- Wire the 'Pod2:wirelink' input to the 'pod controller' linked to the seat on the right side.
+
+Finally, update the expression then hop in the seat.
+
+'W', 'S', 'A' and 'D' scrolls the menu and settings. 'W' and 'S' move the paddles.  
+'Left Mouse button' presses buttons.

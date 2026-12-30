@@ -16,17 +16,24 @@
 
 ## Description
 
-A Star Wars ship that you can fly. The seat is in the middle.
+> GModCollection Comment: The controls are on the numpad.
 
-### Controls (numpad)
+A flyable arc from star wars. This is an advanced one. All credit goes to me, Aroo_Konas. There is a little bug where I can't get it to stay at the certain level, I'm still working on that but here it is, so far it's good.
 
-- `8`: forward
-- `5` and `2`: pull up and push down
-- `4` and `6`: turn left and right, slowly
-- `7` and `9`: roll left and right
-- `+`: fire the front guns
-- `.`: fire the back guns
+The seat is in the middle of the plane and you will need a camera, it won't stay on adv dup for some reason.
 
-To turn faster, roll first and then press `5` or `2`.
+Thanks for downloadin'.
 
-The author says that the ship does not stay at the same height, and that you have to add a camera yourself.
+### Controls
+
+- 8 - forward
+- 7 - rotate counterclockwise
+- 9 - rotate clockwise
+- 5 - pull up
+- 2 - push down
+- 4 - turn left slowly
+- 6 - turn right slowly
+- \+ - fire front
+- . - fire back
+
+(I suggest rotating then pressing 5 or 2 to turn)

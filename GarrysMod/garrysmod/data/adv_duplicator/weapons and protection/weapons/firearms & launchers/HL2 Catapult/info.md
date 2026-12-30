@@ -15,11 +15,8 @@
 
 ## Description
 
-A simple catapult made with only Half-Life 2 props, so you don't need any other models.
+> GModCollection Comment: The controls are on the numpad.
 
-### Controls (numpad)
+This is a pretty simple catapult I made using only Half-Life 2 props, so no additional downloads are needed as far as props are concerned. This is an advanced duplicator save, so you will need the latest version of that tool first.
 
-- `.`: hold it to fire
-- `+` and `-`: change the length of the winch
-
-It is normal that the catapult tips over when it fires.
+Use "." to fire the catapult, and use "+" and "-" to change the length of the winch. It's not set to toggle, so you have to hold down the fire key. It is perfectly normal for it to tip when firing. Also, feel free to mod it however you like.

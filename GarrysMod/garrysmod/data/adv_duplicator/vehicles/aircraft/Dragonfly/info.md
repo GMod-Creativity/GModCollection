@@ -19,11 +19,21 @@
 
 ## Description
 
-A flying dragonfly, made on a server for building mechs. It needs Wiremod, PHX 3 and the Fin tool.
+This is an awesome neat kickass Dragon Fly created in "(Mech) Mech building server" hosted by iSoul.
 
-### Controls
+### Requirements
 
-- `W` and `S`: forward and back
-- `A` and `D`: roll left and right
-- `Space`: up
-- `Shift`: down
+PHX 3, Wire, Tiled and Fin Tool
+
+### How to use
+
+- W = Forward
+- S = Back
+- A = Roll Left
+- D = Roll Right
+- Space = Up
+- Shift = Down
+
+Made by WingedWolf and some credits to iSoul.
+
+PS: WingedWolf gave me permission to upload his Dragon Fly, iSoul as well.

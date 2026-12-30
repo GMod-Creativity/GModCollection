@@ -16,4 +16,8 @@
 
 ## Description
 
-A gun shop that works by itself. Put your money in and the gun comes out. It needs Wiremod, PHX and the Money Detector.
+> GModCollection Comment: Put your money in and the gun comes out.
+
+This is an automatic gunstore I made in garrysmod :P
+
+You need wire, PHX and Money Detector for this to work.

@@ -17,11 +17,8 @@
 
 ## Description
 
-Two traps for ragdolls and NPCs, from a series by the author.
+> GModCollection Comment: The text of the author is about version 2, `ragdoll tortue v2.txt`.
+>
+> `ragdoll torture v5.txt` is a swinging pole that kicks an NPC into the spikes. Spawn an NPC in front of the pole and hold `1` to swing it. You may have to hold `.` on the numpad first to kill the NPC.
 
-- `ragdoll tortue v2.txt`: a blast door full of harpoons. Throw ragdolls onto it
-- `ragdoll torture v5.txt`: a swinging pole that kicks an NPC into the spikes
-
-### How to use version 5
-
-Spawn an NPC in front of the pole and hold `1` to swing it. You may have to hold `.` on the numpad first to kill the NPC.
+This is the 2nd ragdoll torture device in my series which is an advanced duplicate! This was pretty easy to make, it's just a blast door with many many harpoons on it. It's fun just to throw ragdolls onto the harpoons.

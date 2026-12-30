@@ -15,6 +15,14 @@
 
 ## Description
 
-A turret with two guns on a platform that you can move. It is good against NPCs. The idea came from a 3D turret on YouTube. It needs Wiremod and PHX 2.
+Re-upload of the right file. (lol)
 
-You can change the values of the turret. The author says it is better to leave the automatic part as it is, because the guns move up and down a lot.
+### All you need is
+
+- Adv. Duplicator
+- PHX2 Models
+- Wire Mod
+
+I in no way have made PHX2 Models or Wire Mod. Just this turret and I got the idea from YouTube (SVN 3D Turret).
+
+Pretty much exactly that, but movable, comes on a platform and has 2 guns. Took a while but great fun to own NPCs with. Turrets are changeable with your own values if you want. But you may want to keep the automatic part of them, they tend to move up and down a lot. Works perfectly when duplicated.

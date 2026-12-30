@@ -15,23 +15,24 @@
 
 ## Description
 
-A vehicle that can hover and fly. The wings move with hydraulics. It needs Wiremod.
+> GModCollection Comment: gmods.org has no description by the author. The text below is from `controls.txt`, which comes with the dupe.
+>
+> The wings move with hydraulics. It needs Wiremod.
 
-It is a beta version. The author says that it does not hover on `gm_flatgrass`, but it does work on `gm_construct`.
+### When hovering
 
-- `ggamers e2 vehicle complete1 fixed.txt`: the dupe
-- `controls.txt`: the explanation of the author
+- Shift = forward
+- a = left
+- d = right
 
-### Controls when hovering
+### When flying
 
-- `Shift`: forward
-- `A` and `D`: left and right
+- w = up
+- s = down (hold)
+- a = left
+- d = right
 
-### Controls when flying
-
-- `W`: up
-- `S`: down (keep it pressed)
-- `A` and `D`: left and right
+This is still a beta version. Somehow you cannot hover in GM_flatgrass so spawn the vehicle in the map gm_construct because that one works 100% sure.
 
 ![image1](./image1.jpg)
 

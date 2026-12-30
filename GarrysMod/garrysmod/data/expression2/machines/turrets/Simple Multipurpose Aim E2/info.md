@@ -17,15 +17,19 @@
 
 ## Description
 
-A simple chip to aim a turret, from a seat or from far away with the aim of another turret. The gun turns with the tank and only shoots when it can reach the place you look at.
+> GModCollection Comment: The text below is the explanation of the author from the code.
+>
+> The gun turns with the tank and only shoots when it can reach the place you look at. Wire `Active` to the active output of your pod controller. You can use it from a seat and from far away at the same time: when someone sits down, they take over the turret.
+>
+> You can change `Depression`, `Elevation`, `Yaw`, `Rotationspeed` and `OverrideFire` in the code.
 
-### Instructions
+Yep. It works now.  
+This turret chip is provided courtesy of RedReaper and the server "Fast Red Snail".
 
-1. Wire `Active` to the active output of your pod controller
-2. Wire `Gun` to your gun, and the fire input of the gun to `Fire`
-3. From a seat: wire `Seat` to the seat, `SeatDriverFire` to your fire key and `CamController` to a cam controller if you have one
-4. From far away: wire `Aimpos` to the aim position of your main turret and `RemoteTurretFire` to your fire key
+To use it as a remote turret chip, wire Aimpos to the aim point of your primary turret chip, and remoteturretfire to the key to fire this turret.
 
-You can do both. When someone sits down, they take over the turret.
+To use as a regular turret chip, wire camcontroller if you have one (you don't need cam!), seat to a seat, and Seatdriverfire to the key to fire the gun.
 
-You can change `Depression`, `Elevation`, `Yaw`, `Rotationspeed` and `OverrideFire` in the code.
+On both, wire gun to your gun and wire the gun's fire to the chip's fire.
+
+You can ignore "activated" and "self"

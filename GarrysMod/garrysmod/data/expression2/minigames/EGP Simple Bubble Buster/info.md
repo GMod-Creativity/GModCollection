@@ -18,13 +18,10 @@
 
 ## Description
 
-A bubble game on an EGP screen or emitter.
+> GModCollection Comment: The text below is the explanation of the author from the code.
 
-### Instructions
+To play, you first need to set it up. You will need an EGP screen or EGP emitter, a pod controller, a seat and this expression. Spawn all of those and face the seat toward the EGP screen or emitter. Link the pod controller to the seat and wire 'EGP:wirelink' to the EGP. Wire 'Pod:wirelink' to the pod controller. Finally, update the expression chip.
 
-1. Spawn an EGP screen, a pod controller and a seat that faces the screen
-2. Link the pod controller to the seat
-3. Wire `Pod` to the pod controller and `EGP` to the screen
-4. Update the chip
+Now you can sit in the seat and use 'A' and 'S' on the keyboard to move the gun and space to fire.
 
 ![image1](./image1.jpg)

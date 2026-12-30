@@ -16,4 +16,8 @@
 
 ## Description
 
-A base with an Atlantis Stargate. It needs PHX, Wiremod, the Stargate addon and its dialling computer.
+> GModCollection Comment: A base with an Atlantis Stargate. It also needs Wiremod.
+
+Stargate Atlantis base
+
+Requirements: PHX, Stargate, Dialling Computer, Advanced Duplicator.

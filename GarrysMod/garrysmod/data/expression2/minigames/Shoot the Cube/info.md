@@ -17,6 +17,15 @@
 
 ## Description
 
-Shoot the light blue square on an EGP screen as often as you can in 60 seconds. It moves every second.
+Shoot the Cube is my first released very simple EGP game. What a player needs to do is shoot a light blue cube which appears on screen (actually it's a square, but cube sounds better :P) to get score. Player has 60 seconds and he must shoot with Pistol. The cube changes position every second.
+### How to install
+1. Spawn EGP
+2. Spawn E2 on it, I recommend on back side
+3. Wire E2 to EGP
+4. Update E2
+### How to play
+This EGP is touch-screen and shoot-screen so first you need to press Start button which is in upper left corner of the screen. The player who presses this button, gets control of game, and only he can play or stop the game, no one else. Game starts after player shoots the screen for the first time. If player presses Start button and doesn't shoot within 10 seconds, the game will stop and allow to start by another player.
 
-Wire the chip to the screen. Press Start in the top left corner of the screen, then shoot the screen with the pistol to begin.
+Please don't correct my holy code!
+
+about 400 ops (8%)

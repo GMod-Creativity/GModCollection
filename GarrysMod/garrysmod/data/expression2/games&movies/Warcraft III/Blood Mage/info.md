@@ -18,8 +18,10 @@
 
 ## Description
 
-Turns you into the Blood Mage from Warcraft III, with three green smoky balls that spin around your head.
+> GModCollection Comment: The pictures of the author are lost. Change `Max` in the code for more or fewer spheres.
 
-Right click to send a ball to where you look. When you look at a player, NPC or prop, the ball follows it and explodes. Your own NPCs that get hit become friendly to players and start to fight their own kind.
+This E2 turns you into the **Blood Mage** from Warcraft III - you get 3 green, smoky spheres spinning around your head that you can control. (You can change how many spheres there are, and their positions will be adjusted accordingly.)
 
-You can change the number of balls with `Max` in the code.
+Right click to send out a sphere at where you're looking, it will home in on that position. If you are looking at a player, NPC or prop it will home in on that, even if they move!
+
+Once the sphere gets where it was intended to go (eg: hits a player in the head) it will explode. This explosion will cause all NPCs (owned by you) in the blast radius to become friendly to you and other players, and hostile towards their own kind - make antlions battle to the death or watch a metrocop smash another on the head (it says the other metrocop killed themself at the top right).

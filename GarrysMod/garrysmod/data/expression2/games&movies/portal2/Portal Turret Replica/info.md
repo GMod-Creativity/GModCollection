@@ -18,10 +18,15 @@
 
 ## Description
 
-> GModCollection Comment: The text below is the explanation of the author from the code.
+> GModCollection Comment: The pictures of the author are lost.
 >
-> It is made of holograms and fires at targets that are in range.
+> The code of the author adds:
+>
+> - Press your Use key on the turret to enable or disable it.
+> - Nocollide all the turrets beforehand, or else it will collide.
 
-You can enable/disable the turret by pressing your Use key on it.  
-To use the turrets, wire each Wirelink to a wire turret and reload the chip.  
-I suggest that you nocollide all the turrets beforehand as well, or else it will collide.
+Here is a portal turret, I was asked to make my own version of it and I did.
+
+Mopazodoz said he'd make a video, so at some point I might have one.
+
+To make the turrets actually function, just wire each wirelink to a wired turret and then reload the E2. The turret will then fire when in range.

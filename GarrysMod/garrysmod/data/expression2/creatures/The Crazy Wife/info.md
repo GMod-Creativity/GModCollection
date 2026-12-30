@@ -15,6 +15,16 @@
 
 ## Description
 
-A crazy wife that throws furniture, and sometimes a bomb, at everyone on the server. Say `!Fat` to make her angry and `sorry!` to make her stop. She cleans up the props after 5 seconds.
+> GModCollection Comment: The chip only throws the props and does not move the ragdoll. The dupe is lost.
 
-The chip only throws the props and does not move the ragdoll. It needs PropCore. The author asks not to use it to spam servers. The dupe is lost.
+Hi guys, this is my latest contraption (got me kicked from a server yesterday, coz I killed the admin with it):
+
+The crazy wife... You call her fat, she starts swinging!
+
+Seriously, just say `!Fat` and she'll go nuts throwing furniture (and occasionally an MK82) at everyone on the server. Although she's crazy, she's still a good wife and she cleans up thrown props every 5 seconds and her throw rate is 1 prop/sec.
+
+No pics yet, coz it's hard to find anywhere to play with PROPCORE. Yeah she uses PROPCORE. If you don't have PROPCORE the chip will have an error with the "propSpawn" and "propDelete" commands. Please be sure to have PROPCORE before testing this.
+
+Please don't use it to spam servers with props.
+
+EDIT: Fixed ADV DUPE, Fixed E2: now she screams like a real crazy woman and you have to say `sorry!` to make her stop.

@@ -17,4 +17,14 @@
 
 ## Description
 
-A small piece of a park with a tree, a bench and a fountain, made of holograms. You hear water and birds when you come close. Just spawn the chip.
+> GModCollection Comment: The pictures of the author are lost.
+
+### Description
+
+Just made a nice little piece of a park with holos. Has a tree, bench, and fountain thing.
+
+Also has some peaceful sounds, the water makes a sound, and there's a random bird sound each time you enter the garden, that will repeat every so often.
+
+### Instructions
+
+Spawn the chip, sir.

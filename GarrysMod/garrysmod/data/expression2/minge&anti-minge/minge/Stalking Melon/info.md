@@ -17,6 +17,8 @@
 
 ## Description
 
-A melon that follows a player. When the player looks at it, it breaks and is gone, but after 6 seconds it is back. It needs PropCore. The idea comes from the Killer Melon by Toxic Teady.
+> GModCollection Comment: It needs PropCore.
 
-Place it close to the player that you want to annoy.
+Toxic Teady's Killer Melon inspired me to make a Stalking Melon. Spawn the melon by the person you wish to torment. It will follow them around the map. If they stop and look at it, it will alpha and place a physical melon in its place and break it. After 6 seconds it will reappear next to the victim.
+
+Later I plan on having it taunt the victim or maybe spawn random props or effects.

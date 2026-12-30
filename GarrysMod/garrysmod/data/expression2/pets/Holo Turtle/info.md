@@ -15,4 +15,8 @@
 
 ## Description
 
-A small turtle made of holograms that flies in circles above you. Crouch and hold `E` to send it to where you aim.
+> GModCollection Comment: The video of the author is lost.
+
+I made this Holo Turtle for a friend and decided to upload it to Wiremod.com.
+
+It's just a turtle that hovers in a circle around the owner. If the owner crouches and holds "E" then the turtle will go to the owner's aiming position.

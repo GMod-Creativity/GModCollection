@@ -15,4 +15,6 @@
 
 ## Description
 
-A model of a chlorine atom made of holograms, with the electrons in their orbits. The author made it to practice.
+> GModCollection Comment: The model has the electrons in their orbits. The picture of the author is lost.
+
+Just a Hologram E2 I made for practice.

@@ -15,17 +15,6 @@
 
 ## Description
 
-Fly around with a camera while you sit in a chair.
+Connect "Pod" to an Advanced Pod Controller (linked to a chair). Connect "Cam" to a Cam Controller (linked to the same chair). Then get in the chair and use WSAD to move, mouse to look around, and shift to move faster. Press space to reset your position to where the E2 is.
 
-### How to use
-
-1. Wire `Pod` to the wirelink of an advanced pod controller
-2. Wire `Cam` to the wirelink of a cam controller
-3. Link both to the same chair
-
-### Controls
-
-- `W`, `A`, `S` and `D`: move
-- Mouse: look around
-- `Shift`: go faster
-- `Space`: go back to the chip
+It's laggy (as in it takes time to react, it doesn't cause server lag or fps loss or anything) because the data has to be processed by 3 wire components before it gets used to move you around. (the pod controller, the e2 and the cam controller)

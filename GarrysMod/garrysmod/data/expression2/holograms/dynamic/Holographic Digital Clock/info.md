@@ -17,4 +17,6 @@
 
 ## Description
 
-A digital clock made of holograms that shows the time of the server. It was the first hologram E2 of the author and stays within the limit of 30 holograms.
+> GModCollection Comment: The clock shows the time of the server. The picture of the author is lost.
+
+It's a bit messy, but my first hologram. Abides by the default 30 hologram limit.

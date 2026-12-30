@@ -15,6 +15,12 @@
 
 ## Description
 
-A car game on an EGP screen. You are the blue car: collect the red circles for gas and don't hit the other cars.
+> GModCollection Comment: The picture of the author is lost.
 
-Wire `EGP` to a big screen, `EGP2` to a small one and `POD` to an adv. pod controller. Sit in the chair to play.
+So, I decided to release my EGP game that I've been working on for 2 days now. This is the first thing that I've created with EGP and hopefully I will do more.
+
+### Info
+
+Wire EGP to a big screen and EGP2 to a smaller one, POD to an adv. pod controller. Jump into the chair and play!
+
+You start in the middle as a blue car and you need to collect the gas (red circle) else you will run out of gas and lose. Avoid crashing with other cars and just stay alive for as long as possible!

@@ -16,22 +16,31 @@
 
 ## Description
 
-A spaceship made of holograms that you steer with the mouse.
+> GModCollection Comment: The pictures of the author are lost.
+
+My first released E2... I don't like posting my stuff.
 
 ### Controls
 
-- Mouse: aim
-- `W`, `A`, `S`, `D`: fly, with `Shift` faster
-- Scroll wheel: change the speed
+- Mouse controlled, uses eyeAngles
+- WASD: movement
+- Shift is boost
+- Scroll up/down is increase/decrease speed
 
-### Commands
+### Chat commands
 
-- `.color <r,g,b>`: change the color, for example `.color 255,0,0`
-- `.size <number>`: change the size
-- `.i`: shows the name of the closest player
-- `.kick`: throws the player out of the seat
+- `.color <color vector>` - changes color, example: Pink = `.color 255,0,255`, Red = `.color 255,0,0`
+- `.size <size>` - changes size, example: `.size 5`
+- `.i` - prints name of closest player to chat
+- `.kick` - kicks the player off your pod!
 
-### Instructions
+### How to make it
 
-1. Place a seat with an adv. pod controller and a cam controller, and link both to it
-2. Wire `POD` and `Cam` to their wirelinks
+1. Make a pod, spawn and link an **Adv. Pod Controller**, spawn and link a **Cam Controller**
+2. Spawn the E2, wire **POD[WIRELINK]** to the Adv. Pod Controller, wire **Cam[WIRELINK]** to the Cam Controller
+
+If you're not using Wire Advanced, make sure you create a wirelink on the Adv. Pod and Cam Controller by shooting them once with the wirelink tool (just under the Wire tool).
+
+Have fun!
+
+You're free to edit and use it in whatever way you like, just make sure I get at least some credit <3

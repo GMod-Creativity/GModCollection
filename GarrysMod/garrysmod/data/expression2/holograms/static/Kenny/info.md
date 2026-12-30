@@ -16,6 +16,12 @@
 
 ## Description
 
-Kenny from South Park, made of holograms. He only stands there. The author gives him away for free to anyone who wants to use him.
+> GModCollection Comment: Change `Scale` in the code to make him bigger or smaller. The picture of the author is lost.
 
-Change `Scale` in the code to make him bigger or smaller.
+!!! IT'S KENNY !!!
+
+Just a model FREE for anyone to use!
+
+Any ideas for some fun models P.M. me!
+
+Thank you to "Almost There" server for letting me use E2 haha.

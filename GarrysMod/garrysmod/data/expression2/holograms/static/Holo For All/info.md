@@ -19,11 +19,27 @@
 
 ## Description
 
-A tool with an EGP screen to place and change holograms: position, angle, color, shadow, parent and animation. Wire `A` to the screen. `R` resets it.
+> GModCollection Comment: Wire `A` to the wirelink of an EGP screen. `R` resets it.
 
-It needs `holoModelAny` and an E2 extension with `holoAnim()`.
+(Please accept my apologies for my bad English)
 
-Video:  
+This is my hologram tool.
+
+**For the work necessary extensions holoAnim() & holoModelAny**
+### Functions
+- positioning (xyz or aimPos)
+- color
+- angles
+- flip normals
+- animation
+- shadow
+- parent/unparent
+
+I hope you like!!!  
+Enjoy
+
+### Video
+
 [YouTube - hologramm_tool.avi](https://www.youtube.com/watch?v=N9yD7RQbS5Y)
 
 ![image1](./image1.jpg)

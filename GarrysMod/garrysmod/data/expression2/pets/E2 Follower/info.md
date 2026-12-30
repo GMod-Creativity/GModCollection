@@ -16,24 +16,31 @@
 
 ## Description
 
-A small plate that follows you and does what you say in the chat. It can also have a light, a turret and grabbers.
+> GModCollection Comment: The pictures of the author are lost.
 
-### Instructions
+**v6 is out!!**
 
-1. Place the chip on a small PHX plate, with a light, a wire turret and grabbers on it
-2. Wire `RGB` of the light to `L1`
-3. Wire `Fire` of the turret to `Turret`
-4. Wire `Grab` and `Strength` of the grabbers to `Grab` and `Strength`
+This is a follower I originally built following the instructions found here: [E2 guide](https://web.archive.org/web/2012/http://www.wiremod.com/forum/wiremod-tutorials/9766-e2-guide-wip.html), and some instructions from Shoffing's Text Controlled Props. I then added some other functionality, such as a random colored light, and the ability to control it through the chat and even run console commands through chat.
 
+I just spawn the next to smallest PHX plate I can find (the second plate in useful and explosive props), place the E2 on the left, Light on the right, Turret in the middle bottom, and Grabbers on the side of the bottom.
+
+Light code was placed back in, and chinoto has optimized the code into v6!
 ### Commands
-
-- `/start` and `/stop`: start or stop following
-- `/me` and `/orbit`: float above you or fly around you
-- `/cross` and `/crossorbit`: follow where you look, or fly around it
-- `/target <name>`: follow a player
-- `/ent`: follow the prop you look at
-- `/h <number>`: change the height
-- `/grab` and `/drop`: hold or drop a prop, after `/ent`
-- `/turret`: shoot for a moment
-- `/lighton` and `/lightoff`: light show on or off
-- `/con <command>`: run a console command. This needs `wire_expression2_concmd 1`
+It's controlled through the chat, with these commands:
+- `/start` = Starts the follower
+- `/stop` = Stops the follower
+- `/lighton` = Turns on a light show
+- `/lightoff` = Turns off the light show
+- `/me` = Targets owner and floats above head
+- `/orbit` = Orbits around owner
+- `/cross` = Follows crosshairs
+- `/crossorbit` = Orbits crosshair position
+- `/ent` = Targets the prop/ent you are looking at
+- `/h height` = Sets the height of the expression
+- `/target playername` = Targets the players name and follows them
+- `/grab` = Grabs if targeting a prop/entity
+- `/drop` = Releases Grabbers
+- `/turret` = Fires turret for a short amount of time
+- `/con command` = Runs a Console Command. Requires wire_expression2_concmd cvar to be set to 1
+### Wiring
+Just wire the light's RGB[VECTOR] input to L1[VECTOR], Turret's Fire to Turret, Grabber's Grab to Grab, and Grabber's Strength to Strength.

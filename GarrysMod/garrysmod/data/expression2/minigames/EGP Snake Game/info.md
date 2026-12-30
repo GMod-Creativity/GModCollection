@@ -15,6 +15,10 @@
 
 ## Description
 
-The game Snake on an EGP screen. After every 10 pieces of food a block appears that you can't touch. The speed and the size of the grid can be changed at the top of the code.
+> GModCollection Comment: You steer with `W`, `A`, `S` and `D`. The picture of the author is lost.
 
-Wire `EGP` to the EGP screen and `Chair` to an advanced pod controller. You steer with `W`, `A`, `S` and `D`.
+So I'm sitting in GMod bored and I decide that I'm going to make something in EGP for my first time, and what better than the snake game.
+
+So it is basically the traditional snake game with the food and growing snake, also with Death Blocks that appear every 10 foods. It has variable game speeds and resolutions (keep it in the traditional octets (2, 4, 8, 16, 64 etc.)).
+
+So here it is, to use it wire the chip to the EGP screen under the input EGP and one to the AdvPod controller under the input Chair.

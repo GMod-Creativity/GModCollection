@@ -15,12 +15,43 @@
 
 ## Description
 
-Minesweeper that you play by walking over it. Step on a square of the EGP screen and it shows how many mines are around it. The owner can choose in the code what happens when someone steps on a mine. It needs PropCore.
+> GModCollection Comment: The owner can choose in the code what happens when someone steps on a mine. The pictures of the author are lost.
 
-### Instructions
+### Description
+An interactive Minesweeper board. Stepping on squares projected on an EGP3 screen will reveal squares.
 
-1. Spawn an EGP screen, the size of a 4x4 PHX plate works best
-2. Spawn an entity marker and link it to the screen
-3. Spawn the chip and wire it to the screen and the marker
+When you step on a square which isn't a mine, the EGP screen will reveal a number on the screen. **Think carefully, the number represents the number of mines around the square you are stepping on.**
 
-Reload the chip for a new field.
+EXAMPLE: 3
+
+There are three mines around the square you are stepping on.
+```plaintext
+? ? ?
+? 3 ?
+? ? ?
+```
+
+Three of the question marks are "X"s, while the rest reveal the number of mines around them.
+
+Now, time for the bad bit - depending on the settings of the Expression 2 chip, the owner of the chip might...
+- Slay you when stepping on the mine
+- Use explosives to kill you
+- Kick you from the game
+- Teleport you back to a position
+
+..... etc.
+### Set-up procedures
+1. Spawn an EGP screen (an EGP screen the size of a 4x4 PHX board [models/hunter/plates/plate4x4.mdl] is recommended)
+2. Spawn an Entity Marker
+3. Spawn the Expression 2 chip
+4. Link the Entity Marker to the EGP screen (Right click on the Entity Marker and Right Click on the EGP screen)
+5. Link the Expression 2 to the EGP screen (Get the Wire Advanced tool, use your Mouse Wheel to select the "XWL [WIRELINK]" input, left click, point your character towards the EGP screen, left click twice.)
+6. Link the Expression 2 to the Entity Marker (Get the Wire Advanced tool, use your Mouse Wheel to select the "E [ENTITY]" input, left click, point your character towards the Entity Marker, left click twice)
+
+When you set up the Expression 2, the Expression 2 will automatically reload when you link or un-link inputs, determined by the inputClk() function.
+### Changing the "map" of the Minesweeper grid
+What if you want to reset the "map" because other people solved it? Or if you find that the map isn't challenging?
+
+Get your Expression 2 STool out, aim at the Expression 2 chip, right click, close the popup, left click. Easy.
+### Important note before complaining that "it does not work"
+The default Expression 2 code needs PropCore to be enabled.

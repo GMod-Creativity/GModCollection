@@ -15,19 +15,39 @@
 
 ## Description
 
-Baseball with bases, throwing, catching and batting. The chip knows who is tagged out, and the score can be shown on a console screen.
+Hello all.
 
-### Setup
+Here is a small baseball E2 that I wrote today. It allows you to set bases, then throw/catch/bat an interactive baseball. The E2 keeps track of batting players and if they are tagged by an outfielder. If you get to a base before the opponent gets to you with the baseball in hand, then you will be safe. The E2 also outputs a score table that can be wired to a display screen to see how many runs a player has made.
 
-1. Turn on `wire_expression2_concmd 1` in the console
-2. Spawn the main chip and one base chip for each base, and wire the bases to the main chip
-3. Wire the score board chip to a console screen if you want to see the score
+### General Requirements
 
-The author advises using it with the [GMOD Baseball Field](https://steamcommunity.com/sharedfiles/filedetails/?id=138259448) by kombatwaffle.
+1. Wiremod installed
+2. Ability to wire the bases to the E2 chip
+3. Concmd enabled in console (`wire_expression2_concmd 1`)
 
-### How to play
+### Commands / How to play
 
-- **Catch and throw:** hold the gravity gun. You pick up the ball when you are close to it, the left mouse button throws it.
-- **Bat:** hold the crowbar and swing when the ball comes near, then run to a base
+To be a catcher / outfielder / pitcher simply just have your grav gun out. The E2 will detect this and you will automatically pick up the ball when you are near it. Press mouse 1 to throw / pitch the ball. You can throw the ball to a baseman and he will instantly catch it.
 
-The owner can type `!newgame` to start again and `!reset ball` to bring the ball back to the chip.
+To be a batter simply have your crowbar out. When the ball comes near you, swing your "bat". The ball will go flying in whatever direction you are looking at. Now run to a base! If an outfielder gets to you with the ball in hand before you get to a base, you will be out. You may steal bases, but be careful because once you step off the base, you will be able to be tagged out.
+
+**Some useful commands**
+
+The owner can type these in chat.
+
+- `!newgame` = Start a new game, scores and ball will be reset to the E2.
+- `!reset ball` = Set the ball back to the E2 chip.
+
+### The codes
+
+- `base-ball.txt`: the main driver E2
+- `base.txt`: paste one of these per base and be sure to wire each one to the main E2
+- `score-board.txt`: code for outputting to a wire screen for the score board
+
+### Credits
+
+Works best with this dupe, courtesy of KombatWaffle: [GMOD BASEBALL FIELD by kombatwaffle](https://steamcommunity.com/sharedfiles/filedetails/?id=138259448)
+
+That's it! Enjoy.
+
+**EDIT**: Moved functions into first() function

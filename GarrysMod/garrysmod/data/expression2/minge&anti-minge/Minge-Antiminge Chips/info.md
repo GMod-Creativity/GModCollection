@@ -17,15 +17,28 @@
 
 ## Description
 
-Three chips to annoy other players or to stop players who annoy you.
+> GModCollection Comment: The vision blocker and the anti grav-gun chip use the prop `models/Combine_Helicopter/helicopter_bomb01.mdl`, so spawn that first. For the vision blocker, type `!target` and a part of the name to choose the player.
 
-- `death-prop.txt`: a very heavy prop that floats above your head. Click to slam it into the ground where you aim, or hold the right mouse button to let it follow your aim.
-- `vision-blocker.txt`: a prop that stays in front of the face of a player. Type `!target` and a part of the name to choose the player.
-- `anti-gravgun-attack.txt`: a prop that blocks other props that fly at you. It does not always work, mostly not from close by.
+These are 3 chips that are very useful for minging or stopping minging.
 
-The last two use the prop `models/Combine_Helicopter/helicopter_bomb01.mdl`, so spawn that first.
+### Death Prop
 
-Video:  
+The death drop chip makes a 50,000 weight prop slam into the ground where the user clicks, or follow where they are right clicking.
+
+### Anti grav-gun Attack
+
+This chip uses a prop to deflect all props that are going to collide with the owner. Not 100% effective, especially at close range, but it's better than nothing :P
+
+This chip has been tweaked since the video. (Many thanks to Apple)
+
+### Vision blocker
+
+This is the best minging/antiminging chip ever. When applied to a no collide all prop, the prop surrounds the target's face, blocking them from using all weapons, physgun, and gravgun (due to prop protection). If the prop is not no collided, it simply kills the target over and over again.
+
+(Rep if you like 'em :P)
+
+### Video
+
 [YouTube - Minge AntiMinge Chips](https://www.youtube.com/watch?v=9F-jhFiPPvQ)
 
 ![image1](./image1.jpg)

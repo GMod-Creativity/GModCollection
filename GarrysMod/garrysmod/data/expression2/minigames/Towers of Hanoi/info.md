@@ -6,6 +6,7 @@
 
 - Author: SuperMarioKarter
 - Aliases: Smk
+- YouTube: https://www.youtube.com/@Smk478
 
 ### Publication Info
 
@@ -16,11 +17,19 @@
 
 ## Description
 
-The [Towers of Hanoi](https://en.wikipedia.org/wiki/Tower_of_Hanoi) puzzle, made of holograms. Move the whole tower to another peg in as few moves as you can. You move one disk at a time, and a disk can't lie on a smaller one.
+> GModCollection Comment: Wire three buttons to `A`, `B` and `C`, one for each peg. The dupe of the author is lost, only the code is here.
 
-Wire three buttons to `A`, `B` and `C`. Press the button of the peg you take a disk from, then the button of the peg where it goes.
+Hi everyone! This is my first contraption in a while, a recreation of the [Towers of Hanoi puzzle](https://en.wikipedia.org/wiki/Tower_of_Hanoi) made with E2 and holograms.
 
-It starts with 5 disks. Say `7 disks` for example to change that, up to 9. The best scores are saved for each number of disks. The dupe that belongs to it was not saved, only the code.
+The game is quite simple:
+- The object of the game is to move the "tower" from the first peg to the second or third peg in the least amount of moves possible.
+- Only one disk may be moved at a time.
+- Each move consists of taking the upper disk from one of the rods and sliding it onto another rod, on top of the other disks that may already be present on that rod. (To do this, press the button of the peg you want to take a disk from and then press the button of its destination)
+- No disk may be placed on top of a smaller disk.
+
+The game spawns with 5 disks by default, but you can change it by saying "x disks" in chat where x is the number of disks you want. I don't recommend setting it to anything higher than 9, as the game board can't hold any more than that. It also saves and displays high scores for each number of pegs.
+
+Let me know what you think!
 
 ![image1](./image1.jpg)
 

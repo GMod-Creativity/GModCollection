@@ -17,4 +17,6 @@
 
 ## Description
 
-A die made of holograms around a small block, so you can really throw it. The colors and materials can be changed at the start of the code, and two bigger sizes are already in it.
+> GModCollection Comment: The colors and materials can be changed at the start of the code, and two bigger sizes are already in it. The picture of the author is lost.
+
+You know.... I was searching for some dice (a "die" to be accurate) and I quickly found out that nobody has made one yet, so I whipped up one of my own using holograms and a PHX block model. This die is scalable to anything under 600 gmod units. Just spawn and use... Enjoy.

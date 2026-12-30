@@ -19,15 +19,20 @@
 
 ## Description
 
-A soccer ball that you can kick, pick up and throw. When you have a color and kick the ball, the ball gets your color.
+> GModCollection Comment: Crouch to kick softer. The picture shows the soccer field of the authors, which is no longer online.
 
-### Controls
+Presenting Muffin and Middle's Soccer ball!
 
-- Walk close to the ball: kick it
-- Right mouse button: kick it far away
-- Hold `E` and look at the ball: pick it up. Let go to throw it
-- Crouch: kick softer
+This is a somewhat basic code that me and my friend, Middle Thumb, made earlier today. It is basically a soccer ball that can be picked up and kicked around.
+### Some of the things it can do
+- Regular Kick - Walking near it automatically kicks it.
+- Punt - Pushing Mouse 2 while being near it punts it, or kicks it far.
+- Throw in - Holding the Use key while being near it and looking at it picks it up, letting go of Use throws it.
 
-The picture shows the soccer field of the authors. It was a separate dupe that is no longer online.
+Also, if you color yourself and kick it, the ball will turn your color.
+
+Have fun, and enjoy.
+
+(Yes, that is the e2 in the middle of the field.)
 
 ![image1](./image1.jpg)

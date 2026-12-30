@@ -15,12 +15,13 @@
 
 ## Description
 
-Building with blocks, inspired by Minecraft. The chip makes a small world with a layer of bedrock, rock and dirt, a tree and a rock. Hit the tree for wood and the rock for stone, dirt and sand, and use those to make other materials, a pickaxe and an axe.
+> GModCollection Comment: It needs PropCore and `wire_expression2_concmd 1`. Take out your crowbar when the world is ready. You place and remove blocks and change their material with `Mouse 1`, `Mouse 2`, `Use` and `Reload`. Type `/craft` to make a tool.
 
-It needs PropCore and `wire_expression2_concmd 1`. Take out your crowbar when the world is ready. You place and remove blocks and change their material with `Mouse 1`, `Mouse 2`, `Use` and `Reload`.
+I call it... InfiniBlox (Because that's a cool name)!!!
 
-- `/craft`: make a tool
-- `/conversions`: shows what you can make from what
+Well, to start, this is the first thing I've done with boxSize. So pretty much when you spawn the E2, it creates the bedrock, a rock layer, a dirt layer, a tree and a rock. You can hit the tree to gain wood. You can hit the rock to gain rock which is used for metal, dirt which is.. dirty, and sand which is used for glass. There are crafting commands where you can use resources to craft things (duh) and you can type `/conversions` to see all the material conversions. Uhhh, what else... oh you can build with blocks, and craft a mining pick and an axe to help with gaining resources! I think I covered it all.
+
+Feel free to type in caps lock all of my stupid mistakes and bad coding that I did in the E2. Nosrsly, I wanna know your thoughts.
 
 ![image1](./image1.jpg)
 

@@ -17,26 +17,33 @@
 
 ## Description
 
-> GModCollection Comment: The text below is the explanation of the author from the code.
->
-> It has three EGP screens where players can send messages to each other. A message can be 25 characters long. You hear a sound when someone replies. Screens 2 and 3 can hang on a wall.
->
-> Each screen has its own keyboard: wire `Memory`, `Memory2` and `Memory3` to the keyboards, `User`, `User2` and `User3` to their users and `WL1`, `WL2` and `WL3` to the wirelinks of the screens. Press `Enter` to send a message and `Delete` to clear it.
->
-> **Commands**
->
-> - `/cmd`: show the commands
-> - `/clr`: clear the screen
-> - `/kick <number>`: kick a player
-> - `/mute <number>` and `/unmute <number>`: mute or unmute a player
-> - `/name <name>`: change the name of the chat room
+> GModCollection Comment: Each screen has its own keyboard: wire `Memory`, `Memory2` and `Memory3` to the keyboards, `User`, `User2` and `User3` to their users and `WL1`, `WL2` and `WL3` to the wirelinks of the screens.
 
-Created by: Holywiremod
+It's been a while but wiremod is just too addicting to give up lol.
 
-Wire Chat 1.0 allows communication between three different users without worry of being monitored by admins.
+Anyway here is my latest project called Wire Chat 1.0 which is a three way communication system mainly to help understand how a Chat system works. In constructing this device I found it is useful in getting around long distance communication issues in RP servers and avoiding your conversation being monitored by admins. It can also be used to communicate to whoever is at your base's/home's front door privately before letting them in as unit 2 and unit 3 are wall mountable.
+### Features
+- Three EGP screens that communicate with each other and may go anywhere.
+- 25 Character cap on messages
+- Owner may kick and mute pesky players
+- Only requires keyboard to use.
+- Sound effects let you know when replied to.
+### Chat Commands
+- `/cmd` - Opens command list
+- `/clr` - Clears screen
+- `/kick #` - Kicks player #
+- `/mute #` - Mutes player #
+- `/unmute #` - Unmutes player #
+- `/name [name]` - Renames chat room
+### Keyboard
+- Enter - Send Message
+- Delete - Clear Message
+- Backspace - Backspace
 
+Available at: [Steam Workshop :: Wire Chat 1.0](https://steamcommunity.com/sharedfiles/filedetails/?id=360152978)
+
+In belief of open source information here is the E2 code, though it could be better organized, which is also available on the actual device.
 ### Video
-
 [YouTube - Wire Chat 1.0](https://www.youtube.com/watch?v=-cxlYL47cSk)
 
 ![image1](./image1.jpg)

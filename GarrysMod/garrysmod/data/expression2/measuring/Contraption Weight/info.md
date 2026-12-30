@@ -15,6 +15,18 @@
 
 ## Description
 
-Tells you how much your contraption weighs and how many props it has. Spawn the chip on the contraption, and it removes itself when it is done.
+> GModCollection Comment: It also tells you how many props the contraption has, and removes itself when it is done.
 
-The author asks not to reupload it or say that it is yours.
+Hello,
+
+this is one of my most used E2's. In my opinion it's very useful, so I thought: "Why not share it?"
+
+Now here it is: The Contraption Weight Chip.
+
+It's very easy to use! Just spawn it anywhere on your contraption and the E2 will do all of the calculation.
+
+Please don't reupload it anywhere or say it's yours!
+
+Your feedback is welcome ^_^
+
+P.S. Sorry for my English.

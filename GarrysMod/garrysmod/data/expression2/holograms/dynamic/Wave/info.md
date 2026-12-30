@@ -18,9 +18,17 @@
 
 ## Description
 
-A plate full of holograms that moves like water. Look at it and press `E` to make a wave. You can change the size and the waves at the top of the code.
+> GModCollection Comment: This is a plate full of holograms that moves like water. Look at it when you press the use key. You can change the size and the waves at the top of the code.
+>
+> About the files:
+>
+> - `wave.txt`: for Expression 2. It removes all your own props when you spawn it!
+> - `wave-lemongate.txt`: for Expression Advanced (LemonGate)
+>
+> The picture of the author is lost.
 
-There is a version for Expression 2 and one for Expression Advanced (LemonGate).
-
-> [!WARNING]
-> The Expression 2 version removes all your own props when you spawn it.
+Hey %WiremodUser%
+### Using
+- dupe it
+- wait holoCreate()
+- press keyUse

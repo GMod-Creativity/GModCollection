@@ -15,4 +15,6 @@
 
 ## Description
 
-A blue sentry gun made of holograms that sits on the chip. It was the first E2 of the author. It does not move or shoot.
+> GModCollection Comment: The picture and the video of the author are lost.
+
+This is my first holo E2 creation and my first E2. The sentries are parented to the chip so you can swirl it around and they will follow, only 52 lines used, 21 holos, runs at 11ops. And before anyone starts trolling (if they desire to) YES, I do realize this has been made before, I have seen one myself, I figured it was a good start for making something out of holos instead of making my name follow around on my head.

@@ -15,4 +15,12 @@
 
 ## Description
 
-Press `E` to throw a Pokeball. The left and right mouse buttons switch between the four Pokemon.
+> GModCollection Comment: The pictures of the author are lost.
+
+Hey guys, I made a pokeball e2, and I thought why not release it here.
+
+I am not awesome at e2, but it works pretty well.
+
+So when you press e it throws a pokeball, and with m1 and m2 you switch pokemon.
+
+It only has 4 pokemon right now, and they look kinda funny and weird.

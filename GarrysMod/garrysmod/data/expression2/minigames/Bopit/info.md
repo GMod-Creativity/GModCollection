@@ -15,6 +15,12 @@
 
 ## Description
 
-The game Bop It on an EGP screen, with levels and a high score. Wire `Egp` to the screen and `User` to the player.
+> GModCollection Comment: Wire `Egp` to an EGP screen and `User` to the user output of the screen. Paste it as code and don't copy it with a duplicator, because a duped chip removes itself.
 
-Paste it as code and don't copy it with a duplicator, because a duped chip removes itself.
+Wiremod E2 minigame chip, 188 lines.
+
+**MADE BY FANCYRETARD**
+
+Any questions add me on Steam - [DZG]FancyRetard
+
+Fancy says don't take credit for my shit youngins.

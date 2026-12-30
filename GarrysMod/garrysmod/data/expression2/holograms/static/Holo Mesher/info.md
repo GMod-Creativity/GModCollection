@@ -21,8 +21,12 @@
 
 ## Description
 
-Draws a 3D model or a line drawing with a small hologram ball on every point. This is the example from the author: a smiley.
+> GModCollection Comment: The code is the smiley face from the tutorial. The script for 3ds Max was not posted, but you can put your own points between the two marked lines in the code. The pictures of the author are lost.
 
-The points were made with a script for 3ds Max, which is not in the forum post. You can also put your own points between the two marked lines in the code. Do not use too many, because most servers allow about 200 holograms.
+So yea.
 
-The author thanks havenard for the way the holograms are made.
+I have made a script that will convert both regular 3d objects or splines in 3ds max into E2 commands to create holo objects at each vertex. Most servers have a 200 holo limit so you will want to keep your vert count reasonably low.
+
+Have fun!
+### Credits
+Thanks to havenard for the holo creation method.

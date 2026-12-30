@@ -17,7 +17,25 @@
 
 ## Description
 
-Two games.
+> GModCollection Comment: The pictures and the videos of the author are lost.
 
-- `tic-tac-toe.txt`: tic tac toe on an EGP screen, on a board of 10 by 13. You get a point for 4 in a row. Wire the chip to the screen and press `E` on one side of the screen to join. The owner can type `/reset`.
-- `propcore-snake.txt`: snake on a board made of props. It needs PropCore. Change `Size` in the code for a bigger board.
+I am releasing my 2 games that I started making a few days ago. Any comments related to these are appreciated.
+### 1. TicTacToe / Naughts and Crosses / Connect 4 (5 or how many you set)
+File: `tic-tac-toe.txt`
+
+This is an EGP game for 2 players. You can't currently play with PC, but maybe I will add this. Game board is 10x13, this means that the game doesn't end after one win, you can play until you fill the whole board. Game checks for same signs (X or O) in all directions and will automatically cross 4 or 5 (according to settings) and add a point to the player.
+
+You can set your own colors for both players and how many X or O is needed in a row to add a point (default 4)
+
+To start a game:
+1. Spawn EGP, wire E2 to it, update E2
+2. Press USE key on one side of game board to become a player
+3. If both players are ready, you can start
+
+Owner of E2 can anytime write `/reset` to clear the game.
+
+Thanks to [PwD]Bekka that she played with me so I could record video.
+### 2. PropCore Snake
+File: `propcore-snake.txt`
+
+This is basically the Snake game. All you need is PropCore enabled in E2 and you can play. Game board is created by small PHX cubes, you can set its count by changing variable "Size". Default is 64, that means it creates a board of 8x8. Size will be increased until E2 can create a perfect square game board. So if you put "Size = 86" it will be internally increased to 100 to create a board of 10x10.

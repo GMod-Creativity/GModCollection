@@ -18,11 +18,21 @@
 
 ## Description
 
-A base for a flying drone that goes where you look and speeds up slowly. The code that turns the drone is by Divran.
+> GModCollection Comment: The output that the author calls Pos has the name `Cam` in the code.
 
-### How to use
+This is just a base for flying drones.
 
-1. Place the chip by itself or on a prop
-2. Wire `W`, `A`, `S`, `D` and `Ent` to `W`, `A`, `S`, `D` and `Entity` of an advanced pod controller
-3. Wire `Activated` of a cam controller to `Active` of the pod controller
-4. Wire `Position` and `Direction` of the cam controller to `Cam` and `Eye` of the chip
+### Description
+
+An aim based E2 drone with acceleration.
+
+### To use
+
+- Place the drone on its own or on another prop. Change weight if needed.
+- Wire W A S D and Ent to an Adv Pod's W A S D Entity outputs.
+- Wire Active of a cam controller to the adv pod's active.
+- Wire Position and Direction from the cam controller to E2 Pos and Eye respectively.
+
+### Credits
+
+Credits to Divran for the applyTorque.

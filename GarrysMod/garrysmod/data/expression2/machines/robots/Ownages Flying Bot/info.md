@@ -15,16 +15,24 @@
 
 ## Description
 
-A small bot that flies around and listens to the chat. The author says to use a small cube as the model of the chip.
+> GModCollection Comment: The video of the author is lost.
 
-### Chat commands
+Hey guys, posting a contraption for the first time.
 
-- `-Player NAME`: choose the player that it belongs to
-- `-Mode 1`: float above the head of the player
-- `-Mode 2 NAME`: attack another player
-- `-Mode 3`: fly in circles around the player
-- `-Mode 4`: stay in one place
-- `-Mode 5`: go to where you look
-- `-Mode 6 NAME`: fly between the player and another player
+Make sure you set your E2 model to a small cube.
 
-Do not use more than three spaces in a command, otherwise it flies to the middle of the map.
+### Basic commands
+
+- `-Player name` (Sets player)
+- `-Mode 1` (Hovers above "Player's" head)
+- `-Mode 2 Targetname` (Attacks target based on the third word.)
+- `-Mode 3` (Makes the E2 orbit "player's" head)
+- `-Mode 4` (Just makes the E2 sit 50 units above where it was refreshed)
+- `-Mode 5` (Goes to crosshair+50 z units)
+- `-Mode 6 Targetname` (Puts the E2 between your head and the target's head. Note that this mode does not work very well when laggy.)
+
+And also note, on mode 2 and 6 the targeting is screwed up if you type something with more than 3 spaces after using the initial commands and it cancels the targets and goes to vec(0,0,0). I can't be stuffed to fix it.
+
+ENJOY!
+
+Note: IT'S NOT SUPPOSED TO BE MINGY, that's why it's crap.

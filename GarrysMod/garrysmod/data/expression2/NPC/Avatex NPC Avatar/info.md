@@ -24,18 +24,22 @@
 
 ## Description
 
-Take over an NPC and walk around with it, like in the movie Avatar. This is a changed version of the NPC Avatar by NORMAx, with other messages. The dupe with the table and the tube, and the damage detector that links your life to the NPC, are lost.
+> GModCollection Comment: The dupe with the table and the tube, the damage detector and the video of the author are lost.
+>
+> How to use it:
+> - Wire `Control` to the wirelink of a pod controller
+> - Wire `Pos`, `Ang` and `NPCpar` to `Position`, `Angle` and `Parent` of a cam controller
+> - Aim the hologram at an NPC to choose it
+>
+> Controls:
+> - `W`, `A`, `S` and `D`: walk, with `Shift` to run
+> - Left mouse button: attack the closest NPC
+> - Right mouse button: attack the closest player
+> - `R`: give the NPC a gun
+> - `Alt`: play a voice line
 
-### How to use
+I really liked the NPC avatar, and I made some changes to it. I added a different NPC verification saying Victim selected instead of NPC selected and I also added a damage detector to 'link' your life to the avatar. I also made a part of a set, where he is in a half tube and on a plate, while you are at a table, like the movie Avatar.
 
-1. Wire `Control` to the wirelink of a pod controller
-2. Wire `Pos`, `Ang` and `NPCpar` to `Position`, `Angle` and `Parent` of a cam controller
-3. Aim the hologram at an NPC to choose it
+Original: [EXP2: NPC_avatar](https://web.archive.org/web/2012/http://www.wiremod.com/forum/finished-contraptions/18280-exp2-npc_avatar.html)
 
-### Controls
-
-- `W`, `A`, `S` and `D`: walk, with `Shift` to run
-- Left mouse button: attack the closest NPC
-- Right mouse button: attack the closest player
-- `R`: give the NPC a gun
-- `Alt`: play a voice line
+I hope you all enjoy. (P.S. Sorry I made the code so pointed to me.)

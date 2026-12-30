@@ -15,18 +15,28 @@
 
 ## Description
 
-Draws a waving circle with a holographic emitter. It was the first Expression 2 that the author found good enough to share.
+> GModCollection Comment: How to use it:
+>
+> 1. Place a holographic emitter and a holographic grid, and link them
+> 2. Wire `X`, `Y`, `Z`, `Active`, `Clear` and `FadeRate` to the emitter
+> 3. Wire `UseGPS` to the grid
+>
+> Chat commands:
+>
+> - `on` and `off`: turn it on or off
+> - `e2`: around the chip
+> - `me`: around you
+> - `aim`: where you look. Hold the right mouse button to draw.
+> - `holo to me` and `holo stay`: the prop that the chip is welded to follows you or stays
 
-### How to use
+Firstly, I'm writing here for the second time now (so I'm kind of a noob here), I think this forum is awesome.
 
-1. Place a holographic emitter and a holographic grid, and link them
-2. Wire `X`, `Y`, `Z`, `Active`, `Clear` and `FadeRate` to the emitter
-3. Wire `UseGPS` to the grid
+And I want to share with you my first, worth posting (in my opinion) E2.
 
-### Chat commands
+You need HoloGrid and HoloEmitter (of course).
 
-- `on` and `off`: turn it on or off
-- `e2`: around the chip
-- `me`: around you
-- `aim`: where you look. Hold the right mouse button to draw.
-- `holo to me` and `holo stay`: the prop that the chip is welded to follows you or stays
+It's controlled by chat. Every how-to is in hints so it doesn't need to be repeated.
+
+It doesn't need videos nor photos, cuz it's simple as hell.
+
+Please criticize it as hard as you can. And let me know if my work is any good, and if I should continue to work with E2.

@@ -15,12 +15,16 @@
 
 ## Description
 
-Shows a text in the air with holograms, like the digits of a digital clock. Every chip shows one letter.
+> GModCollection Comment: Wire `In` to the text, `Scale` to the size and `Masterent` to the prop where the text has to be. Letters such as K, M and W look like an 8. You can change the color with `Oncol` in the code.
 
-### Instructions
+So a while back I decided I wanted to do a hologram string display system. This has a number of problems associated with it - one example produces a beautiful display but does it in a hardcoded way for only the word "Minge". Different characters use different numbers of holograms and so on.
 
-1. Spawn as many chips as you want letters
-2. Wire `In` (the text) and `Scale` (the size) to one of the chips
-3. To show the text at another prop, wire `Masterent` to it
+Trying to focus on simplicity for this first test I decided to implement 7-segment indicators which had the advantage of requiring a fixed number of holograms per character. The system is designed around a networked model in which each character is handled by a separate chip, so this characteristic is very helpful.
 
-Some letters, such as K, M and W, do not fit in this style and look like an 8. You can change the color with `Oncol` in the code.
+I've got the basics down now - you spawn as many chips as you want characters and hook up your Scale and In (the string) inputs to any one of them. The string will then be displayed in the vicinity of Masterent, or the chip you input to if you don't input one. Everything is defined locally to the master entity, so the display is fully rotatable and so on.
+
+I've run into some problems I'm not sure how to fix, though. When I got down to writing character definitions I found several don't seem to fit into the 7-seg system at all. Anyone got any tips there?
+
+I'll probably try to refine this a little more in the future, maybe make the display scroll through strings that are longer than itself, accept colour inputs (although you can change that easily enough now) and so on.
+
+Anyways, hope it can inspire some people!

@@ -18,9 +18,11 @@
 
 ## Description
 
-> GModCollection Comment: The text below is the explanation of the author from the code.
->
-> It shoots wooden crates, tables, drawers and explosive barrels very fast, about 15 to 20 crates every second. Almost every line in the code is explained. It needs PropCore.
+> GModCollection Comment: It needs PropCore. The part "How To" is from the code of the author.
+
+This is my first post of some E2 I've made, so please let me know if I've done something silly. I've commented most of the code to try and help others out who are starting with E2, even if it does use propcore.
+
+What it does is kill wooden HL2 crates but at an incredible speed, about 15-20 crates a second. The video cuts off some of the ending but I think you will get the idea =). And sorry for the music, I didn't realize Fraps was recording it until it was up on YouTube lol.
 
 ### How To
 

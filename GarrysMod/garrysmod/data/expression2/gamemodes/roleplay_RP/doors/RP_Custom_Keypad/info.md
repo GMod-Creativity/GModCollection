@@ -17,18 +17,22 @@
 
 ## Description
 
-A keypad on an EGP screen for DarkRP that other players can crack.
+> GModCollection Comment: How to wire it:
+> - Place the chip on a big EGP monitor (`models/kobilica/wiremonitorbig.mdl`) and wire `E` to its wirelink
+> - Wire your fading door to `FadingDoor`, and `Button` to a button to open it from the inside
+>
+> To crack it, aim at the chip with the cracker and left click. The code cannot have a 0. The video of the author is lost.
 
-### Instructions
+### Description
+This E2 contraption is a custom E2/EGP touchscreen keypad that is allowed by darkRP rules.
 
-1. Place the chip on a big EGP monitor (`models/kobilica/wiremonitorbig.mdl`)
-2. Wire `E` to the wirelink of the screen
-3. Wire your fading door to `FadingDoor`, and `Button` to a button to open it from the inside
-4. Press `E` on the button of the chip, then enter the code on the screen
-
-To crack it, aim at the chip with the cracker and left click. It stops when you walk away or die.
-
+I made this because people asked me how I made my EGP:computer (Buttons) + proxyworm wanted something similar.
 ### Commands
+```plaintext
+-code         Will give you a random keypad code.
+-code 1151    Will set the keypad to 1151
+```
+### How to use
+Press E on the button for the E2 to recognise you, then crack the e2 / enter the keypad code.
 
-- `-code <4 numbers>`: change the code. You cannot use a 0
-- `-code`: make a random code
+If the person dies / walks away while connected to the E2 / cracking, he will be forced-disconnected and the cracking will stop.

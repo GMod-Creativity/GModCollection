@@ -17,6 +17,11 @@
 
 ## Description
 
-Puts working hands on the train station clock from Half-Life 2.
+> GModCollection Comment: The picture of the author is lost.
 
-Spawn the chip on the clock (`models/props_trainstation/trainstation_clock001.mdl`). It shows the time of the server. Say `!t+3` to put it 3 hours ahead, or `!t-1` to put it 1 hour behind.
+### Description
+This E2 adds holographic clock hands (that work) to the HL2 trainstation clock. It adds them behind the glass of the clock for extra neatness.
+### Instructions
+Spawn it on the HL2 trainstation clock prop (models/props_trainstation/trainstation_clock001.mdl).
+
+The clock defaults to server time, you can change it by typing `!t` and then `+x` or `-x`. For example `!t+3` to set the clock to 3 hours ahead of server time, or `!t-2` to set it 2 hours behind server time.

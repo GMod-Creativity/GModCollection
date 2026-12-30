@@ -14,6 +14,10 @@
 
 ## Description
 
-A ball that rolls after you, in changing colors and with a trail of holograms. It also works on other props: put the chip on the prop, and the prop will roll after you.
+> GModCollection Comment: The picture and the video of the author are lost.
 
-The holo trail comes from adadr.
+This is my second E2 (uploaded to wiremod) so don't be too critical.
+
+It's called The Roller and basically what it does is it follows the owner of the chip and uses a ranger to keep itself up but it uses angle force, hence the name The Roller, because unlike most other E2 chip followers, this one can be used on pretty much every prop. Anyway, it uses angle force to rotate the prop, or entity if not attached to a prop, to roll forward towards the owner. It's quite fun.
+### Credits
+Credits to Adadr for the holo trails!

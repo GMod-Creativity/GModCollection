@@ -18,6 +18,6 @@
 
 ## Description
 
-Slowly draws a ball with colored trails. Spawn the chip and wait a while.
+> GModCollection Comment: It slowly draws a ball with colored trails. Change `Num` in the code for more or fewer lines, and `Rad` for the size. The picture of the author is lost.
 
-Change `Num` for more or fewer lines, and `Rad` for the size.
+Dupe the e2 and some wait...

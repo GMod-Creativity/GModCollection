@@ -19,9 +19,8 @@
 
 ## Description
 
-A hologram ball that bounces on the ground and against walls. It is based on code by adadr that only worked on the ground.
+I won't say this is anywhere near perfect, has some things that I'm not going to fix. It's basically a holo bouncy ball using dot product and a custom velocity based ranger.
 
-### Controls
-
-- Right mouse button: pick up the ball that you look at
-- Left mouse button: throw it
+Just put it into an e2 and spawn the e2. After that right click to pick it up then left click to throw!
+### Credits
+Credits to Adadr for the original code with just ground collision!

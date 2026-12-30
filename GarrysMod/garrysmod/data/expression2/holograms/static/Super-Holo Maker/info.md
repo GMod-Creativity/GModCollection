@@ -15,23 +15,48 @@
 
 ## Description
 
-> GModCollection Comment: The text below is the explanation of the author from the code.
->
-> There are 4 examples in the code.
+> GModCollection Comment: There are 4 examples in the code. The position is added to the position of the chip.
 
-Super holo maker allows you to easily create holograms with minimal OPS after creation. Super holo Maker is recommended to be used with, but is not limited to, still hologram models, such as artillery, faces, or poses.
+SUPER HOLO MAKER v1.2  
+Presented by Remscar
 
-Fill in each field based on the diagram below. Each | means a new value. Position is added onto the chip's position.  
-So if you put 1|2|3 then the holo pos will be entity():pos() + vec(1,2,3)
-
+I have created an e2 code that allows you to create a hologram with a string. For example if I wanted to create a hologram with the following settings:
 ```plaintext
-(Holo Number, +Position(x,y,z) Scale(x,y,z) Angle(x,y,z) Color(R,G,B) HoloModelName
-A:setString(1,"1|0|0|40|0.3|0.3|0.9|0|0|50|0|0|0|cylinder|")
+holo: 1
+position: entity():pos()+vec(1,2,3)
+Angle: ang(90,25,25)
+Scale: vec(10,10,10)
+color: vec(255,255,255)
+Model: hqCone
 ```
 
-PLEASE DO NOT CLAIM THIS AS YOUR OWN OR I WON'T RELEASE ANY OF MY STUFF AGAIN!
+Normally you would have to A: create a very long holoCreate() with all the data there, or B: make multiple lines, one for POS, ANG, Scale, etc.
 
+NOT ANYMORE! My SUPER HOLO MAKER E2 allows you to create holograms with all the settings you want (minus alpha channel, parenting, and material) in a single string! All you have to do is put a "|" between each value.
+
+For example if I wanted to make that holo above then the string would look something like this:
+```plaintext
+"1|1|2|3|10|10|10|90|25|25|255|255|255|hqCone"
+```
+
+That single line can create a hologram with all the settings I stated above!
+### Looks confusing? Don't worry!
+All you need to know is what you want! Once you know what you want you simply put the numbers into the right places!
+```plaintext
+HOLONUMBER|POSX|POSY|POSZ|SCALEX|SCALEY|SCALEZ|ANGLEP|ANGLEY|ANGLER|COLORR|COLORG|COLORB|MODELNAME
+```
+
+THAT'S ALL IT IS! It's amazing isn't it!?
+
+Basically, once you have made that line you just stick it into an E2 chip with the code I have created and it will create you a hologram!
+
+The code I have written explodes that string and then takes the values and sends them into the right locations, then it creates the holograms 1 at a time, every time your holo interval refreshes! It's too long for some to understand but it does its job. Editing it will cause the system to break though!
+
+This is suggested for still holo models. But it can be used for anything.
+
+Find bugs or glitches CONTACT ME and I will fix!
+
+Please don't claim as your own. Just give me credit for the system...
 ### Credits
-
 - Super holo maker was made by Remscar!
 - FLASH LIGHT MODEL BY Mr.Orange on D3Vine Build

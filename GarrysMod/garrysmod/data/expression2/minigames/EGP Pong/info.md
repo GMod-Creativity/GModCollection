@@ -18,21 +18,33 @@
 
 ## Description
 
-> GModCollection Comment: The text below is the explanation of the author from the code.
->
-> You play against the computer or against another player. This is version 1.3.
+> GModCollection Comment: The video of the author is private now, and the dupes are lost.
 
-You will need an 'EGP SCREEN'.  
-2 pod controllers if you want to play 2 player. Otherwise, just one will work.  
-You'll need a seat or 2 and this expression.
+**EGP Pong V1.3**
 
-Spawn all and link the pod controllers to the seats. One pod controller to one seat.
+### Ingredients
 
-- Wire the 'EGP:wirelink' input to the egp screen.
-- Wire the 'Pod:wirelink' input to the 'pod controller' linked to the seat on the left side.
-- Wire the 'Pod2:wirelink' input to the 'pod controller' linked to the seat on the right side.
+1. One EGP screen.
+2. One pod controller and seat for computer play.
+3. Two pod controllers and seats for 2 player mode.
 
-Finally, update the expression then hop in the seat.
+### Setup
 
-'W', 'S', 'A' and 'D' scrolls the menu and settings. 'W' and 'S' move the paddles.  
-'Left Mouse button' presses buttons.
+1. First you need to spawn all of the ingredients.
+2. Next, link the pod controllers to the seats.
+3. Wire the `EGP:wirelink` input to the EGP.
+4. Now, the `Pod:wirelink` input controls the left side paddle and is the player paddle during computer play. The `Pod2:wirelink` input controls the right side paddle.
+5. Ok, wire both pod inputs to the pod controllers.
+6. Finally, update the expression and hop in the seats.
+
+### Controls
+
+"W", "S", "A", "D" and "Left Mouse Button" control the menu.
+
+"W" and "S" control the paddles during gameplay.
+
+### Updates
+
+**EDIT:** I optimized screen switching by using egpSaveFrame/egpLoadFrame, suggested by Divran.
+
+**EDIT:** More optimizations and I added a pause screen. I also added a game over screen and changed the look of the game.

@@ -16,6 +16,16 @@
 
 ## Description
 
-The green diamond from The Sims that floats and spins above your head. It shows your health: green when you are healthy and red when you are almost dead.
+I just made the famous hovering green diamond from The Sims, also known as the plumbob.
 
-You may change the code, but the author asks to keep their name in it.
+It's made up out of 4 pyramid holograms, and it rotates, and bounces in a subtle way above the player.
+
+Also the color is generated to the health of the player, ranging from 0 (being red) to 100 (being green). If health goes beyond 100 it stays 100% green.
+
+Have fun with it!
+
+The outputs were mainly for debugging and figuring out how to handle the color change.  
+Feel free to adapt the code (and repost it in this thread if u like).  
+Please keep my username in the name/credits though.
+
+EDIT: also I'm thinking of coding in the "platinum" state, that is triggered when the health approaches 150. I might repost that later on.

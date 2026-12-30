@@ -15,12 +15,21 @@
 
 ## Description
 
-A ragdoll of Dr. Kleiner that listens to you. Weld the chip to the ragdoll. In the version of the author, the feet were welded to a plate.
+> GModCollection Comment: Weld the chip to the ragdoll. In the dupe of the author, which is lost, the feet were welded to a plate. The videos of the author are lost too.
+>
+> Commands:
+> - `Kleiner, sit.`
+> - `Kleiner, lay down.`
+> - `Kleiner, stand.`
+> - `Kleiner, shake.`
+> - `Bad Kleiner!`
 
-### Commands
+Hello Wiremod forums
 
-- `Kleiner, sit.`
-- `Kleiner, lay down.`
-- `Kleiner, stand.`
-- `Kleiner, shake.`
-- `Bad Kleiner!`
+I made a Kleiner ragdoll that follows chat commands (only four though)
+
+I used Expression2 and bone:applyForce to do all the movement.
+
+It's not a very labor-intensive contraption, but I hadn't seen anything like it here before.
+
+Be nice, this is my first time posting

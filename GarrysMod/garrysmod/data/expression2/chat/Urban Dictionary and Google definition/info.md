@@ -15,11 +15,18 @@
 
 ## Description
 
-Two chips that look up what a word means. Say `define <word>` to get the answer in chat, from Urban Dictionary or from Google. Long answers are cut off at 125 characters.
+> GModCollection Comment: The websites have changed since then, so it may not work anymore.
 
-Type these two lines in the console first:
+I've been messing around with http functions recently, so I decided to share a couple things on here. These two chips let you grab a definition of a word off of Urban Dictionary or Google, without having to leave GMod.
 
-- `wire_expression2_concmd 1`
-- `wire_expression2_concmd_whitelist say`
-
-The websites have changed since then, so it may not work anymore.
+Ex: (with Google)
+```plaintext
+Muhs: define banana
+Muhs: any of several tropical and subtropical treelike herbs of the genus Musa having a terminal crown of large entire leaves and u
+```
+I trim the definitions down to 125 characters, because the chat won't go through otherwise. Also, you need to allow concmd say in order for it to work. Enter these two lines in console:
+```plaintext
+wire_expression2_concmd 1
+wire_expression2_concmd_whitelist say
+```
+Please let me know if you have any suggestions/feedback!

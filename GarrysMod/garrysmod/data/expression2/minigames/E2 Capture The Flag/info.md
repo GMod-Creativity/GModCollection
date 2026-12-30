@@ -18,9 +18,17 @@
 
 ## Description
 
-> GModCollection Comment: The text below is the explanation of the author from the code.
->
-> It is for two teams and needs `holoModelAny` and `wire_expression2_concmd 1`. Players join the red team with `/R` and the blue team with `/B`. Only the owner can place the flags and use `/rem`.
+> GModCollection Comment: Players join the red team with `/R` and the blue team with `/B`. Only the owner can place the flags and use `/rem`. The part "How to use" is from the code of the author. The video of the author is private now.
+
+So I spent about 2 hours today making a fully functional CTF chip for use in GMod. No doubt this has already been done before, but I wanted to try my own hand at it!
+
+Requirements: HoloModelAny. THAT'S IT!
+
+EDIT: Oh, I forgot. Make sure concmd is enabled on your client before you spawn this or the chat messages won't show up!
+
+Tell me what you think!
+
+### How to use
 
 Thank you for trying out my E2, this is still a work in progress, so any bugs you notice will most likely be fixed in the future.
 

@@ -15,4 +15,10 @@
 
 ## Description
 
-A glowing ball that grows and shrinks, with lights that fly around it and two pyramids that spin inside.
+> GModCollection Comment: This is a glowing ball that grows and shrinks, with lights that fly around it and two pyramids that spin inside. The video of the author is lost.
+
+I figured I'd post this here to get some feedback and who knows, maybe some ideas...
+
+EDIT: E2 code, as I tend to post it every time, regardless of anything.
+
+Edit 2: Over 120 views and... not... one... reply. Now THAT's disappointing

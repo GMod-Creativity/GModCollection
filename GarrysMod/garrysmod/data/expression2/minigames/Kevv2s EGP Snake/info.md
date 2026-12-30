@@ -15,4 +15,19 @@
 
 ## Description
 
-Snake on an EGP screen. Steer with `W`, `A`, `S`, `D` or the arrow keys, and pause with the `Pause` key. It is a basic version, without levels.
+> GModCollection Comment: Wire `EGP` to the wirelink of the screen and `Key` to a keyboard.
+
+This is a project I've been working on, don't know if one already exists anywhere but I will post updates as often as the version I am on stays functional.
+
+You are welcome to edit it as much as you want.
+### Currently in
+- Pause (the Pause/Break button on the keyboard pauses the game)
+- The actual game (Supports movement by WASD and Arrows)
+### To Do
+- A Game Menu
+- Game Levels with increasing speed
+- A Game Over page
+- Different Snake/Food Pellets shapes
+- Finding ways to make it last longer :O
+
+This is only a basic version, with only the game, food pellets, increasing size etc. and does not yet support levels etc.

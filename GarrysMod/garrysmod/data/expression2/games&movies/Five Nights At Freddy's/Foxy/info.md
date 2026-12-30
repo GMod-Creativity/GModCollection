@@ -19,9 +19,13 @@
 
 ## Description
 
-Foxy from Five Nights at Freddy's, as a hologram with animations.
+> GModCollection Comment: The author only posted the code and the fixes, without a description. It is Foxy from Five Nights at Freddy's, as a hologram with animations.
 
-Video:  
+Fixed: "TICK QUOTA EXCEEDED" error  
+Fixed: Animation glitches
+
+### Video
+
 [YouTube - Garry's mod [E2] Five Nights At Freddy's - Foxy](https://www.youtube.com/watch?v=fM2dySPPwo4)
 
 ![image1](./image1.jpg)

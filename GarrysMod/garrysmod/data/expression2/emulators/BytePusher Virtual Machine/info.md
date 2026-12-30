@@ -18,8 +18,14 @@
 
 ## Description
 
-An emulator for [BytePusher](https://esolangs.org/wiki/BytePusher), a very small virtual machine that has only one instruction. Wire it to a digital screen.
+> GModCollection Comment: The programs and the videos of the author are lost.
 
-Programs have to be converted to plain text hex first. The example programs that belonged to the topic were not saved.
+BytePusher is a really simplistic Virtual Machine, it has only one OpCode: ByteByteJump. Despite its simplicity it's deceptively capable and is, I believe, Turing complete. Read more here: [BytePusher - Esolang](https://esolangs.org/wiki/BytePusher)
 
-Known problems, according to the author: it is very slow, the colours are not quite right and there is no input.
+This was really quite easy to implement, only spent a few hours on it, and I've not really bothered to add input as it's way too slow to even bother.
+
+There are only a few demos available for this, they're available on the wiki I linked above, just convert them to plain-text hex and load 'em. Just spawn, wire to a Digital Screen, respawn, and wait.
+### Known bugs
+- Very slow
+- Palette is dodgy
+- No input

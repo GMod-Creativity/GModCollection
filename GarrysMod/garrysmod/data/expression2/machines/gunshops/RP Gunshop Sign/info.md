@@ -15,6 +15,14 @@
 
 ## Description
 
-A sign made of holograms for a gun shop. It is green when the shop is open and red when it is closed. Wire `Open` to a button or a switch.
+> GModCollection Comment: Wire `Open` to a button or a switch.
 
-The sign does not turn with the chip. It always points the same way.
+Ever wanted an E2 holo sign for your RolePlaying Gunshop? Well now you can have one!
+
+It will even tell the passers-by whether you are open or not by showing either a green or red holo!
+
+Enjoy!
+
+P.S. If anybody would like to optimise this code it would be greatly appreciated! It runs at about 1000 ops at the moment!
+
+P.P.S. Could someone please edit the code so that it rotates with the chip, because at the moment it's at one fixed angle.

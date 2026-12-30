@@ -16,11 +16,14 @@
 
 ## Description
 
-Turns text into Morse code sounds, and Morse code back into text.
+> GModCollection Comment: Put `morse.txt` and `morsedecode.txt` in the folder `expression2/include`, because the other chips use them.
+>
+> - `morse-radio.txt`: the newest version. `!radio <text>` sends a text, `!receive` listens to other radios and `!off` stops
+> - `morse-radio-v1.txt`: the first version, which can only send. The author wrote it for an older `morse.txt`
+> - `morsedecode.txt`: the decoder, made by maciejk1
 
-Put `morse.txt` and `morsedecode.txt` in the folder `expression2/include`, because the other chips use them.
+This E2 makes Morse signal from given text. You can also type `!radio text` in chat to change text after spawning E2.
 
-- `morse-radio.txt`: the newest version. `!radio <text>` sends a text, `!receive` listens to other radios and `!off` stops.
-- `morse-radio-v1.txt`: the first version, which can only send. The author wrote it for an older `morse.txt`.
+If you wonder why I made it in two separate files: maybe in future I'll want to make another Morse-related device (or just change the way it shows signal (light?)), then I wouldn't have to copy all characters and their codes to the new E2 - just one include line.
 
-The decoder is made by maciejk1.
+Feel free to say what I should add or change.

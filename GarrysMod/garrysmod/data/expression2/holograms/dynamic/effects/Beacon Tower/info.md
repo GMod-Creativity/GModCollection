@@ -18,6 +18,14 @@
 
 ## Description
 
-A tower that shoots a beam of light with trails and effects into the sky every 15 seconds. It is only for fun.
+> GModCollection Comment: The tower shoots a beam of light with trails and effects into the sky every 15 seconds. The video of the author is private now.
 
-It needs PropCore, `holoModelAny`, the E2 particles extension and Half-Life 2: Episode Two. The sounds are from the NOTA sound pack, the tower also works without them.
+A beacon tower I thought I would make.  
+It's really useless and I was just making it to have fun, it's cool though :3
+### Requires
+- Propcore
+- HoloModelAny
+- E2 Particles Extension
+- HL2 EP2 (Mounted!)
+### Optional (for sounds)
+- NOTA 1.71 Sound effects pack

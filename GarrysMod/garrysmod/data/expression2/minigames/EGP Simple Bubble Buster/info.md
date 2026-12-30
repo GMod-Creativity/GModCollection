@@ -18,10 +18,21 @@
 
 ## Description
 
-> GModCollection Comment: The text below is the explanation of the author from the code.
+> GModCollection Comment: Sit in the seat and use `A` and `S` to move the gun and `Space` to fire. The video of the author is private now.
 
-To play, you first need to set it up. You will need an EGP screen or EGP emitter, a pod controller, a seat and this expression. Spawn all of those and face the seat toward the EGP screen or emitter. Link the pod controller to the seat and wire 'EGP:wirelink' to the EGP. Wire 'Pod:wirelink' to the pod controller. Finally, update the expression chip.
+This is my first attempt at creating a game using Expression 2 and EGP.
 
-Now you can sit in the seat and use 'A' and 'S' on the keyboard to move the gun and space to fire.
+### Ingredients
+
+1. EGP screen or EGP emitter
+2. A pod controller
+3. A seat and this expression.
+
+### Setup
+
+1. Spawn all of those and face the seat toward the EGP screen or emitter.
+2. Wire the `Pod:wirelink` input to the pod controller.
+3. Wire the `EGP:wirelink` input to the EGP.
+4. Finally, update the expression chip.
 
 ![image1](./image1.jpg)

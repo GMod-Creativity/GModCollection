@@ -16,26 +16,23 @@
 
 ## Description
 
-A drone that you steer with the mouse, with 6 tools: a grabber, nailer, igniter, forcer, user and turret. This is only the code, so you have to build the drone around it. The dupe of the author is lost.
+> GModCollection Comment: You fly with `W`, `A`, `S` and `D`, with `Shift` faster, and go up with `Space`. The dupe of the author is lost, so you have to build the drone yourself.
 
-### Controls
+Hello, I am Adadr, and here is my drone. It is mouse aimed and has 6 tools. Mouse 1 is grabber, Mouse 2 is secondary weapon. Switch secondary weapon with R. Alt is toggle flashlight.
 
-- Mouse: aim
-- `W`, `A`, `S`, `D`: fly, with `Shift` faster
-- `Space`: go up
-- `Mouse 1`: grabber on or off
-- `Mouse 2`: use the chosen tool, `R` chooses the next one
-- `Alt`: flashlight on or off
+### How to spawn
 
-### Instructions
+1. Spawn the expression with the correct model, `models/hunter/blocks/cube025x025x025.mdl`, then spawn a grabber on it in the middle.
+2. Change the weight of the grabber and expression to 5000000 or max.
+3. Then add all the rest of the things on there: igniter, user, forcer, turret, and nailer.
+4. Then put a lamp on the top. You have to grav gun it in place.
+5. Weld and wire all of them to their corresponding outputs on the E2.
+6. Next spawn a chair and put an advanced pod controller and cam controller. Link them to the pod, then hit them with the wirelink and wire the corresponding E2 inputs to the pod and controller's link [WIRELINK] output.
 
-1. Spawn the chip with the model `models/hunter/blocks/cube025x025x025.mdl`
-2. Put a grabber on the middle of it, and make the grabber and the chip as heavy as possible
-3. Add an igniter, user, forcer, turret and nailer, with a lamp on top
-4. Weld everything and wire it to the outputs of the chip
-5. Place a chair with an adv. pod controller and a cam controller, and wire `Pod` and `Cam` to their wirelinks
+It should be done. If I missed anything send me a PM. Make sure to update the expression. I will be tweaking it over the next few days.
 
-Video:  
+### Video
+
 [YouTube - Adadr's Mouse Aimed Drone with 6 tools](https://www.youtube.com/watch?v=kFznnlhvzLQ)
 
 ![image1](./image1.jpg)

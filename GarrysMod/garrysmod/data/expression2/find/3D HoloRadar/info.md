@@ -15,4 +15,16 @@
 
 ## Description
 
-A small 3D radar that shows what is around it, up to 1000 units away, as cubes in random colors. The author called it a beta. Place only one, because two of them fight over the same holograms.
+> GModCollection Comment: The pictures of the author are lost.
+
+I've been wandering the forums for a while and decided that it was about time I posted something.
+
+Using the E2Hologram addon I created a little scanner that shows the location of NPCs within 1000 units of the E2. Any NPC that is found is allocated a randomly colored cube.
+
+It is still beta and I need to add the ability to switch what is being searched for, and some way of finding out what each cube is would be helpful. Another feature I plan to add is to color code the cubes based on the perceived threat level, i.e. if a player is holding a gun tint them orange, if the player is also looking at the owner tint them red. Maybe add a Hud for it as well so that you don't have to stand next to it in order to see the targets.
+
+As soon as I get the code hammered out I intend to give it some actual models to make it slightly more interesting, maybe some user interface.
+
+Please note that if you spawn more than one they will fight over the holoCubes, i.e. the cubes will fly between the points where the E2s think they should go.
+
+Btw, if anyone sees any problems in the code please let me know, I just recently started playing with E2 and am bound to do some things poorly.

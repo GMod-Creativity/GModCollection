@@ -15,6 +15,23 @@
 
 ## Description
 
-Calculates the SHA1 hash of a text. It takes about 5 seconds and prints the result.
+> GModCollection Comment: Change `"abc 123"` in the code to your own text. SHA1 is old, so do not use it for real security.
 
-Change `"abc 123"` in the code to your own text. The author made it for fun, so do not use it for real security.
+### What is it?
+I've implemented the SHA1 algorithm in E2. There is no reason for this, you may not ask "Why?".
+
+The code takes about 5 seconds to run, you input a string and it prints the digest.
+```plaintext
+Example input: "abc 123"
+Example output: "e2d0a343442ba7bd2c0537659a05e61668575f2b"
+```
+### About the code
+~900 lines
+
+E2 lacks a lot of features that are necessary to implement SHA1 (in particular: INTEGERS, integers, and integers), so I had to implement them myself using "pseudofunctions", an idea I stole from pt :: daedalus. There are a couple of pseudofunctions near the top of the code for adding, XORing, bit shifting, and so on.
+
+The code isn't fast. I have no doubt one of you E2 gurus could rewrite it to run in a 10th of the time. There are a huge number of possible optimizations, but I can't be bothered to do them.
+
+Due to the use of floating point numbers for things like array indexing, there may be rounding errors which mess everything up if the input is very large.
+
+I seriously doubt this code will be of use to anyone, but if it is, I'd love to hear.

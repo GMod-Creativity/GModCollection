@@ -18,13 +18,16 @@
 
 ## Description
 
-A washing machine with a door that opens and a drum that spins. Your props come out clean and shiny.
+> GModCollection Comment: Put your props in front of the door, and they go in one by one. A prop has to be lighter than 200 kg. Press `E` on the machine to start washing. After about 20 seconds the props come out again, clean and shiny.
+>
+> It needs PropCore, and `wire_holograms_modelany` has to be 1, otherwise some parts look like cubes.
 
-Put your own props in front of the door, and they go in one by one. A prop has to be lighter than 200 kg. Press `E` on the machine to start washing. After about 20 seconds the props come out again.
+Hello, this is Alex5511, this is the washing machine V2. If you have not seen my V1, here is the link: [Washing Machine E2](https://web.archive.org/web/2014/http://www.wiremod.com/forum/finished-contraptions/32206-washing-machine-e2.html)
 
-It needs PropCore, and `wire_holograms_modelany` has to be 1, otherwise some parts look like cubes.
+Hope you enjoy the washing machine V2 for role play or whatever you want to do with it.
 
-Video:  
+### Video
+
 [YouTube - Garry's Mod E2 washing machine v2](https://www.youtube.com/watch?v=qji_bydqqXA)
 
 ![image1](./image1.jpg)

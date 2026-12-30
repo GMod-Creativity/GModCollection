@@ -18,32 +18,47 @@
 
 ## Description
 
-> GModCollection Comment: The text below is the explanation of the author from the code.
+> GModCollection Comment: Version 1.1 is from the topic and version 1.2 is from the website of the author. The website that solves the cube and the automatic update may not work anymore.
 >
-> You can also look at a side and press `E` to turn it. Version 1.1 is from the topic and version 1.2 is from the website of the author. The website that solves the cube and the automatic update may not work anymore.
+> The code of the author adds:
+>
+> - Each cube needs 66 holograms. If you plan to spawn multiple cubes, increase `wire_holograms_max`.
+> - `CurMove`: the move that is being done
+> - `Permutation`: a text that shows where all the faces are
+> - Use the secondary attack of the material tool to reset the material
 
-With the default wiremod hologram limits, you should have no issues. Each cube spawned requires 66 holograms. If you plan to spawn multiple cubes, make sure to increase wire_holograms_max accordingly.
+Well, I hope this puts me on a good start here at the wiremod forums, as this is my very first post.
 
-### Inputs
+Anyway, yes, a Rubik's Cube. It was entirely coded by myself from scratch. I mostly used the E2 reference on the Garry's Mod wiki. Though I looked at the code samples on the wiki, I only used them for usage examples and didn't copy any code from them. I coded the entire chip in the in-game editor.
 
-- ExecMoves - A string of moves to execute. ie: "U F' R2 B2 L"
-- Scramble - A number indicating how many random moves to execute.
-- Solve - Non-zero will query solvemycube.com for an answer. (This sometimes takes awhile, so don't get impatient.)
-- U/R/F/D/L/B - Use the following values: 1 - 90 degree turn clockwise, 2 - 180 degree turn clockwise, -1 - 90 degree turn counterclockwise (any other non-zero value returns 90 deg. turn CW). ie: R = -1 is equivalent to ExecMoves = "R'"
+This is the first version and based on how it is now, it could just be my last version as well. (Edit: Nope, I updated it. Heh.)
 
-### Outputs
+So enough blah blah.
+### So, what can you do with it?
+- **Manually scramble the cube.**
+- **Use it.** Just look at the side you wish to turn and press your USE key. This will cause the side to execute a 90 deg. clockwise turn.
+- **Wire it.** You can send several moves using [Singmaster notation](https://en.wikipedia.org/wiki/Rubik%27s_Cube#Move_notation). The notation can be sent to the ExecMoves input. If you don't want to use notation, you can wire up each side using the U/R/F/D/L/B inputs. Each side accepts the following values: 1 (90 deg. CW), 2 (180 deg. CW), and -1 (90 deg. CCW). Sending any other non-zero value will just give you a 90 deg. clockwise turn as if you sent it 1.
+- **Automatically scramble the cube.** Send a number to the Scramble input and you will scramble the cube that many turns. For example, if you send it a value of 20, the cube will execute 20 random turns without doubling back on itself.
+- **Automatically solve the cube.** I use SolveMyCube.com to get a solution for this cube. When the Solve input receives a non-zero input, it will query SolveMyCube for a solution and then execute it.
+- **Change the colors of the cube.** Simply use the colour tool to change the color of the "stickers." So, say you want to change the red stickers to purple, choose your color purple with the colour tool and look at the side that has the red "sticker" in the center. Once you do that, all the red stickers will change to purple regardless of where they are on the cube. You can reset the color by using the colour tool's secondary attack.
+- **Change the material of the entire cube.** Just like changing color, but it doesn't matter what side you point at.
+- **Throw it.** Yeah, you can.
+- **Share it.** Every time the cube is duped, the latest version is automatically downloaded into your e2shared. So having a friend dupe your cube will give them their own cube. Sweet, huh?
+### How it is oriented
+Oh, when spawning, if you are facing West, the front face (the red side) of the cube will be facing you.
 
-- CurMove - Returns the current move being executed. ie: "U'"
-- Permutation - Returns the current permutation, a string indicating where all the faces are. (Not very useful for most people.)
+This is how I have the cube oriented:
+- U - Yellow
+- R - Green
+- F - Red
+- D - White
+- L - Blue
+- B - Orange
+### Edit
+I updated it from version 1.0 to version 1.1. If you have 1.0, dupe it to get the latest in your e2shared. I also added a changelog in this update, so you know what happened after each update if you're interested.
 
-### Special Features
-
-- Material - Use the material tool to change the material of the cube. Use secondary on the material tool to reset.
-- Color - Use the colour tool to change the color of the facelets (or stickers) to a color of your choice. Use secondary on the colour tool to reset. The color you will change is based on the side you set. If the side you set has red in the center, all other red stickers will turn to your chosen color disregarding placement.
-- Update - Simply duplicating a Rubiks Cube will automatically save a copy of the latest version in your e2shared.
-
+Thanks and enjoy!
 ### Video
-
 [YouTube - Gmod E2 Rubik's Cube](https://www.youtube.com/watch?v=AjcWpWHUO3w)
 
 ![image1](./image1.jpg)

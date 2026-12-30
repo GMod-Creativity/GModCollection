@@ -16,6 +16,8 @@
 
 ## Description
 
-A little can with legs that walks around. Right click to send it to where you look.
+> GModCollection Comment: Right click to send it to where you look. The picture of the author is lost.
 
-- GModCollection Comment: Change `frev` on line 15 to your own name before you use this chip, otherwise it does not listen to you.
+I made a funny little can that will go around and do shit. Right now he just goes from one place to another so enjoy.
+
+NOTE: in line 15 if you do not change frev to your name then it won't work.

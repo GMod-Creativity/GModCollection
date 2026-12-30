@@ -15,11 +15,8 @@
 
 ## Description
 
-Makes green glow sticks that you can throw. A glow stick turns on when you pick it up and goes out after 150 seconds.
+> GModCollection Comment: Hold the crowbar and right click close by to make a glow stick, and press `R` to remove all glow sticks. A glow stick turns on when you pick it up and goes out after 150 seconds.
+>
+> Do not undo the glow sticks with `Z`, because then you lose some of your lights. It needs PropCore and the E2 light extension.
 
-### Controls
-
-- Hold the crowbar and right click close by: make a glow stick
-- `R` with the crowbar: remove all glow sticks
-
-Do not undo the glow sticks with `Z`, because then you lose some of your lights. It needs PropCore and the E2 light extension.
+It's really simple, but cool nonetheless.

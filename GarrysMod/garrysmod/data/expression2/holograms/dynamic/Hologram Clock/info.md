@@ -16,4 +16,6 @@
 
 ## Description
 
-A big clock made of holograms, with moving hands that show the real time.
+> GModCollection Comment: The picture of the author is lost.
+
+I understand that this is really messily coded, but it's pretty cool. It took a few hours to make and another few hours to figure out the formula for the hand :/. But nonetheless, I am happy with the result. It's still a little bit buggy.

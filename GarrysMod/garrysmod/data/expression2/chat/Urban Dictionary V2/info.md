@@ -15,6 +15,10 @@
 
 ## Description
 
-Looks up a word on Urban Dictionary and says what it means in the chat. The author says that some words only work with a capital letter. It reads the website as it was in 2014, so it may not work anymore.
+> GModCollection Comment: It reads the website as it was in 2014, so it may not work anymore.
 
-Say `!define` with a word or a sentence. If nothing happens, type `wire_expression2_concmd 1` and `wire_expression2_concmd_whitelist say` in the console.
+In this version, I have cleaned up the string function, so have fun!
+
+Commands - `!define <sentence>`. Sometimes you would need to capitalize the word or sentence in order for the website to return a definition, I don't know why. Don't bother askin'.
+
+If it doesn't work, type in console `wire_expression2_concmd 1` and then type `wire_expression2_concmd_whitelist say`.

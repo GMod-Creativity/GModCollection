@@ -15,8 +15,22 @@
 
 ## Description
 
-Runs programs written in [Brainfuck](https://en.wikipedia.org/wiki/Brainfuck), a programming language with only eight commands. It runs a bit more than 4000 instructions per second.
+> GModCollection Comment: Wire `GPU` to a GPU screen and `Input` to a wired keyboard, and put your program in `Code` at the top of the chip. The dupe and the picture of the author are lost.
 
-Wire `GPU` to a GPU screen and `Input` to a wired keyboard, and put your program in `Code` at the top of the chip. It has no support for new lines and backspace. The dupe that belongs to it was not saved, only the code.
+[Brainfuck](https://en.wikipedia.org/wiki/Brainfuck)
 
-It was inspired by BrainFuck 2 E2 by someguynamedpie.
+I got inspired by someguynamedpie's recent post of his [BF 2 E2](https://web.archive.org/web/2012/http://www.wiremod.com/forum/finished-contraptions/24935-brainfuck-2-e2.html) contraption. This works a lot like his, but instead of outputting an E2 file, it compiles on the fly. This means as soon as you give it some BF code to work with, it will start running the program. Here's some of the details:
+- It's now pretty fast (does a bit over 4000 instructions/sec at max although loops are slower)
+- Gets input from a wired keyboard
+- Outputs to a GPU screen
+- Uses a stack to keep up with brackets "[]"
+- The E2 stops on program end (durr)
+### What it still needs
+- Support for newline and backspace (actually I don't know if real BF has backspace)
+### Known bugs
+- Whitespace in BF code makes it slow down a lot [FIXED]
+- Brackets within brackets don't work. [FIXED]
+
+Please post suggestions, bugs, and your own BF programs!
+
+Note: Make sure the keyboard is wired to the E2's "Input" input. This will be addressed in the next release.

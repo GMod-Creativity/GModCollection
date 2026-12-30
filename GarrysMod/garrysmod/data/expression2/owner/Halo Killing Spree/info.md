@@ -18,6 +18,12 @@
 
 ## Description
 
-Plays the announcer of Halo 4 when you kill someone, such as Double Kill and Killing Spree. You also get points and a rank, which are saved in a file.
+> GModCollection Comment: The sounds are lost. They have to be in `sound/Halo_4/`. Without them you only get the points and the ranks. The video of the author is private now.
 
-The sounds were in a separate download, and have to be in `sound/Halo_4/`. Without them you only get the ranks.
+So I've been working on this for a while and it's the first time I used file functions in something like this and I think it's very cool. The video explains all (except the headshot function I added and ranks)
+
+Sounds are REQUIRED. To install the sounds extract the Halo_4 folder into your sounds folder.
+
+There are sections for recording and loading the amount of kills and deaths total but I couldn't get the text files to load correctly.
+
+Tell me what you think!

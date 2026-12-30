@@ -15,9 +15,20 @@
 
 ## Description
 
-A bank for roleplay. On the main screen you can take out money, bring in money and see how much you have. With the second code, players can pay each other in a shop.
+> GModCollection Comment: How to wire it:
+> - `bank-main.txt`: wire `EGP` to the screen, and `E` to something that gives the player
+> - `bank-shop.txt`: wire `EGP` to the screen of the owner, `EGP2` to the screen of the customer, and `E` the same as above
+>
+> It is not real DarkRP money. The pictures of the author are lost.
 
-- Bank: wire `EGP` to the screen, and `E` to something that gives the player
-- Shop: wire `EGP` to the screen of the owner, `EGP2` to the screen of the customer, and `E` the same as above. The owner types the price and the customer confirms it
+Hello, I made a bank system to use in RP.
 
-It is not real DarkRP money, and all money is gone when the server closes.
+It has a main Bank System, to Deposit, Withdraw and Check Balance. And a secondary system to use in shops, the owner types the value, and the client confirms it.
+
+But it uses global variables, that means, when the server closes, the money is lost. I tried to make a file system to save, but it did not work. Any ideas are welcome.
+### Shop
+1. Type the value and press OK. It has a keypad lock.
+2. The client views the value, and confirms by pressing the button.
+3. If he has money, the payment is confirmed. If he hasn't money, an error message is shown.
+
+**Ps: Some things are in Portuguese, because I'm from Brazil**

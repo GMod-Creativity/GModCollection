@@ -15,6 +15,8 @@
 
 ## Description
 
-Shows how to turn a text into binary (zeros and ones) and back into text. The author says that the last step, from numbers to text, still had a small problem.
+> GModCollection Comment: Wire `C` to a console screen and say `!crypt <text>`.
 
-Wire `C` to a console screen and say `!crypt <text>`.
+Hi there, it is very late at night and I've decided that I want to work with binary a bit, this e2 shows how to convert a simple text to ASCII (Base 10) and then to Binary (Base 2) and then back to Base 10 and then to Text again. It's not really efficient since I just wanted to get it working!
+
+EDIT: There is a small problem with Base 10 to text, I'll get on it tomorrow, my brain hurts.

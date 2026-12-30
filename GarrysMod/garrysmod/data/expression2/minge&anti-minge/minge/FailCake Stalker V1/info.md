@@ -18,6 +18,10 @@
 
 ## Description
 
-Follows a player with a hologram behind their back and plays scary sounds.
+> GModCollection Comment: It follows a player with a hologram behind their back and plays scary sounds. A part of the name is enough.
 
-Type `-stalker <player>` in the chat. A part of the name is enough.
+And another evil E2... =)
+
+### How to use
+
+Spawn the E2 and say `-stalker personname`. Simple..

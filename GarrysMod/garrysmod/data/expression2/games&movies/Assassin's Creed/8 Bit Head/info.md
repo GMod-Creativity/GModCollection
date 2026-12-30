@@ -16,4 +16,12 @@
 
 ## Description
 
-The head of the hero from Assassin's Creed in 8 bit style, made of holograms. Just spawn the chip.
+> GModCollection Comment: The picture of the author is lost.
+
+Hey!
+
+I post here my first contraption:
+### What is this, what does it do?
+It's the head of Assassin's Creed's hero in 8 Bits!
+### How to use it?
+Just spawn!

@@ -15,12 +15,18 @@
 
 ## Description
 
-> GModCollection Comment: The text below is the explanation of the author from the code.
->
-> A goldfish that sometimes jumps out of the water. On land it flops around. It needs Counter-Strike: Source for the model.
+> GModCollection Comment: CSS is Counter-Strike: Source. The pictures of the author are lost.
 
+Now, away from the odd title. Today I want to show you my latest contraption, the derp fish. They are made in E2, and require CSS for the model. It basically is a fish that swims around in water and eats bugbait. When it goes out of water, it starts flopping around, and it occasionally jumps up out of the water.
+
+If you look in the code, you will notice it uses a holo. A holo you say? Yes, it needs it because you cannot easily check if a vector is out/inside of water. The fish also must be in water to work.
+
+I've tested it on 2 servers, and it seems to run around 250 ops average, or 5%, which allows them to be spawned in bulk.
+
+Also note the pond map, made by me. If it looks like something you would like released just say so below.
+
+Enjoy, and read the top of the script for info about spawning, etc.
 ### DIRECTIONS
-
 Spawn on the ground, not on a prop. It sets the e2 as the entity, but you can set the entity with an entity marker and inputs.
 
 The fish likes to nibble at bugbait, so spawn bugbait and wait.

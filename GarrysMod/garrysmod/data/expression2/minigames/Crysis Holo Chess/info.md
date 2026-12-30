@@ -15,16 +15,18 @@
 
 ## Description
 
-Chess for two players with holograms. It does not check for checkmate: you win by taking the king. Castling and en passant are not in it.
+> GModCollection Comment: The video of the author is lost.
 
-It needs 108 holograms and `holoModelAny`, and the players need a crowbar.
+This is my E2 holo chess I made.
 
-### Controls
+Requires holoModelAny, and the ability to spawn a crowbar and at least 108 holograms.
 
-- `Mouse 2`: select a piece, and again to place it
-- `R`: let go of the piece
+- Spawn the E2, type `/p1 name` and `/p2 name` to select players.
+- Use right mouse click with the crowbar to select/move pieces while aiming at the square you want to select/move to.
+- Use R with the crowbar to deselect.
 
-### Commands
+Does not yet have the en passant move or castling, but it does have pawn promotion.
 
-- `/p1 <name>` and `/p2 <name>`: choose the players
-- `/reset`: start again after a game
+Does not check if a king is in check or checkmate before allowing you to move, to win, simply capture the enemy king.
+
+After a player has won, you may type `/reset` to reset the board and choose new players.

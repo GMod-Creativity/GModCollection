@@ -17,19 +17,28 @@
 
 ## Description
 
-> GModCollection Comment: The text below is the explanation of the author from the code.
->
-> The gun turns with the tank and only shoots when it can reach the place you look at. Wire `Active` to the active output of your pod controller. You can use it from a seat and from far away at the same time: when someone sits down, they take over the turret.
->
-> You can change `Depression`, `Elevation`, `Yaw`, `Rotationspeed` and `OverrideFire` in the code.
+This is a **simple**, **uncomplicated** aim E2 for either directly or remotely controlled turrets. Intended for newbie use, remote turret use, or for the basis for modification later on. I tried to make it as simple and uncomplicated as possible.
 
-Yep. It works now.  
-This turret chip is provided courtesy of RedReaper and the server "Fast Red Snail".
+### Features
 
-To use it as a remote turret chip, wire Aimpos to the aim point of your primary turret chip, and remoteturretfire to the key to fire this turret.
+- Simple holo crosshair
+- Remote operation for auxiliary turrets
+- No offset on aim
+- Rotates with the hull (WOT/WT style aim)
+- Easy setup
+- Limited aim angles & speed
+- Intelligent firing system
 
-To use as a regular turret chip, wire camcontroller if you have one (you don't need cam!), seat to a seat, and Seatdriverfire to the key to fire the gun.
+### Instructions
 
-On both, wire gun to your gun and wire the gun's fire to the chip's fire.
+Instructions are included on the E2, or you can read this:
 
-You can ignore "activated" and "self"
+To set it up, wire Active to your pod's active or comparable. Wire gun to your gun, and wire the gun's fire to your chip's fire.
+
+Now, if you want to use it as a regular turret chip, wire camcontroller if you have one (you don't need cam, it is purely optional), seat to your seat entity (usually off pod controller), and Seatdriverfire to the key to fire the gun (usually Mouse1 on pod controller).
+
+However, if you want to use it as a remote turret chip, wire Aimpos to the aim point of your primary turret chip, and remoteturretfire to the key to fire this turret.
+
+If you want it to be a remote turret when there's nobody in the seat, but when someone sits down they take over control, do both above steps. It will default to remote operation, but when someone sits down, switch to their controls.
+
+The variables in it are simple enough to use. Depression, elevation, and yaw control the limits of the gun angles relative to the E2. Rotationspeed is self-explanatory. Overridefire is a nice variable for remote turrets; if on, this will only output fire if you are both pushing the button wired to fire AND your aim is within the limited angles of your traverse.

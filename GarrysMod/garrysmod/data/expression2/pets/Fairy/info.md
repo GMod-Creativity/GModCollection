@@ -15,4 +15,10 @@
 
 ## Description
 
-A glowing fairy like in The Legend of Zelda. It follows you, points at interesting things and gives light in the dark.
+> GModCollection Comment: The pictures of the author are lost and the video is private now.
+
+**Ever wanted one of those cute, glowing companions from The Legend of Zelda to follow you by your side? Now you can!**
+
+**Your new fairy will follow you by your side, indicating interesting objects and lighting up dark areas!**
+
+This is just a novel little toy, yet still so cute and useful. :P

@@ -20,17 +20,21 @@
 
 ## Description
 
-Records how a prop moves, so you can play it back or rewind it. Spawn the chip on the prop you want to record. It needs PropCore.
+> GModCollection Comment: It records how a prop moves, so you can play it back or rewind it. Spawn the chip on the prop you want to record. It needs PropCore.
+>
+> Chat commands:
+> - `-r`: record
+> - `-p`: play the recording
+> - `-s`: stop recording, or pause
+> - `-rs`: stop and go back to the start
+> - `-rw`: rewind
+> - `-d`: delete the recording
+> - `-help`: show the commands
 
-### Chat commands
+Okay, so I've made this thing since my friend was reminiscing about someone we used to hang with. Jk freezebug; no hard feelings.
 
-- `-r`: record
-- `-p`: play the recording
-- `-s`: stop recording, or pause
-- `-rs`: stop and go back to the start
-- `-rw`: rewind
-- `-d`: delete the recording
-- `-help`: show the commands
+Trailer rendered at 2.39:1, the movie aspect ratio, at 24 FPS, like how trailers should be made.
 
-Video:  
+### Video
+
 [YouTube - Physics Recorder Trailer](https://www.youtube.com/watch?v=uVOPQWae7GY)

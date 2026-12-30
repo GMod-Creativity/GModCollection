@@ -15,13 +15,26 @@
 
 ## Description
 
-A clock made of holograms for on the wall, with a GMod logo and a ticking sound.
+> GModCollection Comment: In this code, the command to tell the time is `/clock time` and not `/clock hour`. The pictures of the author are lost.
 
-Spawn the chip on a straight wall. You cannot move the clock after that.
+Hello!
 
-### Commands
+First, sorry for misspelled words, I'm French.
 
-- `/clock logo`: show or hide the logo
-- `/clock sound`: sound on or off
-- `/clock tz <number>`: change the time zone
-- `/clock time`: tell the time
+Then, here is my first thread to show you my HoloClock!
+
+You need to spawn it on a wall (thx Cpt. Obvious!) and that's all.
+
+There are 4 commands:
+- `/clock logo` (display/hide the "g" logo)
+- `/clock sound` (enable/disable the clock sound)
+- `/clock tz <number>` (set the time zone)
+- `/clock hour` (tell you the time)
+
+The time zone, sound and logo can be defined in the code before spawning the clock.
+### Known issues
+- It will not work on any place which doesn't have an angle of 90° like a wall. ---> Won't fix.
+- You cannot move the clock. ---> It's wanted, the clock is being weird if moved. Won't fix.
+
+Hope you'll like it!  
+Don't forget to report any problem in the comments.

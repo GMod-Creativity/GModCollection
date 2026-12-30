@@ -19,4 +19,6 @@
 
 ## Description
 
-The Balloonicorn from Team Fortress 2 floats slowly to a random player while it turns around and plays elevator music. After a while, or when it is close, it chooses another player. It needs Team Fortress 2.
+> GModCollection Comment: It needs Team Fortress 2. The picture of the author is lost.
+
+Got bored, found the balloonicorn model, found elevator music, and slapped this together in 7 minutes. All the E2 does is turn off its gravity, select random players, and slowly move towards them while twisting ambient-like.

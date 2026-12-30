@@ -16,6 +16,8 @@
 
 ## Description
 
-A colourful worm made of 60 holograms that follows the chip.
+> GModCollection Comment: This is a colourful worm made of 60 holograms that follows the chip. The picture of the author is lost.
 
-Wait until all the holograms are there, then turn, push or move the chip.
+Hi all.
+
+Wait for it to end creating holograms and rotate\push\move the E2, have fun :3

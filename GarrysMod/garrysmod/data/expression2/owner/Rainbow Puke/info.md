@@ -15,6 +15,8 @@
 
 ## Description
 
-Press `X` to puke rainbows. Sometimes it pushes away the prop that you puke on.
+> GModCollection Comment: It needs PropCore.
 
-It needs PropCore.
+I made a rainbow puke E2, all you need to do is press X and you will puke rainbows.
+
+Occasionally it will push the prop you're puking at, because it's glitchy.

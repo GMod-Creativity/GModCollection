@@ -15,6 +15,10 @@
 
 ## Description
 
-A chip called ARC that flies around you and says random things that only you can see. After a while its power runs out and it stops to charge.
+> GModCollection Comment: It needs PropCore. After a while its power runs out and it stops to charge. The pictures of the author are lost.
 
-It needs PropCore.
+Just finished creating what I call ARC, it is basically a chip that orbits around you and makes pre-programmed remarks/comments that only the owner can see!!
+
+(sorry if it is too simple to some of you or not user friendly)
+
+Please post what you think and any functions I could add to it!!

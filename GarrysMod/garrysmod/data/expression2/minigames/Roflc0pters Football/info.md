@@ -15,17 +15,29 @@
 
 ## Description
 
-A football that every player can shoot and dribble with.
+> GModCollection Comment: About the files:
+>
+> - `football.txt`: with the on and off commands
+> - `football-always-on.txt`: without the commands
+>
+> The video of the author is lost.
 
-- `football.txt`: with chat commands to turn it on and off
-- `football-always-on.txt`: always on
-
+### Description
+This is a simple e2 that I made.  
+It's really fun to use yourself and with your mates.  
+It's a football with on and off commands.  
+It's very easy to control.  
+I recommend trying it out yourself!
+### Commands
+There are only 2 commands, Short and Sweet.
+- `!on` to turn it on
+- `!off` to turn it off
 ### Controls
-
-- Right mouse button: shoot the ball where you look
-- `E`: lift the ball into the air for a header
-
-### Chat commands
-
-- `!on`: turn it on
-- `!off`: turn it off
+- Go up to the ball, Aim and Press Mouse 2 to shoot
+- Go up to the ball, Press the Use key (Default: E) to sweep the ball into the air and header the ball.
+### Code Structure
+The Code Structure is a little messy but IS readable.  
+It's good enough to copy and paste anyway.
+### Suggestions
+I am welcome for suggestions to add to the e2.  
+If you have anything that you would like me to add just post a reply below.

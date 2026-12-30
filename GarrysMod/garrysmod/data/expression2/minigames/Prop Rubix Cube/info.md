@@ -15,10 +15,19 @@
 
 ## Description
 
-A Rubik's cube made of real props, which you turn with the physgun.
+> GModCollection Comment: The picture of the author is lost.
 
-1. Make a wire prop spawner of a half PHX plastic plate (0.5x0.5) and wire its spawn input to the chip
-2. Type `spawn` and wait until all props are there
-3. Type `search`
+You may have seen me play around with this, you may not have.
 
-The author advises to turn off gravity and collisions for the props.
+If not, it's a rubix cube that uses props.
+
+To make it, just create a 0.5x0.5 (half a phx plastic plate) as a wire prop spawner, wire the spawn input to the e2, and type "spawn".  
+It will spam a lot of props, then when it's done, type "search".
+
+For improved stability, make all props nocollided to all and no-grav.
+
+There might be a few bugs in it still, or something. I dunno.
+
+And you can rotate it with the physgun.
+
+Enjoy.

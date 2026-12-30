@@ -16,8 +16,12 @@
 
 ## Description
 
-A cactus in a pot that you have to take care of.
+> GModCollection Comment: The picture of the author is lost.
 
-- Put it in water, but not too long. It grows when the water is above 50%
-- It dies when the water reaches 0% or goes above 150%
-- Put a small bottle or jar next to it as fertilizer. That makes it grow faster
+Hi Wiremoders! This is my first contraption that I upload and I would like that you like it!
+
+This is a cactus. You need to put it on water (not too much), give fertilizer and love it for growing!
+### Instructions
+1. It starts growing when the water is more than 50%
+2. If the water is 150% or 0% it dies D:
+3. If water is more than 75% and you add fertilizer (more than 50%) it grows faster! (Fertilizer is the bottle showed in the picture or the one smaller)

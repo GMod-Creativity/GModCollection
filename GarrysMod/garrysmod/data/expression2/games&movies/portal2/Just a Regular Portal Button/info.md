@@ -19,9 +19,16 @@
 
 ## Description
 
-Looks like a normal button of Portal 2. When you press it, turrets start to sing and dance, cubes fall down and at the end there is a cake.
+> GModCollection Comment: When you press it, turrets start to sing and dance, cubes fall down and at the end there is a cake.
+>
+> It needs PropCore and Portal 2 models. The song `failcake_turret_sing.mp3` was in the sound folder of the author, and is not here. Change `OwnerOnly` to 0 to let other players press the button.
 
-It needs PropCore and Portal 2 models. The song `failcake_turret_sing.mp3` was in the sound folder of the author, which is lost. Change `OwnerOnly` to 0 to let other players press the button.
+My Latest E2!
 
-Video:  
+**A** normal **Portal button! Yay!**
+
+Based on Portal 2 (<3)
+
+### Video
+
 [YouTube - Gmod FailCake Regular Button [Portal 2]](https://www.youtube.com/watch?v=e2GruHbmCxk)

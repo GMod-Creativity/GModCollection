@@ -15,13 +15,22 @@
 
 ## Description
 
-Turns you into Sephiroth from Final Fantasy VII, with his wing, his sword and his attacks.
+Hello! I tried to become Sephiroth and created this (you require propcore).
 
+Common problems: error: "send reliable stream overflow". To prevent it, don't spawn 2 chips at once!
+
+If you want to have a smoother chip, decrease the interval(50) value. This will strongly increase your ops.
 ### Controls
+- E [key] - shield.
+- R [key] (no shield) - masamune shockwave.
+- R [key] (with shield) - scintilla.
+- [chat] `Too late for laments!` - Black materia charge.
 
-- `E`: shield
-- `R`: shockwave with the sword
-- `R` with the shield on: scintilla
-- Say `Too late for laments!`: charge the black materia. Crouch to drop the meteorite, the longer you charge the bigger it is
+After the charge:
+- 1 level charge + CTRL [key] (to the crouching state) - small meteorite.
+- 2 level charge + CTRL [key] (to the crouching state) - average meteorite.
+- 3 level charge + CTRL [key] (to the crouching state) - meteor.
 
-It needs PropCore. Do not spawn two chips at once, or you get the error "reliable stream overflow". Lower `interval(50)` to make it smoother, but then it uses more ops.
+P.S. It's very recommended to CTRL+C this: "Too late for laments!". Then you can CTRL+V in chat quickly to perform black materia attacks.
+
+Final Version.

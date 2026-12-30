@@ -15,4 +15,6 @@
 
 ## Description
 
-25 small cubes in random colors that roll over the map. Every cube has its own speed.
+> GModCollection Comment: The pictures of the author are lost.
+
+Hello wiremod users, I would like to show you something I made a while ago and finally decided to post about it. I call it Holo Cube Invasion. Basically it's just a bunch of rolling cubes, but I find it oddly satisfying. Note that it uses quite a lot of ops for 25 cubes because it needs 2 holos per cube because of ranger issues.

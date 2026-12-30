@@ -17,18 +17,26 @@
 
 ## Description
 
-Play as Barney. This is a remake of the NPC Avatar by NORMAx. New is that you see his health, can change his weapon and have to aim at who you want to attack.
+> GModCollection Comment: Place a seat with an adv. pod controller and a cam controller, and wire `Pod_controller` and `Camera` to their wirelinks. It needs E2 extensions for NPCs and for derma.
+>
+> Controls:
+> - Mouse: look around
+> - `W`, `A`, `S`, `D`: walk, with `Shift` to run
+> - `Mouse 1`: attack
+> - `Mouse 2`: show the mouse to choose a weapon
 
-### Controls
+[EXP2: NPC_avatar](https://web.archive.org/web/2012/http://www.wiremod.com/forum/finished-contraptions/18280-exp2-npc_avatar.html): this is the link to the NPC avatar made by NORMAx, which I wanted to remake, and here is the result.
 
-- Mouse: look around
-- `W`, `A`, `S`, `D`: walk, with `Shift` to run
-- `Mouse 1`: attack
-- `Mouse 2`: show the mouse to choose a weapon
+It works the same way as NORMAx's e2, but with a few changes:
+- you can see the avatar's health
+- you can change his weapon
+- you must aim at whoever you want to attack
+- you can stop attacking if you stop holding mouse1
 
-Place a seat with an adv. pod controller and a cam controller, and wire `Pod_controller` and `Camera` to their wirelinks. It needs E2 extensions for NPCs and for derma.
+Two last things: as you can see in the video, it uses derma functions; and if somebody knows why the NPC can't move if he is too far from you, please tell me! Thanks!
 
-Video:  
+### Video
+
 [YouTube - Gmod e2 : NPC avatar](https://www.youtube.com/watch?v=Dgx0-6BhmUk)
 
 ![image1](./image1.jpg)

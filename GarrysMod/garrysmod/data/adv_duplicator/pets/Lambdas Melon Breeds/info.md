@@ -16,6 +16,20 @@
 
 ## Description
 
-### Soldier Melon: Judgement
+> GModCollection Comment: This is the tank of the Soldier Melon, for the first Advanced Duplicator. The codes are in the `expression2` folder. The array input for the players is `White`. The pictures of the author are lost.
 
-A melon that drives a tank to the nearest player and opens the door. This is the complete tank, for the first Advanced Duplicator. After pasting it, update the melon inside the tank with `judgement-melon.txt` from the `expression2` folder, which repairs the door and lets you leave out players with the `White` input.
+I have been hard at work on GMod studying the elusive species known as "melon". The most common species is the Melon Prop Physica, found in the spawn menu. It feeds upon banned mingebags, but upon being seen by players, retracts into its hard shell. However, I have discovered three more species of melon!
+
+### Soldier Melon (housed in Melon Deployment Unit Type "Judgement")
+
+Soldier Melons are crossbreeds of civilized melons and savage melons. They still attack mindlessly, but they can operate machines, and expose their eyes. This is an Adv Dupe of one of them enclosed in a Judgement Melon Deployment Unit I built. Upon being spawned, the melon will drive the tank to the nearest player, open the door, and then...
+
+Bad things happen ;_;
+
+**UPDATE THE MELON INSIDE THE TANK WITH THE CODE `judgement-melon.txt`**
+
+It fixes a problem with the door and allows you to filter players with an array input.
+
+I hope you enjoy my various melon breeds! As always, please don't steal them!
+
+Please report the inevitable mistake I have made somewhere with those codes.

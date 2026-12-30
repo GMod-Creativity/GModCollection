@@ -17,11 +17,24 @@
 
 ## Description
 
-A battle game in the style of an RPG. Make a fighter with your own attack, defense, health and mana, choose from 36 items and 4 out of 36 abilities, and fight your friends. Items are used with a touch screen, and abilities cost stamina and mana.
+> GModCollection Comment: The dupe of the author is lost, so you have to build the screens and buttons yourself.
 
-The dupe that belongs to it was not saved, only the code.
+Hey guys, just finished a long term project of mine to make a custom battle system in which you make a fighter with 36 items and 36 abilities and battle your friends. This was more of a fun project to see if implementing an RPG-like battle system could be done in GMod. This is just a basic implementation of the system and could certainly be added on to.
 
-Video:  
+### Features
+
+- Customizable stats; Attack, Defense, Health, and Mana.
+- 36 total weapons, armor, accessories, and items to pick from.
+- You may pick 4 out of 36 total abilities to battle with at a time.
+- Implements touch screen for easy item usage.
+- Uses stamina and mana system as a method of combat.
+
+I hope you guys enjoy it, let me know what you think and if you have any ideas, issues to report, etc.
+
+(Warning: 4000 lines, so it may be hard to understand)
+
+### Video
+
 [YouTube - The Arena 2 (Touch Screen)](https://www.youtube.com/watch?v=qIeervOLTuU)
 
 ![image1](./image1.jpg)

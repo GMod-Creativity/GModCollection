@@ -17,11 +17,33 @@
 
 ## Description
 
-Tetris with a menu, music that can be turned off, a start level to choose and a score system with levels. Clearing more than two lines at once gives bonus points.
+> GModCollection Comment: There are two codes: the Expression 2 chip and the program for the GPU. The video of the author is lost.
 
-There are two codes: the Expression 2 chip and the program for the GPU. The music part is based on the music player by Masogir.
+Hey guys,
+
+You might have seen the proof of concept video, well, here is the final result.
+
+### Features
+
+- Cozy chair.
+- GUI interface.
+- Toggled music (using an adjusted [Masogir's music player](https://web.archive.org/web/2012/http://www.wiremod.com/forum/contraptions-saves/10152-music-applyforce-epic-win.html))
+- Adjustable start level.
+- Intelligent score system.
+- Level based.
+- Filling more than 2 lines at once will give bonus points.
 
 ### Controls
 
-- Menu: `S` moves the selection, `Space` selects or adjusts
-- Game: `A` and `D` move left and right, hold `S` to drop, `Space` or `W` rotates
+```plaintext
+In menu:
+S             Move selection
+Space         Select/adjust.
+
+In game:
+A/D           left / right
+Hold S        Drop
+Space or W    Rotate
+```
+
+When you dupe it the digital screen is borked. Get in and out of the chair and it's fixed.

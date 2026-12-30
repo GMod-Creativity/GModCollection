@@ -15,11 +15,18 @@
 
 ## Description
 
-A 3D arrow that floats above the place you look at. It reacts when you attack or press `E`.
+> GModCollection Comment: Commands from the code:
+> - `!help`: show all commands
+> - `!red`, `!dark blue`, `!lime` and other colors: change the color
+> - `!cellon` and `!celloff`: cell shading on or off
+> - `!show` or `!` and `!hide` or `!!`: show or hide the arrow
+>
+> The pictures of the author are lost.
 
-### Commands
+Heya :D, this is mah Holo Crosshair..
 
-- `!help`: show all commands
-- `!red`, `!dark blue`, `!lime` and other colors: change the color
-- `!cellon` and `!celloff`: cell shading on or off
-- `!show` or `!` and `!hide` or `!!`: show or hide the arrow
+**Description:** A holo arrow that floats above your crosshair
+
+**Features:** coloring, hiding, cell shading and indication of attacks & uses.
+
+Edit: I altered the code to be less requiring (:P) Thanks to Manslaughter for the quick guide :)

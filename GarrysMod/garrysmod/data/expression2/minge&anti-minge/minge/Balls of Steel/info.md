@@ -18,22 +18,38 @@
 
 ## Description
 
-Every prop you spawn flies around your head in a circle. When you crouch, the first prop flies to where you aim and the rest follow it like a snake.
+This is my Balls of Steel Expression 2 in Garry's Mod 10.
 
-### Controls
+Any prop you spawn flies around your head in a circle that varies in size, depending on how many props there are.
 
-- Crouch: the snake goes where you aim
-- `E`: the snake follows the player you are aiming at
+When you crouch the lead prop will fly to where you are aiming, and the rest will follow in a "magneto" snake type manner. They don't go directly to their target in snake mode, they swoop in a parabolic arch.
 
-### Chat commands
+### Commands
 
-- `!attack <player>`: the snake flies to that player
-- `!player <player>`: let another player control it
-- `!owner`: take the control back
-- `!col`: turn the flashing colors on and off
-- `!hide`: hide or show the commands you type
-- `!remove`: remove the chip, so the props fall down
+- `!attack PLAYER` - Puts it in snake mode, and flies to the player.
+- *EDITED* `!col` - Toggles the flashing colors, and matt/original material.
+- CROUCH - Puts it into snake mode, and follows your mouse.
+- *NEW* USE_KEY - The snake locks on to whoever you are aiming at.
+- `!player PLAYER` - Gives possession of the snake to another player, they have access to all of the above commands.
+- *NEW* `!hide` - Toggles hiding written commands on/off (on by default).
+- `!owner` - Returns possession to the owner, does nothing if it's already the owner's.
+- `!remove` - Destroys the Expression 2, and the balls drop (LOL RUDE).
 
-Thanks to chinoto for tips to make the code faster.
+### Blurb
+
+This is version 1.95. Re-released the code, with a nice update to stop yourself getting kicked for typing !attack, now the USE_KEY (E by default) can target players too.
+
+Big update coming soon, version 2.0.
+
+Please don't flame and rant about how your server has been destroyed by minges because of this.
+
+### Credits
+
+- Thank chinoto for the many optimisation tips :>
+- Jat Goodwin posted an awesome "likelyness" GIF of it.
+
+### Video
+
+[YouTube - Balls of Steel - Garrys Mod [HD]](https://www.youtube.com/watch?v=bopo_ommYFU)
 
 ![image1](./image1.jpg)

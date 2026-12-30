@@ -16,4 +16,10 @@
 
 ## Description
 
-A cube made of small cubes that keeps changing its shape and colors. It has no use, it is only nice to look at.
+> GModCollection Comment: This is a cube made of small cubes that keeps changing its shape and colors. The picture of the author is lost.
+
+Hi again!
+
+The program can not be used for something useful, so just put and enjoy :3
+
+Just like here: [ai_holo_worm](https://web.archive.org/web/20141011173003/http://www.wiremod.com:80/forum/finished-contraptions/32553-e2-holo-worm.html)

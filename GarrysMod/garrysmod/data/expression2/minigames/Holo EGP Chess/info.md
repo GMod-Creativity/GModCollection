@@ -15,14 +15,40 @@
 
 ## Description
 
-Chess with hologram pieces on an EGP screen. It has castling and pawn promotion, sees who wins, and shows the pieces that were taken next to the board. It has no en passant and does not warn for check.
+> GModCollection Comment: Wire `Egp` to the wirelink of the EGP screen. The pictures and the video of the author are lost.
 
-There are two versions, for EGP 2 and EGP 1. The EGP 1 version plays the same but looks a bit simpler.
+This is my first released E2, so I chose to do something that had already been done, but make it much better. NOTE: I did make this completely on my own though, with no copied code from anyone.
+### Description
+This is simply E2 chess.
 
-Wire `Egp` to the EGP screen and choose the players. Press `E` to select a piece. Left click on a green or red square moves it there, left click on a blue square lets it go.
+Here's a list of the features:
+- Fully functional tracing and movement of pieces
+- Chat commands
+- Castling
+- Pawn promotion
+- Win detection
+- Scaling with any board
+- Easy click and e-press controls
+- Low op usage
+- Has a sideboard to show "killed" pieces
+- Shows whose turn it is
 
-- `!white:<player>` and `!black:<player>`: choose the players
-- `!reset`: new game
-- `!info`: explains the game in the chat
+It does not have en passant (No one uses it anyways) or check (I figured it was not needed and would make the code a lot less efficient).
+### Chat Commands
+- `!white:<player>` Sets the player to play as white
+- `!black:<player>` Sets the player to play as black
+- `!reset` Resets the board
+- `!info` Says a bunch of info in chat about how to play the game
+### Controls
+- E: Select a piece
+- Left-Click: If pressing a green or red square, move to there; If pressing a blue square unselect
+### Instructions
+Simply spawn an EGP board and the chip. Wirelink the board to the chip, set players, and then play.
+### The code
+This code comes in two flavors, EGP1 and EGP2.
 
-The author lets everyone use and change the code, also without credit.
+It was designed for EGP2, but as that was not released at time of production, I made an EGP1 version that plays the same, but lacks some visuals.
+### Finishing Comments
+As this is my first release I realize I probably have a lot of mistakes in my code (esp in the pawn promotion code). I tried to keep it organized, but by the time I got to turning pawns into queens I just sort of gave up. If you have any suggestions or critiques please say them.
+
+As for what you do with this code, I do not care. Feel free to take this and edit it any way you want, you do not have to mention me in your credits.

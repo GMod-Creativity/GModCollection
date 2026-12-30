@@ -17,6 +17,13 @@
 
 ## Description
 
-A small map of `gm_flatgrass` made of holograms. It shows the players and the props on the map, with their shape, color and material. It is based on the minimap of TayG0, who was fine with it.
+> GModCollection Comment: For another map, change the numbers of the map at the top of the code. The pictures of the author are lost.
 
-If the chip goes over the quota, the author says to remove one of the timers. For another map, change the numbers of the map at the top of the code.
+I was looking at [TayG0's Contraptions](https://web.archive.org/web/2012/http://www.wiremod.com/forum/contraptions-saves/12287-holo-minimap-holo-nerd-other-hologram-e2s-56k-warning.html) and loved the MiniMap he made out of holograms, so I made my own but added props to my version. I did show TayG0 this a couple weeks ago and he didn't mind that I post my version on the forums.
+
+IF FOR WHATEVER REASON THE E2 EXCEEDS QUOTA, REMOVE 1 OF THE TIMERS.
+
+### Credits
+
+- All of the prop contraptions in the pictures were made by `<{BT}>Darky` and `Drunkie<{BT}>` (Darky always makes epic prop contraptions that work perfect for my minimap).
+- Special thanks to `Haloguy<{BT}>` for suggestions on this contraption. Other people did have suggestions but Haloguy was the biggest contributor.

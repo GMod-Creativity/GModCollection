@@ -15,4 +15,10 @@
 
 ## Description
 
-Gives you rainbow trails, and a big rainbow ring when you go faster than 50 mph or start noclip. It is based on Rainbow Dash from My Little Pony. `/trails` turns the trails on or off.
+> GModCollection Comment: The pictures of the author are lost.
+
+Well here we go, got the problem fixed thanks to gen-3 and added a few nice features. Basically this thing gives you rainbow trails and when you noclip or go over the preset velocity (50 mph) it activates a cool holographic rainboom, that scales up and fades away.
+### Chat Commands
+- /trails - turns trails on/off
+
+If you (for some strange, backward, and ridiculous reason) don't like MLP or Rainbow Dash (:O how could you?), you can always change the colors to white for a realistic sonic boom....

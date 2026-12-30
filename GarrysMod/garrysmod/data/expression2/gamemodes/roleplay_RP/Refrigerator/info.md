@@ -15,6 +15,14 @@
 
 ## Description
 
-A fridge that sells food in DarkRP. It opens for the closest player, who has a spinning melon above their head. Look at the food, press `E` and pay to get it.
+> GModCollection Comment: It needs the tracing extension and the DarkRP functions for E2. The video of the author is private now.
 
-You have to be a `Cook`. It was made for the server of TylerB, so it may not work on other servers. It needs the tracing extension and the DarkRP functions for E2.
+Finally finished it. So, this is a food dispenser of sorts, that I made on TylerB's "RP" server. It's also my first project involving the lovely tracing system extension for Expression 2.
+
+So, first of all it checks if the player is the appropriate "Cook" job. If not, it self-destructs and sends a message to the owner, otherwise it goes on as normal.
+
+It finds the closest player and stops searching once it has a target, preventing anyone else from using the fridge until that specific player walks away. The selected player is marked by a spinning melon above their head. The fridge opens up and after that, it checks if the player is aiming at any of the holos, using a raytrace and a bunch of tsShapes, and returns a payment request upon pressing E. If the player accepts, the specific food is spawned.
+
+I can't do anything about the entities spawning inside the E2 though. As they're owned by the map, I can't manipulate them. Made to work on Tyler's server so it probably won't work elsewhere.
+
+Thanks for viewing.

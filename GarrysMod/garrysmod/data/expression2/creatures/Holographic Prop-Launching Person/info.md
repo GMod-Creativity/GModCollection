@@ -15,13 +15,17 @@
 
 ## Description
 
-A stick figure made of holograms that walks around, picks up props and throws them.
+> GModCollection Comment: Wire `Cam` to the wirelink of a cam controller and `Pod` to the wirelink of a pod controller. The pictures of the author are lost.
 
+This is just a simple E2 hologram animated stick-figure that throws physical objects at things like people. Nothing more to it.
 ### Controls
+- W A S D, Movement
+- Shift, 10X speed
+- Reload, Change Views (1st or 3rd)
+- Left Mouse Button, Pickup and Throw objects
 
-- `W`, `A`, `S`, `D`: move
-- `Shift`: run
-- `R`: first or third person view
-- Left mouse button: pick up and throw a prop
+Note: Not all props will work perfectly.
 
-Wire `Cam` to the wirelink of a cam controller and `Pod` to the wirelink of a pod controller. Say `/scale <number>` to change the size, from 0.1 to 25. Not all props work well.
+You can also change the scale of the holograms by saying `/scale 5`. The scales will work with numbers 0.1 through 25.
+
+Enjoy

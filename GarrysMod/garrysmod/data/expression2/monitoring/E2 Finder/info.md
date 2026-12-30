@@ -20,10 +20,6 @@
 
 ## Description
 
-Shows on your screen where all the Expression 2 chips on the map are. It updates every 5 seconds.
+> GModCollection Comment: The pictures of the author are lost.
 
-### How to use
-
-1. Place an EGP HUD
-2. Wire `EGP` to the wirelink of the EGP HUD
-3. Press `E` on the EGP HUD
+This will help locate e2's easily. It updates every 5 seconds. WireLink E2 to EGP(HUD), then press on EGP and have fun.

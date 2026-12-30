@@ -15,6 +15,12 @@
 
 ## Description
 
-A mini game on an EGP screen, with ammo, health and a score. It has a menu with different levels.
+> GModCollection Comment: Wire `EGP` to an EGP screen and `Pod` to an advanced pod controller. `R` goes back to the menu. The pictures of the author are lost.
 
-It needs an EGP screen and an advanced pod controller, wired to `EGP` and `Pod`. Choose in the menu with `Space`, and go back to it with `R`. The other controls are explained in the game under "About game".
+I would like to present to you the mini game Evasion.
+
+To play you need the EGP and AdvPod.
+
+To select the desired menu, simply press "Space", the rest of the controls you can see in the menu "About"...
+
+**Enjoy the game**

@@ -15,6 +15,11 @@
 
 ## Description
 
-A very small chip that gives money when zombies are killed. It is meant as a start to build your own zombie survival game with.
+Hi everyone, I've been working on this for not so long and now I decided to upload this here. It's an E2 Zombie Survival! Here it is.
 
-The author warns not to set the interval lower than 47, because the money counter can go wrong.
+WARNING: DON'T CHANGE THE INTERVAL LESS THAN 47, IT MIGHT SCREW UP THE MONEY COUNTER
+
+By modifying it you can make it spawn weapons, items and many more. Also modify the npc filter to detect more npcs. Feel free to mod it!
+### Updates
+- UPDATE 1: Removed useless stuff from code
+- UPDATE 2: Improved Kill detection

@@ -2,7 +2,7 @@
 
 const PAGE = 48;
 const $ = id => document.getElementById(id);
-const FILTERS = ["type", "category", "author", "site", "year", "sort"];
+const FILTERS = ["type", "category", "author", "site", "year", "from", "to", "sort"];
 let data, vocabulary, shown = PAGE, shownFiles, shownPacks, packsOpen = false, matches = [], listScroll = 0, request = 0;
 
 /* Creates an element. Strings become text, never HTML. */
@@ -230,12 +230,29 @@ const readState = () => {
   return state;
 };
 
+/* the choice in the Year menu that opens the From and To fields */
+const RANGE = "range";
+
+/* From and To in the right order. A year that is still being typed (0020) does not count yet. */
+function rangeOf(state) {
+  const [from, to] = [state.from, state.to].map(value => /^[1-9]\d{3}-\d\d-\d\d$/.test(value) ? value : "");
+  return from && to && from > to ? [to, from] : [from, to];
+}
+
+/* when only the year is known, the whole year counts */
+function inRange(project, state) {
+  const [from, to] = rangeOf(state);
+  if (!from && !to) return true;
+  if (!project.year) return false;
+  return (!from || (project.date || `${project.year}-12-31`) >= from) && (!to || (project.date || `${project.year}-01-01`) <= to);
+}
+
 const passes = (project, state, ...skip) =>
   (skip.includes("type") || (state.type ? project.type === state.type : project.type !== "Pack")) &&
   (skip.includes("category") || !state.category || project.category === state.category) &&
   (skip.includes("author") || !state.author || project.names.includes(state.author)) &&
   (skip.includes("site") || !state.site || project.sites.includes(state.site)) &&
-  (skip.includes("year") || !state.year || String(project.year) === state.year);
+  (skip.includes("year") || (state.year === RANGE ? inRange(project, state) : !state.year || String(project.year) === state.year));
 
 /* Fills a dropdown with only the choices that give results right now. */
 function fillSelect(name, label, values, selected, sorter) {
@@ -265,7 +282,10 @@ function updateList(state) {
     (b[0] === UNKNOWN) - (a[0] === UNKNOWN) || a[0].localeCompare(b[0], "en", { sensitivity: "base" }));
   const sites = choices("site").flatMap(p => p.sites);
   fillSelect("site", "All websites", sites, state.site, (a, b) => b[1] - a[1]);
-  fillSelect("year", "All years", choices("year").map(p => p.year), state.year, (a, b) => b[0] - a[0]);
+  fillSelect("year", "All years", choices("year").map(p => p.year), state.year === RANGE ? "" : state.year, (a, b) => b[0] - a[0]);
+  $("year").options[0].after(el("option", { value: RANGE }, "Between two dates…"));
+  if (state.year === RANGE) $("year").value = RANGE;
+  $("range").hidden = state.year !== RANGE;
 
   const byTitle = (a, b) => a.title.localeCompare(b.title, "en", { sensitivity: "base", numeric: true });
   const when = project => project.date || (project.year ? `${project.year}-00-00` : "");
@@ -278,7 +298,7 @@ function updateList(state) {
   const sorter = { new: byDate(-1), old: byDate(1), az: byTitle }[state.sort] || best;
   matches = found.filter(project => passes(project, state)).sort(sorter);
 
-  const narrowed = state.q || state.author || state.site || state.year;
+  const narrowed = state.q || state.author || state.site || (state.year === RANGE ? rangeOf(state).some(Boolean) : state.year);
   let packs = narrowed && (!state.type || state.type === "Pack")
     ? found.filter(p => p.type === "Pack" && passes(p, state, "type")).sort(best) : [];
   /* an author or website with only packs: show them as the results */
@@ -930,7 +950,7 @@ function route() {
   $("browse").hidden = false;
   document.title = state.q ? `${state.q} | GModCollection` : "GModCollection";
   if ($("q").value.trim() !== state.q) $("q").value = state.q;
-  $("sort").value = state.sort;
+  for (const name of ["from", "to", "sort"]) if ($(name).value !== state[name]) $(name).value = state[name];
   updateList(state);
   window.scrollTo(0, returning ? listScroll : 0);
 }
@@ -959,12 +979,19 @@ async function start() {
   if (location.hostname === "localhost") data.raw = "raw/";
   prepare();
   $("repo").href = data.github;
+  /* the calendars only offer the years of the collection */
+  const dates = data.projects.map(project => project.date).filter(Boolean).sort();
+  for (const name of ["from", "to"]) {
+    $(name).min = dates[0];
+    $(name).max = dates[dates.length - 1];
+  }
   let timer;
   $("q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(changed, 120); });
   $("search").addEventListener("submit", event => { event.preventDefault(); clearTimeout(timer); changed(); });
   for (const name of FILTERS) {
     $(name).addEventListener("change", () => {
       if (name === "type") $("category").value = "";
+      if (name === "year") $("from").value = $("to").value = "";
       changed();
     });
   }

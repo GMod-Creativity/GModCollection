@@ -16,4 +16,8 @@
 
 ## Description
 
-An old house made of holograms with pine trees next to it. The author made it for Christmas. Fufle helped with the parenting.
+Hello, I wanted to post one of my newest e2. It's meant like a christmas house (because there are pines beside it.) I made the e2 as a christmas surprise (hope you will like it)
+
+PS: Thanks to Fufle for helping me with parent
+
+-Desmaize38

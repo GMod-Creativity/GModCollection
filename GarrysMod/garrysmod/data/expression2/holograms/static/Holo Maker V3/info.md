@@ -17,13 +17,16 @@
 
 ## Description
 
-A tool with a touch screen to design things with holograms. It writes the Expression 2 code of your design, so you can use it in your own chip. The dupe that belongs to it was not saved, only the code.
+> GModCollection Comment: You have to build the screen and the controls yourself.
 
-- The number of holograms follows the limit of the server
-- It removes itself when the server doesn't allow enough EGP objects
-- In multiplayer the screen can be frozen to keep it still
+Hey guys, this next release is for you coders who like making hologram designs. Holo Maker V3 is a tool specifically made to make the process of holo creation and design quick and easy. This device allows you to generate e2 code so you may quickly transfer it to your expression 2 chip.
+### Some details excluded from the video
+- Limits number of holograms able to use based on the holo limit of the server (upon first execution/duped.) Example: If 10 holos is the max limit only holograms #1-10 will be usable.
+- Checks for Max EGP Object limit, if limit is exceeded this will self delete.
+- If not on Singleplayer the apply angle force will not work properly. The Screen can be frozen to keep it still on Multiplayer.
 
-Video:  
+### Video
+
 [YouTube - Holo Maker V3](https://www.youtube.com/watch?v=U_99813bNmA)
 
 ![image1](./image1.jpg)

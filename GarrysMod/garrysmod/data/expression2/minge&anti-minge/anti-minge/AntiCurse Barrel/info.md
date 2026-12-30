@@ -16,10 +16,14 @@
 
 ## Description
 
-The code of a barrel that flies at players who curse in the chat and kills them. It does not go after admins.
+> GModCollection Comment: The dupe and the video of the author are lost. You have to build the barrel yourself: put a vector thruster on it and wire it to `Vector` and `Mul`.
+>
+> Warning: the codes contain a list of bad words.
 
-There are two versions: one with a few words, and one with a long list of words that uses a lot more ops. Say `reset` to let it stop, which only works for the owner and admins.
+I made a minge weapon with a twist: it kills minges that curse lol.
 
-This is only the code. The output `Vector` gives the direction and `Mul` the strength, so you have to add a vector thruster to a barrel yourself. The author's dupe was on garrysmod.org.
+There is also an experimental, unoptimized version with the full list of curse words. It still needs a lot of optimization, because even with a tickrate of 500ms it eats 2000 ops. I need to get my hands on the list and make a program that deletes every derivation of a word that's already in (example in first line: arse - arsehole). Also I need to edit out curses that might appear in words that aren't, such as a** - asset.
 
-Warning: the codes contain a list of bad words.
+It will not kill the admins.
+
+To stop it from killing someone, type `reset`. But it will only work if you're the owner of it or an admin of the server.

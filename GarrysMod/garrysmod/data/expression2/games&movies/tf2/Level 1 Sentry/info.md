@@ -17,6 +17,10 @@
 
 ## Description
 
-The level 1 sentry gun from Team Fortress 2, made of holograms. It is only a model: it does not move, aim or shoot.
+> GModCollection Comment: This is the red level 1 sentry gun from Team Fortress 2. It is only a model: it does not move, aim or shoot. The pictures of the author are lost.
 
-It was the first hologram creation of the author, who asked on the forum for help to make it work.
+Hi all,
+
+I don't know if I should post it here or not, but I made a holo sentry and I need some help making it move, target and fire. I also didn't know how to parent the turret with the chip, so it just spawns and stands where it is.
+
+EDIT: fixed the parent and edited the E2. This code is for the red sentry, so pm me or write it in this thread if you want the code for the blue sentry too.

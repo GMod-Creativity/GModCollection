@@ -15,14 +15,32 @@
 
 ## Description
 
-> GModCollection Comment: The text below is the explanation of the author from the code.
->
-> Wire the chip to an EGP screen for the scoreboard and reload it. The admin commands are for the owner.
+> GModCollection Comment: The admin commands are for the owner. The part "Help guide" is from the code of the author. The picture of the author is lost.
 
-A CTF game made by cheezychicken.  
-Below is the help guide. All commands available are listed here.
+Been working on this for a while, and it's finally done!
 
-### ADMIN COMMANDS: use !ctf admin [COMMAND]
+I give you: Capture the flag for E2!
+
+It includes:
+
+- A CTF game! (duh)
+- A non-PvP CTF game! (Tagmode)
+- Anticheat (Anti-noclip and anti-vehicle)
+- Scoreboard
+
+All commands are written in the E2 help, but they are fairly simple anyway.
+
+I'm still not the greatest at E2, so anyone who can get my code under 1000 ops gets... uuh... a warm sense due to kindness?
+
+Plonk the chip down and hook it up to an EGP and reload it (click the chip again). You now have a fancy scoreboard which can hold up to [INSERT NUMBER] players!
+
+Now, I haven't been able to test too much since I could only seem to get one or two people at a time to play, so apologies for any bugs. Just post 'em here and I'll try and fix them.
+
+### Help guide
+
+A CTF game made by cheezychicken. All commands available are listed here.
+
+**ADMIN COMMANDS: use !ctf admin [COMMAND]**
 
 - `set redbase` Sets the redbase position to your aimpos. Can be set multiple times.
 - `set bluebase` As with redbase, but, oddly enough, for the blue base!
@@ -33,7 +51,7 @@ Below is the help guide. All commands available are listed here.
 - `kick [NAME]` Exactly what it says on the tin. Give it a partial name and poof, he's out of there! (There is no Ban functionality yet. If people say it's needed I'll add it)
 - `resetscores` Again, just resets the scores to 0. Helpful if you want to start a new game with the same teams
 
-### PLAYER COMMANDS: use !ctf [COMMAND]
+**PLAYER COMMANDS: use !ctf [COMMAND]**
 
 - `join` Joins the game on whichever side has the least players. Or red...
 - `leave/exit/quit` Exits the game.

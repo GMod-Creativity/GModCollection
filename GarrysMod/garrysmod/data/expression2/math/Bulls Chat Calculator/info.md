@@ -17,6 +17,38 @@
 
 ## Description
 
-A calculator in the chat. Say `calc` with a sum, for example `calc (5+5)*10`.
+I saw the thread about the 1000 line calculator, which made me decide to make my own.
 
-It knows `+`, `-`, `*`, `/`, `^` and brackets. When you make a mistake in the sum, it prints #INF or nothing.
+### Usage
+
+Simply spawn the chip. Say `calc` followed by a mathematical question. Caps and spaces are irrelevant.
+
+### Operators
+
+```plaintext
+^ * / + - ( )
+```
+
+The expression should go through it properly, first whatever is between () then ^, *, /, + and -.
+
+- `calc (5+5)*10` returns 100
+- `calc 5+5*10` returns 55
+
+Other examples:
+
+```plaintext
+calc 19 * 17 - 10
+calc 17*(876/746-6)
+calc 2^(4*2-3)
+calc 10/( (165-145)*(153+1) )
+```
+
+### Error handling
+
+None, if you make an error it simply spits out #INF or nothing at all.
+
+Have fun.
+
+PS: Change the # at the bottom if you want to switch to concmd.
+
+On a side note: I had to use a `LS=LS:replace( "(" , "<")` workaround, because find(S) spits out errors when you try to find "(" , ")".

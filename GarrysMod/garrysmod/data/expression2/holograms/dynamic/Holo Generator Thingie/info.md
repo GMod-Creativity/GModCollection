@@ -16,6 +16,27 @@
 
 ## Description
 
-Makes moving shapes with 30 holograms that change color.
+> GModCollection Comment: You can change these settings in the code:
+>
+> - `Holos`: the number of holograms, not more than 30
+> - `Radius`, `Speed` and `Model`: the size, speed and model
+> - `GenerationA` to `GenerationD`: other shapes. Do not go lower than 1, or higher than 10 for A and B.
+> - `ColorSize`: 160 is green, 260 blue, 360 red and 460 orange
+> - `ParentTarget`: 1 to parent the holograms to the target
+>
+> The video of the author is lost.
 
-Change the settings at the start of the code to get other shapes, such as `Radius`, `Speed`, `Model` and `GenerationA` to `GenerationD`.
+Hello Guys,
+
+This is a holo generator. You have settings and stuff to play with it, also instructions in the E2.
+### Instructions
+1. Spawn the chip
+2. I'm awesome.
+3. Change settings in order to generate more shapes.
+4. Look a lot at your holo, it has times when it goes pretty awesome.
+5. Enjoy
+
+Nothing awesome, but maybe is useful for some guys that want to learn.
+
+Best of regards,  
+okei.

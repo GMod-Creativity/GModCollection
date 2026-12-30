@@ -15,8 +15,17 @@
 
 ## Description
 
-A notepad on EGP screens where everyone can type at the same time. All screens show the same text.
+> GModCollection Comment: Wire `E` to the wirelink of the EGP. For the admin chip, also wire `Keyboard` and `User` to the keyboard.
+>
+> - `bannaner-chat.txt`: the client chip
+> - `bannaner-chat-admin.txt`: the admin chip
 
-The normal chip only needs an EGP and has a keyboard on the screen. The admin chip also needs a wired keyboard, and has a lock and a filter for bad language.
+**A Collaborative Notepad**
 
-Wire `E` to the wirelink of the EGP. For the admin chip, also wire `Keyboard` and `User` to the keyboard.
+Bannaner Chat is a collaborative chatroom/notepad that syncs all screens with each other, allowing everyone to type at once. It uses an on screen EGP keyboard.
+
+The client requires only an EGP.
+
+The admin chip requires an EGP as well as a keyboard, for typing faster.
+
+The admin chip adds features such as lockout, and a bad language filter, yet the clients work fine without it.

@@ -18,11 +18,28 @@
 
 ## Description
 
-A fishing rod with a line and a float. You can use it in any water.
+> GModCollection Comment: The pictures of the author are lost.
 
-### How to use
+> Someone also suggested I make it so you can fish them out with a fishing rod, but I'm not sure whether to do that or not since it would cause a lot of complications.
 
-1. Hold the rod above the water, so the float touches it
-2. Wait until the float moves up and down
-3. Pull the rod up. The line gets shorter and shows your fish.
-4. Put the fish back into the water to start again
+Source: [Virtual Pond](https://web.archive.org/web/2012/http://www.wiremod.com/forum/finished-contraptions/18488-virtual-pond-e2.html)
+
+Yup, I said I might do it, and here it is!
+
+As I said, it would cause a lot of complications if I were to make a fishing rod E2 that interacts with the virtual pond... for instance:
+
+- The virtual pond only checks for a small box of water, and does not get the shape of the full body of water.
+- Lag, especially with more than one virtual pond.
+- Creating a system for removing caught fish, passing them onto the rod, then replacing them.
+
+So, I made it a standalone fishing rod - it can be used with any body of water, and does not require the virtual pond.
+
+You could still spawn it in the same body of water, to give the feel of being able to see the fish you are finding, but the choice is yours!
+
+### Instructions
+
+1. Spawn the E2 - it will create a fishing rod, a fishing wire, and a float for you. **No setup necessary!**
+2. Hold the fishing rod over some water, with the float touching the surface.
+3. Wait **patiently** until your float starts to bob up and down. This means you have hooked a fish!
+4. Pull the rod up, and the line will reel itself in, pulling the fish into view for you.
+5. After taking any necessary notes of what you have caught, gloating to your fellow players, or whatever you feel like doing with the fish, you can release it by putting it back into the water. Repeat from step 3.

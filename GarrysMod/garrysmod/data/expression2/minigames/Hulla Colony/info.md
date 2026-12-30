@@ -15,6 +15,8 @@
 
 ## Description
 
-A small colony of hula dolls that builds itself. The dolls collect stone, and with enough stone they build another house, so that more dolls can live there.
+> GModCollection Comment: The hullas are hula dolls. It needs PropCore.
 
-Wire `Spare` to a screen to see how many dolls can still be made, and `Stone` to see how much stone there is. It needs PropCore.
+A few months ago I had this idea stored in my head that I can make a game like the early settlers series, so without further time wasting comments here is an "ok" coded simulator of that idea.
+
+Also if you wish, you can wire SPARE and STONE to a value screen. SPARE displays the amount of hullas the e2 can spawn, when it reaches 0 and there is enough STONE the hullas will build another house which will allow the e2 to spawn more hullas. STONE ofc displays the amount of stone left.

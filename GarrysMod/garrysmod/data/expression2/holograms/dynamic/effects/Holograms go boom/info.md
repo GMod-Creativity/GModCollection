@@ -18,4 +18,15 @@
 
 ## Description
 
-Makes an explosion of 80 holograms with trails that fly away from you. It starts again every 5 seconds. Spawn four chips for a bigger effect.
+> GModCollection Comment: The explosion starts again every 5 seconds. The picture of the author is lost.
+
+Alright, place it, then boom.
+
+^^^^^^^^^^^^^^^^  
+best instructions. Ever.
+
+Seriously though, place this thing somewhere and it'll generate an 80 particle explosion at your position. I made this for fun earlier today. Many thanks to Iron Manhood.
+
+You have to choose between changing the holo color or angle (or you'll crash the e2 repeatedly)
+
+Spawn 4 of these for greater explosive effect.

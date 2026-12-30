@@ -15,15 +15,12 @@
 
 ## Description
 
-A computer with menus to control a stargate and its iris. You can save addresses with a name. The part that dials the gate was not finished.
+> GModCollection Comment: The pictures of the author are lost. In the menus, use enter to choose and delete to go back. You can save addresses with a name.
 
-### Instructions
+Yay, another stargate computer.
 
-1. Spawn a console screen, a wired keyboard and a stargate with an iris
-2. Wire `Scr` to the wirelink of the screen
-3. Wire `Keyboard` to the memory output of the keyboard
-4. Wire `Active` and `Open` to the stargate
-5. Wire the dial address, close and autoclose inputs of the stargate to `DialOut`, `Close` and `Autoclose`
-6. Wire the iris to `Iris`, and the eject input of the keyboard to `Eject`
-
-Use enter to choose and delete to go back. The idea is from Venompapa.
+Well, it's Venompapa's "idea" but since he had not released source yet I decided to make my own. So here it is, it's wired up using a wired keyboard, console screen and the expression. And Stargates, of course.
+### Wiring instructions
+Spawn a console screen, wired keyboard and the expression, and a stargate with an iris. Now place a wirelink on the screen, and wire scr on the E2 to the screen's link output. Wire the stargate's dial address, close and autoclose to dialout, close and autoclose on the E2. Wire kick the bastard ... To eject on the E2. The iris' active goes to iris on the E2. Wire the expression's inputs: keyboard to keyboard memory, active and open goes to the stargate.
+### Expression
+Note that the dialing parts are not yet implemented, as there will be changes to the dialing system in rev. 45.

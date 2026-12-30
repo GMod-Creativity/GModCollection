@@ -15,14 +15,20 @@
 
 ## Description
 
-Blackjack in the chat, with a real deck of 52 cards. The owner is the dealer. According to the author, aces do not work right.
+> GModCollection Comment: The owner is the dealer. Chat commands:
+>
+> - `-new`: new game
+> - `-onehit`: the player takes a card
+> - `-onestand`: the player stops
+> - `-turn`: the dealer turns the hidden card
+> - `-dealerhit`: the dealer takes a card
+> - `-shuffle`: shuffles the deck
+> - `-help` and `-detailed`: show the commands
 
-### Chat commands
+Probably half a dozen of these kicking around in a more advanced format, but since I realized all I had done so far on here was leech, I thought I'd release the blackjack E2 that this forum helped me create a while back.
 
-- `-new`: new game
-- `-onehit`: the player takes a card
-- `-onestand`: the player stops
-- `-turn`: the dealer turns the hidden card
-- `-dealerhit`: the dealer takes a card
-- `-shuffle`: shuffles the deck
-- `-help` and `-detailed`: show the commands
+Originally I intended to keep working on it and advance the functionality but... well, that sort of fell by the wayside.
+
+Regardless, here is my working blackjack (that in some ways I love, and in some it is nearly enough to make me cry).
+
+Known bugs - Aces screw up mightily

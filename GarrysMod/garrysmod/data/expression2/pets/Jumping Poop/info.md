@@ -16,9 +16,16 @@
 
 ## Description
 
-A poop made of holograms that jumps after you. It was the first Expression 2 that the author put on the forum.
+Oke guys, don't be too hard on me, but I made this e2 with holos and applyForces.
 
-Video:  
+It is a jumping poop.
+
+And yes I know it is a messy code. But still I made this for fun.
+
+First e2 I posted on here too.
+
+### Video
+
 [YouTube - Smellyz Gmod WireHolo Jumping Pewp](https://www.youtube.com/watch?v=6-gklMZh1yo)
 
 ![image1](./image1.jpg)

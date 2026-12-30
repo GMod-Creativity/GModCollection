@@ -19,11 +19,31 @@
 
 ## Description
 
-Hologram "mingebags" that walk around the server, talk and build silly contraptions, inspired by War of the Servers.
+> GModCollection Comment: The settings are at the top of the code.
 
-This is version 2, which needs PropCore. After spawning the chip, unfreeze it with the physgun near the feet. The settings are at the top of the code.
+**VERSION 2 - (Requires propcore)**
 
-Video:  
+This new version requires the propcore E2 extension to be installed on the server, which is probably ~50% of servers. If you receive an error "xxx function not found", then the server is missing propcore.
+
+### Description
+
+The fricken mingebags made real and taking over a server near you.
+
+When you spawn the chip, you need to use your physgun to unfreeze him, just physgun near his feet.
+
+### Mingebag Contraption Artists
+
+- Myself: Telephone pole with dead babies.
+- The Magic Muffin Burglar: Fountain with bathtubs.
+- AnDrEw: Large cargo crate gate.
+- AnDrEw: Killer robot.
+- BigT44 & Myself: Crate car.
+- AnDrEw: Messy desk.
+- AnDrEw: Mingebag war of the servers machine.
+- Myself: Mingebag missile launcher.
+
+### Video
+
 [YouTube - Garrys Mod: The Fricken Mingebag E2, Version 2 (E2 code available in description)](https://www.youtube.com/watch?v=-9jOEDWQmGs)
 
 ![image1](./image1.jpg)

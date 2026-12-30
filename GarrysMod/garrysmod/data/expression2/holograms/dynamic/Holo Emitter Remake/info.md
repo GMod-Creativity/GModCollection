@@ -17,6 +17,14 @@
 
 ## Description
 
-The holographic emitter of Wiremod, but made in Expression 2, for servers that turned the real one off. It has a few more inputs, for the size of the point and how fast the line fades.
+A lot of servers disable holo emitter, so I made a "replica" in exp2.  
+I hope you enjoy :P
 
-To make the chip look like the real one, type this in the console before you place it: `wire_expression2_model models/jaanus/wiretool/wiretool_range.mdl`
+What it does: it's practically the same as the Wired Holographic Emitter. Just a few more inputs, since you can't edit the spawn variables. Oh, and no line from point to emitter, but that was silly anyway. Though might attempt to add that later if people request it.
+
+Please also type in your console:
+```plaintext
+wire_expression2_model models/jaanus/wiretool/wiretool_range.mdl
+```
+
+To really make it look like a holo emitter

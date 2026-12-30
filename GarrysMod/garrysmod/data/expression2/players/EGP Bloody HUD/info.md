@@ -18,6 +18,8 @@
 
 ## Description
 
-Shows blood on your screen when you get hurt, like in Call of Duty. Wire `EGP` to the wirelink of an EGP HUD. With `Crosshair` you can choose one of two crosshairs.
+> GModCollection Comment: Wire `EGP` to the wirelink of an EGP HUD. With `Crosshair` you can choose one of two crosshairs.
+>
+> The zip file with the materials (`eHUD/injury`, `orb` and `alien_cross`) is lost, so those parts do not show. The blood spots use normal textures of the game. The video of the author is private now.
 
-The materials that came with it (`eHUD/injury`, `orb` and `alien_cross`) are lost, so those parts do not show. The blood spots use normal textures of the game.
+It makes gmod seem bloody...... It was an attempt at making the COD damage thingy.

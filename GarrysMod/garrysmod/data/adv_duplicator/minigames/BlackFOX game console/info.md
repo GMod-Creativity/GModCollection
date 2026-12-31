@@ -18,7 +18,7 @@
 - Source: https://web.archive.org/web/20130907195211/http://brain.wireos.com/?tag=blackfox
 - Source: https://web.archive.org/web/20110502052600/http://www.wiremod.com:80/forum/finished-contraptions/23268-uh-everything.html
 - Source: https://git.riftpixel.com/isaacntk/gmod-data
-- Source: https://www.youtube.com/watch?v=A9vHZx2iF8w
+- Source: https://web.archive.org/web/20210720191727/https://www.youtube.com/watch?v=A9vHZx2iF8w
 - Source Accessed (dd-mm-yyyy): 31-12-2026
 
 ## Description
@@ -56,7 +56,7 @@ The new game console. It’s a 6th generation wired computer, and it uses GPU as
 - **Input:** Universal Joystick Interface (via WireFI)
 - **Motherboard:** Fox Motherboard (Zeta)
 
-Vector Ball 2009 with Laser Pointer Input: https://www.youtube.com/watch?v=A9vHZx2iF8w
+Vector Ball 2009 with Laser Pointer Input: https://web.archive.org/web/20210720191727/https://www.youtube.com/watch?v=A9vHZx2iF8w
 
 ### From ModDB (22-03-2010)
 

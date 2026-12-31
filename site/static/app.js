@@ -451,8 +451,8 @@ async function fetchFile(path) {
 }
 
 const baseName = path => path.split("/").pop();
-/* dupes are packed data, so there is nothing to read in them, but some have an expression2 folder with code */
-const isReadable = (path, size) => size < 1.5e6 && !/\/(advdupe2|adv_duplicator|dupes)\/(?!.*\/expression2\/)/i.test(path) &&
+/* dupes are packed data, so there is nothing to read in them, but some have an expression2 or cpuchip folder with code */
+const isReadable = (path, size) => size < 1.5e6 && !/\/(advdupe2|adv_duplicator|dupes)\/(?!.*\/(expression2|cpuchip)\/)/i.test(path) &&
   (/\.(txt|e2|lua|md|json|php|py|ini|cfg|vmf|obj)$/i.test(path) || !/\.[a-z]\w{0,4}$/i.test(baseName(path)));
 
 async function viewFile(path, viewer) {

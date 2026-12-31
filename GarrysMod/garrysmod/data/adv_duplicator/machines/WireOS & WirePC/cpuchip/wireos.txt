@@ -1,0 +1,11904 @@
+// MODULE: whead.ASM
+
+//==============================================================================
+//                                  WireOS
+//                       (C) 2008 by Black Phoenix
+//==============================================================================
+codestart:
+// MODULE: wkernel0.ASM
+
+//=(C) 2007 by Black Phoenix====================================================
+//                            Kernel0 sourcecode
+//==============================================================================
+//
+//Specification of WirePC II
+//RAM:
+//CS & DS = 0:
+//
+//0..65535 = OS
+//65536..1114111 = RAM (1048576 bytes, 1024KB for application)
+//
+//ES = 1114112:
+//0..8191 - Console screen, only first 2048 bytes are used
+//
+//FS = 1122304: 1056768
+//0..255 - PCI1
+//256..511 - PCI2
+//512..767 - PCI3
+//768..1023 - PCI4
+//
+//Address bus configures:
+//CONFIGURATION 1:
+//Bus1 (Main):
+//[0;1048576] - RAM
+//[1048576;8192] - Console screen
+//[1056768;4096] - PCI, up to 16 slots
+//
+//Ports:
+//[0] - OS Time
+//[1] - OS Date
+//
+//Kernel levels:
+//KERNEL0 - Assembly, screen & input
+//KERNEL1 - Assembly, task manager
+//KERNEL2 - C, drivers, filesystem, hi-level api
+//KERNEL3 - C, applications
+//
+ORG 0; //Interrupt table/BOOT
+restart: //Software restart
+  jmp main; //Exactly 3 bytes, INT0 & INT1 screwed anyway
+  db 0;
+
+//Interrupts
+pInt2:; db cInt2,32; //End of execution
+pInt3:; db cInt3,32; //Division by zero
+pInt4:; db cInt4,32; //Unknown opcode /opcode
+pInt5:; db cInt5,32; //Internal error
+pInt6:; db cInt6,32; //Stack error
+pInt7:; db cInt7,32; //Memory fault /address
+pInt8:; db cInt8,32; //External bus error
+pInt9:; db cInt9,32; //Page fault /address
+pInt10:; db cInt10,32; //Port Bus Fault /address
+pInt11:; db cInt11,32; //ROM error
+pInt12:; db cInt12,32; //Page error
+pInt13:; db cInt13,32; //GP
+ORG 64; //Interrupt #32
+pInt32:; db 0,32; //NMI: System tick/task manager tick
+
+
+ORG 256; //Code
+
+//WLib entry point
+//cLoadLib: db _loadlib;
+db 0,0,0,0; //Reserved entry points
+
+//=Version info=================================================================
+msgKernelVersion:; db 'Randy',0;
+msgOSVersion:;     db 'WireOS 4',0;
+//==============================================================================
+
+//2039 - Hardware Clear Row (Writing clears row)
+//2040 - Hardware Clear Column (Writing clears column)
+//2041 - Hardware Clear Screen
+//2042 - Hardware Background Color (000)
+//2043 - Cursor Blink Rate (0.50)
+//2044 - Cursor Size (0.25)
+//2045 - Cursor Address
+//2046 - Cursor Enabled
+//2047 - Clk
+alloc CharPos,0;
+alloc dInput,-1; //Number
+
+alloc Device,8,0; //0 = no device
+
+define ShiftRows,2038;
+define ClrScr,2041;
+define ScrBGColor,2042;
+define CurRate,2043;
+define CurSize,2044;
+define CurPos,2045;
+define CurVis,2046;
+define ScrClk,2047;
+
+//System colors
+alloc clrBackground,000;
+alloc clrText,000999;
+alloc clrText2,000888;
+alloc clrError,000900;
+
+alloc clrTextSystem,000999;
+
+alloc clrYes,000696;
+alloc clrNo,000966;
+alloc clrDefault,000669;
+
+alloc clrSavedColor,000999;
+
+//Important stuff
+alloc MemorySize;
+
+//==============================================================================
+//
+//  MODULE: "KERNEL0.ASM"
+//
+//==============================================================================
+
+//------------------------------------------------------------------------------
+//  Init Screen
+//------------------------------------------------------------------------------
+cInitScreen: //0057
+    mov ES:#CurRate,0.50;
+    mov ES:#CurSize,0.25;
+    mov ES:#CurPos,0;
+    mov ES:#CurVis,1;
+    mov ES:#ScrClk,1;
+    mov ES:#ScrBGColor,000;
+    
+    //Clear screen
+    mov #CharPos,0;
+    call cClearScreen;
+  ret
+//------------------------------------------------------------------------------
+//  Test RAM
+//------------------------------------------------------------------------------
+cTestMemory: //0135
+    mov EDI,65536; //Offset
+    mov ESI,1048576; //Bytes to serach
+    mov #MemorySize,0;
+    A0135_SectorTest:
+      mov EAX,#EDI;
+      mov #EDI,1234567; //Write magic value
+      cmp #EDI,1234567; //Compare what we read and write
+      jne A0135_Exit; //Exit if its bad
+      mov #EDI,EAX;
+      
+      add #MemorySize,1024; //Test in 1024 bytes regions
+      sub ESI,1024;
+      add EDI,1024; //Next 1024 bytes;
+    
+      cmp ESI,0;
+      jg A0135_SectorTest;
+    A0135_Exit:
+  ret
+  
+loadstr_boot_0:; db '# testing memory',0;
+loadstr_boot_1:; db '# memory (kb): ',0;
+loadstr_boot_2:; db '# init memory manager',0;
+loadstr_boot_3:; db '# loading drivers',0;
+loadstr_boot_4:; db '# scanning devices',0;
+loadstr_boot_5:; db '# start kernel2',0;
+loadstr_boot_6:; db '# start kernel0',0;
+loadstr_boot_7:; db '# task coninput',0;
+loadstr_boot_8:; db '# start kernel1',0;
+loadstr_boot_9:; db '# front-end',0;
+
+cLSW0:
+    push EDX;
+    mov EDX,#clrText2;
+    call cWrite;
+    call cNewLine;
+    pop EDX;
+  ret
+cLSW1:
+    push EDX;
+    mov EDX,#clrText2;
+    call cWrite;
+    mov EDX,#clrText;
+    call cWriteEAX;
+    call cNewLine;
+    pop EDX;
+  ret
+//------------------------------------------------------------------------------
+//  Initialize
+//------------------------------------------------------------------------------
+cInitialize: //0038
+    //FIXME: Add CPUID check
+
+    mov DS,0;
+    mov ES,1114112;//65536;
+    mov FS,1122304;//73728; //+8192
+    mov SS,0;
+    mov ESP,65534; //We called it once, so gotta reset
+    call cInitScreen;
+    
+    //Check for CPU (must be zcpu)
+    cpuid 2;
+    cmp EAX,0;
+    jne stop;
+    
+    //Check for CPU version
+    cpuid 0;
+    cmp EAX,220;
+    jge A0038_NormalVersion; //Stop if CPU is older than v2.20
+      mov ES:#ScrClk,0;
+      mov ESI,D0038_CPUError1;
+      mov EDX,000900;
+      call cWrite;
+      call cNewLine;
+      mov ES:#ScrClk,1;
+      mov EAX,2000; //2 second delay
+      call cDelay;
+    A0038_NormalVersion:
+    
+    mov ESI,loadstr_boot_6; call cLSW0;
+    
+    //Check for memory size, on board
+    //cpuid 1;
+    //mov #MemorySize,EAX;
+    mov ESI,loadstr_boot_0; call cLSW0;
+    call cTestMemory;
+    mov ESI,loadstr_boot_1; mov EAX,#MemorySize; div EAX,1024; call cLSW1;
+    //mov #MemorySize,65536; //RAM, fixme: RAM TEST
+    
+
+    //cmp EAX,10;
+    //jne A0038_InitSuccess;
+    //  int 32;
+    //A0038_InitSuccess:
+  ret
+
+//                    |------------------------------|
+D0038_CPUError1:;  db 'Boot error: CPU version is not','sufficient!',0;
+  
+//------------------------------------------------------------------------------
+//  Initialize system (interrupts and protected mode)
+//------------------------------------------------------------------------------
+cInitSystem: //0080
+    stp; //Protected mode
+
+    mov ESI,loadstr_boot_8; call cLSW0;
+    mov ESI,loadstr_boot_2; call cLSW0;
+    call cMemory_Init; //Init memory manager
+  ret
+//------------------------------------------------------------------------------
+//  Shut down system
+//------------------------------------------------------------------------------
+cShutDown: //0133
+    mov ES:#ScrClk,1;
+    mov ES:#ScrBGColor,000;
+    call cClearScreen;
+    mov ES:#CurVis,0;
+    mov #CurPos,0;
+
+    mov EDX,000999;
+    mov ESI,msgOSShutDown;
+    mov ES:#ScrClk,0;
+    call cWrite;
+    mov ES:#ScrClk,1;
+    
+    //Shutdown kernel2
+    xor ECX,ECX;
+    call _shutdown;
+
+    mov ES:#ScrBGColor,000;
+    call cClearScreen;
+
+    clp; //Exit protected mode
+    mov EAX,0; //0 exit code, for safety
+    jmp Stop;
+  ret
+//------------------------------------------------------------------------------
+//  Software stop
+//------------------------------------------------------------------------------
+Stop:; int 1;//jmp Stop; Interrupt makes the CPU to stop executing cycles
+//------------------------------------------------------------------------------
+//  Interrupt handlers
+//------------------------------------------------------------------------------
+cInt0:; mov  #rsod_Message,rsod_Int0; pop EAX; pop #rsod_ErrorIP; call c0ParamInt; iret;
+cInt2:; mov  #rsod_Message,rsod_Int2; inc ESP; inc ESP; pop #rsod_ErrorCode; pop #rsod_ErrorIP; call c1ParamInt; iret;
+cInt3:; mov  #rsod_Message,rsod_Int3; inc ESP; pop #rsod_ErrorIP; call c0ParamInt; iret;
+cInt4:; mov  #rsod_Message,rsod_Int4; inc ESP; inc ESP; pop #rsod_ErrorCode; pop #rsod_ErrorIP; call c1ParamInt; iret;
+cInt5:; mov  #rsod_Message,rsod_Int5; inc ESP; pop #rsod_ErrorIP; call c0ParamInt; iret;
+cInt6:; mov  #rsod_Message,rsod_Int6; inc ESP; pop #rsod_ErrorIP; call c0ParamInt; iret;
+cInt7:; mov  #rsod_Message,rsod_Int7; inc ESP; inc ESP; pop #rsod_ErrorCode; pop #rsod_ErrorIP; call c1ParamInt; iret;
+cInt8:; mov  #rsod_Message,rsod_Int8; inc ESP; pop #rsod_ErrorIP; call c0ParamInt; iret;
+cInt9:; mov  #rsod_Message,rsod_Int9; inc ESP; inc ESP; pop #rsod_ErrorCode; pop #rsod_ErrorIP; call c1ParamInt; iret;
+cInt10:; mov #rsod_Message,rsod_Int10; inc ESP; inc ESP; pop #rsod_ErrorCode; pop #rsod_ErrorIP; call c1ParamInt; iret;
+cInt11:; mov #rsod_Message,rsod_Int11; inc ESP; pop #rsod_ErrorIP; call c0ParamInt; iret;
+cInt12:; mov #rsod_Message,rsod_Int12; inc ESP; pop #rsod_ErrorIP; call c0ParamInt; iret;
+cInt13:; mov #rsod_Message,rsod_Int13; inc ESP; pop #rsod_ErrorIP; call c0ParamInt; iret;
+cInt32:; nmiret; //FIXME: Task manager call
+
+rsod_ErrorCode:; db 0;
+rsod_ErrorIP:; db 0;
+rsod_Message:; db 0;
+
+//------------------------------------------------------------------------------
+//  The Red Screen Of Death
+//------------------------------------------------------------------------------
+cRSOD:
+    mov ES,1114112;
+    call cClearScreen;
+    mov ES:#ScrBGColor,400;
+    mov ES:#CurPos,0;
+    mov ES:#ScrClk,0;
+
+    mov EDX,#clrText;
+    mov #CharPos,0;
+    mov ESI,rsod_Fatal1;
+    call cWrite;
+    mov ESI,msgKernelVersion;
+    call cWrite;
+    call cNewLine;
+    mov ESI,rsod_Fatal2;
+    call cWrite;//#rsod_Message
+    mov EBX,#rsod_ErrorIP;
+    call cWriteInt;
+    call cNewLine;
+
+    mov ES:#ScrClk,1;
+  ret
+c0ParamInt:
+    call cRSOD;
+    mov EDX,000999;
+    mov ES:#ScrClk,0;
+    mov ESI,#rsod_Message;
+    call cWrite;
+    mov ES:#ScrClk,1;
+    jmp Stop;
+  ret
+c1ParamInt:
+    call cRSOD;
+    mov EDX,#clrText;
+    mov ES:#ScrClk,0;
+    mov ESI,#rsod_Message;
+    call cWrite;
+    mov EBX,#rsod_ErrorCode;
+    call cWriteInt;
+    mov ES:#ScrClk,1;
+    jmp Stop;
+  ret
+
+//                |------------------------------|
+rsod_Fatal1:;  db 'A fatal error has occured!',13;
+               db '#KERNEL=',0;
+rsod_Fatal2:;  db '#EIP=',0;
+rsod_Restart:; db '        Press any key',0;
+//                |------------------------------|
+rsod_Int0:;    db '0  Generic or undefined error',13;
+               db 'This message should never',13;
+               db 'appear',0;
+//                |------------------------------|
+rsod_Int2:;    db '2  STOP instruction detected',13;
+               db 'This error means that program',13;
+               db 'execution was given to area',13;
+               db 'which is not code',44,' or less',13;
+               db 'often because PUSH/POP were',13;
+               db 'not paired with each other.',13
+               db '#ADDRESS=',0;
+//                |------------------------------|
+rsod_Int3:;    db '3  Division by zero (O SHI-)',13,0
+rsod_Int4:;    db '4  Unknown opcode detected',13;
+               db 'Usually this happens if PUSH/',13;
+               db 'POP operations in routine were',13;
+               db 'not matched with each other.',13;
+               db 'Another possiblity is that',13;
+               db 'program tries to execute in',13;
+               db 'data area',13;
+               db '#OPCODE=',0;
+//                |------------------------------|
+rsod_Int5:;    db '5  Internal system error',13,0;
+//                |------------------------------|
+rsod_Int6:;    db '6  Stack overflow/underflow',13,0;
+//                |------------------------------|
+rsod_Int7:;    db '7  Memory fault has occured',13;
+//                |------------------------------|
+               db 'while trying to perform READ',13;
+               db '#ADDRESS=',0;
+//                |------------------------------|
+rsod_Int8:;    db '8  External device bus error',13,0;
+//                |------------------------------|
+rsod_Int9:;    db '9  Page fault has occured',13;
+               db 'while trying to perform READ',13;
+               db '#ADDRESS=',0;
+//                |------------------------------|
+rsod_Int10:;   db '10 I/O fault has occured while',13;
+               db 'trying to perform READ',13;
+               db '#ADDRESS=',0;
+//                |------------------------------|
+rsod_Int11:;   db '11 ROM error',13,0;
+//                |------------------------------|
+rsod_Int12:;   db '12 Page error (Lazy developer error)',13,0;
+//                |------------------------------|
+rsod_Int13:;   db '13 General Protection Error',13,0;
+//                |------------------------------|
+rsod_Int32:;   db '32 Critical system error',13,0;
+//                |------------------------------|
+
+//------------------------------------------------------------------------------
+//  Kernel CRC [atomic]; EAX - 6-digit CRC
+//------------------------------------------------------------------------------
+cKernelCRC: //0258
+    push EBP;
+    push ECX;
+    push EDX;
+    mov EBP,codestart;
+    mov EAX,5632; //Magic CRC
+    A0258_CRC:
+      add EAX,#EBP;
+      mov ECX,#EBP;
+      mul ECX,EAX;
+      add EAX,ECX;
+      mod EAX,1000;
+
+      mov ECX,EBP;
+      mod ECX,4096;
+      cmp ECX,0;
+      jne A0258_DontDrawDot;
+        mov EDX,999000; //White background
+        mov ECX,1;
+        call cWriteCharECX;
+      A0258_DontDrawDot:
+
+      inc EBP;
+      cmp EBP,codeend;
+      jl A0258_CRC;
+    pop EDX;
+    pop ECX;
+    pop EBP;
+  ret
+  
+//------------------------------------------------------------------------------
+//  Delay EAX - time in miliseconds
+//------------------------------------------------------------------------------
+cDelay: //0338
+    push EBX;
+    push ECX;
+    push EAX;
+    div EAX,1000;
+    timer EBX;
+    A0338_Delay:
+      timer ECX;
+      sub ECX,EBX;
+      cmp ECX,EAX;
+      jl A0338_Delay;
+    pop EAX;
+    pop ECX;
+    pop EBX;
+  ret
+
+//------------------------------------------------------------------------------
+//  Write line (30x15) ESI holds 0-terminated string; EDX holds color
+//------------------------------------------------------------------------------
+cWrite: //0051
+    push EAX;
+    A0051_WriteLoop:
+      //The actual work:
+      cmp #ESI,0;
+      je A0051_End;
+      cmp #ESI,13; //Caret return
+      je A0051_NewLine;
+      cmp #ESI,10; //Actual enter
+      je A0051_NewLine;
+      mov EAX,#CharPos;
+      mov ES:#EAX,#ESI; //Output char
+      inc EAX;
+      mov ES:#EAX,EDX; //Output char param
+      inc EAX;
+      mov #CharPos,EAX;
+      inc ESI;
+      //Check if we need scroll
+      cmp #CharPos,1080; //Size of screen
+      jl A0051_NoScroll;
+        call cScrollScreen;
+      A0051_NoScroll:
+    jmp A0051_WriteLoop;
+    A0051_NewLine:
+      inc ESI;
+      call cNewLine;
+      jmp A0051_WriteLoop;
+    A0051_End:
+    mov ES:#CurPos,#CharPos;
+    pop EAX;
+  ret
+//------------------------------------------------------------------------------
+//  Write char; EAX holds character; EDX holds color
+//------------------------------------------------------------------------------
+cWriteChar: //0119
+    cmp EAX,13;
+    jne A0119_NotLineBreak;
+      call cNewLine;
+      ret
+    A0119_NotLineBreak:
+    push ESI;
+    mov ESI,#CharPos;
+    mov ES:#ESI,EAX;
+    inc ESI;
+    mov ES:#ESI,EDX;
+    add #CharPos,2;
+    mov ES:#CurPos,#CharPos;
+
+    cmp #CharPos,1080; //Size of screen
+    jl A0119_NoScroll;
+      call cScrollScreen;
+    A0119_NoScroll:
+
+    pop ESI;
+  ret
+cWriteCharEAX:; call cWriteChar; ret
+cWriteCharEBX:; push EAX; mov EAX,EAX; call cWriteChar; pop EAX; ret
+cWriteCharECX:; push EAX; mov EAX,ECX; call cWriteChar; pop EAX; ret
+cWriteCharEDX:; push EAX; mov EAX,EDX; call cWriteChar; pop EAX; ret
+cWriteCharESP:; push EAX; mov EAX,ESP; call cWriteChar; pop EAX; ret
+cWriteCharEBP:; push EAX; mov EAX,EBP; call cWriteChar; pop EAX; ret
+cWriteCharESI:; push EAX; mov EAX,ESI; call cWriteChar; pop EAX; ret
+cWriteCharEDI:; push EAX; mov EAX,EDI; call cWriteChar; pop EAX; ret
+//------------------------------------------------------------------------------
+//  New Line
+//------------------------------------------------------------------------------
+cNewLine: //0316
+    div #CharPos,60;
+    fint #CharPos;
+    inc #CharPos;
+    mul #CharPos,60;
+    mov ES:#CurPos,#CharPos; //FIXME - Do i need this
+
+    cmp #CharPos,1080; //Size of screen
+    jl A0316_NoScroll;
+      call cScrollScreen;
+    A0316_NoScroll:
+  ret
+//------------------------------------------------------------------------------
+//  Write Integer (EBX - Integer; EDX - Color)
+//------------------------------------------------------------------------------
+cWriteInt: //0125
+    push ESI;
+    push EAX;
+    push EBX;
+    fint EBX;
+    
+    cmp EBX,0;
+    jge A0125_NotMinus;
+      neg EBX;
+      mov ESI,A0125_Minus;
+      call cWrite;
+    A0125_NotMinus:
+    //Count number of digits
+    mov ESI,A0125_TempBuf;
+    mov EAX,EBX;
+    A0125_CountDigits:
+      div EAX,10;
+      fint EAX;
+      inc ESI;
+      cmp EAX,0;
+      jg A0125_CountDigits;
+    mov #ESI,0;
+    dec ESI;
+    //inc ESI;
+    //Get last digit
+    //mov ESI,A0125_TempBuf;
+    A0125_FetchDigit:
+      mov EAX,EBX;
+      mod EAX,10; //Get last digit
+      div EBX,10; //Remove last digit
+      fint EBX; //Integer the result
+      add EAX,48; //Convert 0..10 into ASCII digit
+      mov #ESI,EAX; //Store the digit
+      dec ESI; //Go to next char
+      cmp EBX,0; //If we still have digits
+      jg A0125_FetchDigit;
+    //mov #ESI,0; //Null-terminate
+    mov ESI,A0125_TempBuf; //Restore pointer
+    call cWrite; //Write
+    pop EBX;
+    pop EAX;
+    pop ESI;
+  ret
+cWriteEBX:; call cWriteInt; ret
+cWriteEAX:; push EBX; mov EBX,EAX; call cWriteInt; pop EBX; ret
+cWriteECX:; push EBX; mov EBX,ECX; call cWriteInt; pop EBX; ret
+cWriteEDX:; push EBX; mov EBX,EDX; call cWriteInt; pop EBX; ret
+cWriteESP:; push EBX; mov EBX,ESP; call cWriteInt; pop EBX; ret
+cWriteEBP:; push EBX; mov EBX,EBP; call cWriteInt; pop EBX; ret
+cWriteESI:; push EBX; mov EBX,ESI; call cWriteInt; pop EBX; ret
+cWriteEDI:; push EBX; mov EBX,EDI; call cWriteInt; pop EBX; ret
+
+A0125_TempBuf:; alloc 16;
+alloc A0125_NumSize;
+
+A0125_Minus:; db '-',0;
+
+//------------------------------------------------------------------------------
+//  Clear Screen
+//------------------------------------------------------------------------------
+cClearScreen: //0150
+    mov ES:#ClrScr,#clrBackground;
+  ret
+//------------------------------------------------------------------------------
+//  Scroll screen one line down
+//------------------------------------------------------------------------------
+cScrollScreen: //0389
+    //push edi;
+    //push esi;
+    //mov edi,65536;
+    //mov esi,65596;
+    //mcopy 840; //Size of one line
+    sub #CharPos,60;
+    sub ES:#CurPos,60;
+    mov ES:#ShiftRows,1;
+
+    //mov #CharPos,0;
+    //mov ES:#CurPos,0;
+    //pop esi;
+    //pop edi;
+  ret
+
+//------------------------------------------------------------------------------
+//  If there is keypress EAX = First KeyCode, else 0
+//------------------------------------------------------------------------------
+cKeyPressed: //0262
+    //REWORK THE ROUTINE DUE TO NEW KEYBOARD BUFFER [FIXED]
+    mov EAX,0;
+    cmp #dInput,-1;
+    je A0262_NoInput;
+
+    push EBX;
+    push ESI;
+    mov EAX,0;
+
+    mov ESI,#dInput;
+    mul ESI,256;
+    inc ESI;
+
+    cmp FS:#ESI,0;
+    je A0262_NoKeyPress;
+      inc ESI;
+      mov EAX,FS:#ESI;
+      mov FS:#ESI,EAX;
+    A0262_NoKeyPress:
+    pop ESI;
+    pop EBX;
+    A0262_NoInput:
+  ret
+//------------------------------------------------------------------------------
+//  Empty the keybuffer
+//------------------------------------------------------------------------------
+cKeyBufferEmpty: //0452
+    mov EAX,0;
+    cmp #dInput,-1;
+    je A0452_NoInput;
+
+    push ESI;
+    mov ESI,#dInput;
+    mul ESI,256;
+    inc ESI;
+    mov FS:#ESI,-1;
+    pop ESI;
+    A0452_NoInput:
+  ret
+//------------------------------------------------------------------------------
+//  KeyDown - if key EDX is down then EAX = 0, else 1
+//------------------------------------------------------------------------------
+cKeyDown: //0333
+    mov EAX,0;
+    cmp #dInput,-1;
+    je A0333_NoInput;
+    push ESI;
+    push ECX;
+
+    mov ESI,#dInput;
+    mul ESI,256;
+    inc ESI;
+
+    mov EAX,0;
+    mov ECX,FS:#ESI;
+    inc ESI;
+    A0333_KeyReadLoop:
+      cmp ECX,EDX;
+      jne A0333_NotThisKey;
+        mov EAX,1;
+        jmp A0333_FoundKey;
+      A0333_NotThisKey:
+      inc ESI;
+      loop A0333_KeyReadLoop;
+
+    A0333_FoundKey:
+    pop ECX;
+    pop ESI;
+    A0333_NoInput:
+  ret
+
+//------------------------------------------------------------------------------
+//  ReadString - Inputs a string, blocks other execution
+//------------------------------------------------------------------------------
+cReadString: //0375
+    cmp #dInput,-1;
+    je A0375_NoInput;
+
+    push EDI;
+    push EDX;
+    mov EDI,ReadBuffer; //Buffar [FIXED]
+    A0375_BlockingCharRead_NextChar:
+      //Wait for char
+      A0375_BCR_WaitForChar:
+        call cKeyPressed;
+        cmp EAX,0;
+        je A0375_BCR_WaitForChar;
+        cmp EAX,13;
+        je A0375_Exit;
+        cmp EAX,127;
+        jne A0375_NoBackSpace;
+          cmp EDI,ReadBuffer;
+          jle A0375_BlockedBackspace;
+            dec EDI;
+            mov #EDI,0;
+            mov EAX,0;
+            sub #CharPos,2;
+            call cWriteChar;
+            sub #CharPos,2;
+            mov ES:#CurPos,#CharPos;
+          A0375_BlockedBackspace:
+          max EDI,ReadBuffer;
+          jmp A0375_BlockingCharRead_NextChar;
+        A0375_NoBackSpace:
+        cmp EAX,19;
+        jne A0375_NotLeftArrow;
+          //<--
+        A0375_NotLeftArrow:
+        cmp EAX,20;
+        jne A0375_NotRightArrow;
+          //-->
+        A0375_NotRightArrow:
+        //FIXME: ADD BACKSPACE AND ARROWS SHIT
+      //Print character on screen and in buffer
+      mov EDX,ReadBuffer; //[FIXED]
+      add EDX,127; //MAX 128 BYTES
+      cmp EDI,EDX;
+      jge A0375_StringTooLong;
+        mov EDX,000999;
+        call cWriteChar;
+        mov #EDI,EAX;
+        inc EDI;
+      A0375_StringTooLong:
+      jmp A0375_BlockingCharRead_NextChar;
+    A0375_Exit:
+    mov #EDI,0;
+    inc EDI;
+    mov #EDI,0;
+    pop EDX;
+    pop EDI;
+    A0375_NoInput:
+  ret
+
+alloc ReadBuffer,128,0;
+
+//------------------------------------------------------------------------------
+//  CompareString - ESI & EDI hold strings, EAX = 0 if equal
+//------------------------------------------------------------------------------
+cCompareString: //0543
+    push EBX;
+    A0543_CompareNextChar:
+      mov EAX,#ESI; //If ESI ended
+      cmp EAX,0;
+      jne A0543_NotFirstEnd;
+        cmp EAX,#EDI;
+        je A0543_SameSize;
+      A0543_NotFirstEnd:
+
+      mov EAX,#EDI; //If EDI ended
+      cmp EAX,0;
+      jne A0543_NotSecondEnd;
+        cmp EAX,#ESI;
+        je A0543_SameSize;
+      A0543_NotSecondEnd:
+
+      mov EAX,#ESI;
+      sub EAX,#EDI;
+
+      mov EBX,EAX;
+
+      inc ESI;
+      inc EDI;
+
+      cmp EAX,0;
+      je A0543_CompareNextChar;
+      jmp A0543_Exit;
+    //A0543_DiffSize:
+    //  mov EAX,1;
+    //  jmp A0543_Exit;
+    A0543_SameSize:
+      mov EAX,EBX;
+      jmp A0543_Exit;
+    A0543_Exit:
+    pop EBX;
+  ret
+//------------------------------------------------------------------------------
+//  GetKeyword - Get word before " " or #0; ESI - String; Res. ESI - Next word
+//------------------------------------------------------------------------------
+cGetKeyword: //0566
+    push EAX;
+    push EDI;
+    mov EDI,KeyWordBuffer; //FIXME: Hack
+//    cmp #ESI,0;
+//    je A0566_Exit; //fuck lol
+    A0566_GetNextCharacter:
+      mov EAX,#ESI;
+      cmp EAX,0;
+      je A0566_Exit;
+      cmp EAX,32; //space
+      je A0566_Exit;
+
+      mov #EDI,EAX;
+      inc EDI;
+      inc ESI;
+    jmp A0566_GetNextCharacter;
+    A0566_Exit:
+    mov #EDI,0;
+    inc ESI;
+    pop EDI;
+    pop EAX;
+  ret
+
+alloc KeyWordBuffer,128,0;
+
+//------------------------------------------------------------------------------
+//  Temp store string into own buffer; ESI - string
+//------------------------------------------------------------------------------
+cStringStoreTemp: //0614
+    push EAX;
+    push EDI;
+    push ESI;
+    mov EDI,TempStringBuffer;
+    A0614_GetNextCharacter:
+      mov EAX,#ESI;
+      cmp EAX,0;
+      je A0614_Exit;
+
+      mov #EDI,EAX;
+      inc EDI;
+      inc ESI;
+    jmp A0614_GetNextCharacter;
+    A0614_Exit:
+    mov #EDI,0;
+    pop ESI;
+    pop EDI;
+    pop EAX;
+  ret
+
+alloc TempStringBuffer,128,0;
+
+//------------------------------------------------------------------------------
+//  Get End Of String - ESI[String] -> ESI[pointer to 0]
+//------------------------------------------------------------------------------
+cGetEOS: //0629
+    dec ESI;
+    A0629_FetchNext:
+      inc ESI;
+      cmp #ESI,0;
+      jne A0629_FetchNext;
+  ret
+
+//------------------------------------------------------------------------------
+//  Detects devices on mem range FS
+//------------------------------------------------------------------------------
+cDetectDevices: //0138
+    mov EDX,#clrText2;
+    mov ESI,msgOSDetecting;
+    mov ES:#ScrClk,0;
+    call cWrite;
+    call cNewLine;
+    mov ES:#ScrClk,1; //Detecting message
+    mov #dInput,-1; //Remove devices
+    //mov #dHDD1,-1; //FIXME: HDD SUPPORT!!!
+    //mov #dHDD2,-1;
+    //Detect 0 - 3
+    //EBP - PCI number
+    //ESI - Device offset in FS
+    //ECX - Device type
+    //REWRITE AS IN COMMANDS
+
+    mov EBP,0;
+    A0138_Detect:
+      mov ESI,EBP;
+      mul ESI,256;
+      mov ECX,FS:#ESI;
+      mov #V0138_FinalColor,#clrYes;
+      cmp ECX,0;
+      je A0138_NoDevice;
+      //Detect kernel0 devices, in this case input
+      cmp ECX,2;
+      je A0138_InputDevice;
+      //Detect kernel2 devices
+      push ECX;
+      push ECX; //ID
+      push EBP; //PCI
+      xor ECX,ECX;
+      call _detectdevice; //C call
+      add ESP,2;
+      pop ECX;
+      //Result
+      cmp EAX,1;
+      je A0138_Detected;
+      
+      //Unknown device:
+      mov ECX,1;
+      mov #V0138_FinalColor,#clrNo;
+      jmp A0138_Detected;
+        A0138_NoDevice:
+          mov ECX,0;
+          mov #V0138_FinalColor,#clrDefault;
+          jmp A0138_Detected;
+        A0138_InputDevice:
+          cmp #dInput,-1;
+          je A0138_NoInput;
+          jmp A0138_Detected;
+        A0138_NoInput:
+          mov #dInput,EBP;/////////////////
+          jmp A0138_Detected;
+
+      A0138_Detected:
+      //Register device
+      mov ESI,Device;
+      add ESI,EBP;
+      mov #ESI,ECX;
+      
+      //Write device type
+      //Draw PCI text
+      mov ES:#ScrClk,0;
+      mov ESI,msgDeviceSt;
+      mov EDX,#clrText2;
+      call cWrite;
+      //Draw device id (ECX = ID)
+      mov EBX,EBP;
+      mov EDX,#clrText2;
+      call cWriteInt;
+      //Draw bracket
+      mov ESI,msgLBracket;
+      mov EDX,#clrText2;
+      call cWrite;
+      mov ES:#ScrClk,1;
+      mov ES:#ScrClk,0;
+      //Draw name
+      mov ESI,msgDevice;
+      mov EBX,ECX; //15 symbol table pointer
+      mul EBX,15;
+      add ESI,EBX; //Calc device name offset
+      mov EDX,#V0138_FinalColor;
+      call cWrite;
+      //Draw bracket
+      mov ESI,msgRBracket;
+      mov EDX,#clrText2;
+      call cWrite;
+      mov ES:#ScrClk,1;
+      //New Line
+      call cNewLine;
+      //Check next device
+      inc EBP;
+      cmp EBP,3;
+      jle A0138_Detect;
+  ret
+
+msgDeviceSt:;      db '# PCI',0;
+msgLBracket:;      db ':[',0;
+msgRBracket:;      db ']',0;
+msgOSDetecting:;   db '# scan pci bus',0;
+
+alloc V0138_FinalColor;
+alloc V0138_HDDDeviceLetter;
+
+//------------------------------------------------------------------------------
+//  Promt command from user
+//------------------------------------------------------------------------------
+cPromtCommand: //0665
+    push ESI;
+    push EDX;
+
+    //Promt & Read
+    mov ESI,msgOSPromt;
+    mov ES:#ScrClk,1;
+    mov EDX,#clrText;
+    add EDX,1000000;
+    //push #CurPos;
+    call cWrite;
+    call cReadString;
+    call cNewLine;
+    mov ES:#ScrClk,0;
+
+    //FIXME: Stupid shit, cursor thing
+//    mov #A0665_TempCurPos,#CurPos;
+//    pop #CurPos;
+//    mov ESI,msgOSPromt;
+//    mov EDX,#clrDefault;
+//    call cWrite;
+//    mov ES:#ScrClk,1;
+//    mov ES:#ScrClk,0;
+//    mov #CurPos,#A0665_TempCurPos;
+
+    mov ESI,ReadBuffer;
+    call cParseCommand;
+
+    mov ES:#ScrClk,1;
+    pop EDX;
+    pop ESI;
+  ret
+
+alloc A0665_TempCurPos;
+
+//------------------------------------------------------------------------------
+//  Parse command in ESI
+//------------------------------------------------------------------------------
+cParseCommand: //0687
+    push EAX;
+    push ECX;
+    push EBP;
+    push EDI;
+    push EBX;
+
+    mov #A0687_TempDest,0;
+    mov #A0687_TempString,0;
+
+    call cGetKeyword;
+    mov #A0687_TempString,ESI;
+    cmp #KeyWordBuffer,0;
+    je A0687_Exit;
+
+    //Determine command and call
+    mov ECX,0;
+    mov EBP,cmdList;
+    A0687_CommandCheckLoop:
+      //mov EBX,ECX;
+      //mul EBX,10;
+      //mov EDX,000009;
+      //call cWriteInt;
+      //call cNewLine;
+
+      //mov EBP,ECX;
+      //mul EBP,10;
+      //add EBP,cmdList;
+      mov #A0687_TempDest,#EBP; //[FIXED]
+      inc EBP; //1-st is command call
+
+      //mov ESI,EBP;
+      //call cWrite;
+      //call cNewLine;
+
+      mov ESI,KeyWordBuffer;
+      mov EDI,EBP; //Compare keyword and current command
+      call cCompareString;
+
+      mov ESI,EBP;
+      call cGetEOS;
+      mov EBP,ESI;
+      inc EBP;
+
+      cmp EAX,0;
+      jne A0687_CommandNotFound;
+        //mov EBX,#A0687_TempDest;
+        //call cWriteInt;
+        //call cNewLine;
+        //mov ESI,#A0687_TempString;
+        //mov ESI,KeyWordBuffer;
+        mov ESI,#A0687_TempString; //FIXME: Fuck it, which one is right? ESI must be
+        //call cStringStoreTemp; //Store it in TempStringBuffer
+        call #A0687_TempDest; //Call command
+        jmp A0687_Exit;
+      A0687_CommandNotFound:
+      inc ECX;
+      cmp ECX,cmdListSize;
+      jl A0687_CommandCheckLoop;
+
+    //Command was not found in list. Call it from kernel2
+    push KeyWordBuffer;
+    push #A0687_TempString;
+    xor ECX,ECX;
+    call _command; //C call
+    add ESP,2; //^_^
+    //Result
+    cmp EAX,1;
+    je A0687_Exit;
+    
+    //ADD: Scan the "app" folder for application
+    //NOTE: File scan must be added in kernel2
+
+    mov EDX,#clrError;
+    mov ESI,msgOSUnknownCmd;
+    mov ES:#ScrClk,0;
+    call cWrite;
+    call cNewLine;
+    mov ES:#ScrClk,1;
+
+    A0687_Exit:
+    pop EBX;
+    pop EDI;
+    pop EBP;
+    pop ECX;
+    pop EAX;
+  ret
+
+alloc A0687_TempDest;
+alloc A0687_TempString;
+
+//==============================================================================
+//  Kernel version
+//  #kver
+//==============================================================================
+cmdVERSION: //830
+    push EDX;
+    push ESI;
+
+    mov EDX,#clrText;
+    mov ESI,msgOSVersion;
+    mov ES:#ScrClk,0;
+    call cWrite;
+    call cNewLine;
+    mov ESI,msgKernel;
+    call cWrite;
+    mov ESI,msgKernelVersion;
+    call cWrite;
+    call cNewLine;
+    mov ES:#ScrClk,1;
+    
+    //Write revisions
+//    mov ES:#ScrClk,0;
+//    mov EDX,#clrText;
+//    mov ESI,msgKernelRevision;
+//    call cWrite;
+//    mov ESI,0;
+//    add ESI,11;
+//    call cWrite;
+//    call cNewLine;
+//    mov ES:#ScrClk,1;
+    
+    call cWriteKernel2Rev;
+    
+    //Write other revisions
+    xor ECX,ECX;
+    call _write_revisions;
+
+    pop ESI;
+    pop EDX;
+  ret
+//==============================================================================
+//  Print to screen
+//  #print <text>
+//==============================================================================
+cmdPRINT: //0850
+    push EDX;
+
+    mov EDX,#clrText2;
+    mov ES:#ScrClk,0;
+    call cWrite;
+    call cNewLine;
+    mov ES:#ScrClk,1;
+
+    pop EDX;
+  ret
+//==============================================================================
+//  Clear screen to default color
+//  #clrscr
+//==============================================================================
+cmdCLEAR: //0865
+    call cClearScreen;
+    mov #CharPos,0;
+    mov ES:#CurPos,0;
+  ret
+//==============================================================================
+//  Shutdowns the OS
+//  #shutdown
+//==============================================================================
+cmdSHUTDOWN: //0874
+    call cShutDown;
+  ret
+//==============================================================================
+//  Prints kernel CRC
+//  #kcrc
+//==============================================================================
+cmdKCRC: //0988
+    push EAX;
+    push ESI;
+    push EDX;
+    mov ES:#ScrClk,0;
+    mov EDX,#clrText;
+    mov ESI,D0988_Msg1;
+    call cWrite;
+    mov ES:#ScrClk,1;
+
+    call cKernelCRC;
+
+    mov ES:#ScrClk,0;
+    mov EDX,#clrText;
+    mov ESI,D0988_Msg2;
+    call cWrite;
+    mov EDX,#clrDefault;
+    call cWriteEAX;
+    call cNewLine;
+    mov ESI,D0988_Msg3;
+    mov EDX,#clrText;
+    call cWrite;
+    mov EAX,codeend;
+    mov EDX,#clrDefault;
+    call cWriteEAX;
+    call cNewLine;
+    mov ES:#ScrClk,1;
+
+    pop EDX;
+    pop ESI;
+    pop EAX;
+  ret
+
+D0988_Msg1:;  db 'Calculating CRC',13,'[',0;
+D0988_Msg2:;  db ']',13,'Done!',13,'CRC=',0;
+D0988_Msg3:;  db 'BYTES=',0;
+
+//==============================================================================
+//  Prints CPU Info
+//  #cpuinfo
+//==============================================================================
+//Contributed by starvinmarvin
+//Edited by Black Phoenix:
+// - Names fixed to comply with naming convention)
+// - Fixed stack overflow bug (stack misuse, leading to overflow)
+// - Merged into 1 routine
+// - Changed seconds into miliseconds
+// - Added CPUID values
+// - Variable saving
+cmdCPUINFO: //1104
+   push ECX;
+   push EAX;
+   push ESI;
+   push EBX;
+   
+   timer ecx;
+   mov eax,0;
+   //Do 512 operations
+   A1104_Cpu_info1:
+   cmp eax,512;
+   jl A1104_Cpu_info2;
+   timer esi;
+   sub esi,ecx;
+   mov ecx,esi;
+   div eax,esi;
+   mov ebx,eax;
+   mul ebx,16;
+   mov edx,#clrText2;
+   mov esi,D0988_CpuinfoMsg4;
+   call cWrite;
+   call cWriteInt;
+   mov ESI,D0988_CpuinfoMsg1;
+   call cWrite;
+   call cNewLine;
+   mov ebx,2048;
+   call cWriteInt;
+   mov ESI,D0988_CpuinfoMsg2;
+   call cWrite;
+   mov ebx,ecx;
+   mul ebx,1000;
+   fint ebx;
+   call cWriteInt;
+   mov esi,D0988_CpuinfoMsg3;
+   call cWrite;
+   call cNewLine;
+   mov esi,D0988_CpuinfoMsg5;
+   call cWrite;
+   cpuid 0;
+   call cWriteEAX;
+   call cNewLine;
+   mov ES:#ScrClk,1;
+   
+   pop EBX;
+   pop ESI;
+   pop EAX;
+   pop ECX;
+ret
+
+A1104_Cpu_info2:
+   inc eax;
+   jmp A1104_Cpu_info1;
+   
+D0988_CpuinfoMsg1:;  db 'Hz',0;
+D0988_CpuinfoMsg2:;  db ' operations in ',0;
+D0988_CpuinfoMsg3:;  db ' msec.',0;
+D0988_CpuinfoMsg4:;  db 'Processor speed:',0;
+D0988_CpuinfoMsg5:;  db 'CPU Version: ',0;
+
+//------------------------------------------------------------------------------
+//  Main loop
+//------------------------------------------------------------------------------
+main: //0256
+  //1. Self-test and screen initialization
+  call cInitialize;
+  //2. Front-end
+  mov ESI,loadstr_boot_9; call cLSW0;
+  mov EDX,#clrText;
+  mov ESI,msgOSVersion;
+  mov ES:#ScrClk,0;
+  call cWrite;
+  call cNewLine
+  mov ESI,msgKernel;
+  call cWrite;
+  mov ESI,msgKernelVersion;
+  call cWrite;
+  call cNewLine;
+  mov ES:#ScrClk,1;
+  //3. Initialize system & memory manager, resources
+  call cInitSystem;
+  
+  mov ESI,loadstr_boot_3; call cLSW0;
+  xor ECX,ECX;
+  call _hdd_init;
+  //4. Detect devices
+  mov ESI,loadstr_boot_4; call cLSW0;
+  call cDetectDevices;
+  //5. Initialize input
+  call cKeyBufferEmpty;
+  //Check for input device
+  mov EAX,#dInput;
+  //mov EBX,#dStringInput;
+  //inc EAX; inc EBX;
+  //or EAX,EBX;
+  cmp EAX,-1;
+  je Error_NoInput;
+  //6. Initialize kernel2
+  mov ESI,loadstr_boot_5; call cLSW0;
+  xor ECX,ECX;
+  call _initialize;
+
+//  cmp #HDDCount,0;
+//  je NoHDDPresent;
+//    mov EAX,0;
+//    //call cXFAT_SetDrive;
+//  NoHDDPresent:
+
+  //FIXME: Proper task handling
+  mov ESI,loadstr_boot_7; call cLSW0;
+  call taskConsoleInput;
+
+Error_NoInput:
+  mov EDX,#clrError;
+  mov ESI,msgErrorNoInput;
+  mov ES:#ScrClk,0;
+  call cWrite;
+  call cNewLine;
+  mov ES:#ScrClk,1;
+  jmp Stop;
+
+//==============================================================================
+//
+//  MODULE: "MESSAGES.ASM"
+//
+//==============================================================================
+
+//Strings:            |------------------------------|
+msgKernel:;        db 'Kernel: ',0;
+msgOSOK:;          db 'OK!',0;
+msgOSPromt:;       db '#',0;
+msgOSUnknownCmd:;  db 'Unknown command!',0;
+msgOSShutDown:;    db 'Shutting down',0;
+msgOS_CmdParam0:;  db 'Insufficient parameters!',0;
+msgKernelRevision:;db 'Kernel0 revision: ',0;
+msgKernelRevision2:;db 'Kernel1 revision: ',0;
+msgDevice:
+  db 'No device     ',0; //0
+  db 'Unknown device',0; //1
+  db 'Standart Input',0; //2 Keyboard input
+  db 'Drive         ',0; //3 HDD
+  db 'Matrix Printer',0; //4 Printer
+  db 'Cartridge Drv ',0; //5 FDD
+  db '              ',0; //6
+  db '              ',0; //7
+
+//Strings:            |------------------------------|
+msgErrorNoInput:;  db 'Cant start up: no input device','detected!',0;
+
+//Commands (table):
+//FIXME: define bug, the wrong byte one
+//Put command call pointers before this mark
+define cmdListSize,6;
+cmdList:
+  //Kernel0 commands:
+  db cmdVERSION,'version',0;
+  db cmdPRINT,'print',0;
+  db cmdCLEAR,'clear',0;
+  db cmdSHUTDOWN,'shutdown',0;
+  db cmdKCRC,'kcrc',0;
+  db cmdCPUINFO,'cpuinfo',0;
+  //Kernel2 commands are called via _command
+
+//  db cmdFSLIST,'fslist',0;
+//  db cmdCHD,'chd',0;
+//  db cmdFORMATD,'formatd',0;
+
+RevisionLevel0:; db '$Revision: 4 $',0;
+// MODULE: wkernel1.ASM
+
+//=(C) 2007 by Black Phoenix====================================================
+//                            Kernel1 sourcecode
+//==============================================================================
+//Add task manager here
+
+alloc MemoryMap,1024,0; //Memory map for 1MB, 8 values in byte, 128-byte blocks
+alloc MemorySize_Blocks;
+alloc MemoryUsed;
+//Memory map:
+//8 values per byte
+//
+//Values:
+//0 - Free
+//1 - Taken
+
+//------------------------------------------------------------------------------
+//  Memory manager - Init table
+//------------------------------------------------------------------------------
+cMemory_Init: //0011
+   push EDI;
+   push ECX;
+   mov EDI,MemoryMap;
+   
+//   mov ECX,32768; //FIXED:
+//   div ECX,128;
+//   div ECX,8;
+//   fint ECX;
+//
+//   B0011_Loop:
+//     mov #EDI,11111111; //Avoid system code and cache
+//     inc EDI;
+//     dec ECX;
+//     cmp ECX,0;
+//     jg B0011_Loop;
+     
+   mov #MemorySize_Blocks,#MemorySize;
+   div #MemorySize_Blocks,128;
+   fint #MemorySize_Blocks;
+   
+   mov #MemoryUsed,0; //FIXME: System area
+   
+   pop ECX;
+   pop EDI;
+ ret
+ 
+//------------------------------------------------------------------------------
+//  Memory manager - Set block EAX
+//------------------------------------------------------------------------------
+cMemory_Set: //0039
+    push EDI;
+    push ECX;
+    
+    mov EDI,EAX;
+    div EDI,8;
+    fint EDI; //Index
+    add EDI,MemoryMap; //Real offset
+    mov ECX,EAX;
+    mod ECX,8; //0-7, bit
+    sbit #EDI,ECX;
+
+    add #MemoryUsed,128;
+    
+    pop ECX;
+    pop EDI;
+  ret
+  
+//------------------------------------------------------------------------------
+//  Memory manager - Remove block EAX
+//------------------------------------------------------------------------------
+cMemory_Clear: //0058
+    push EDI;
+    push ECX;
+
+    mov EDI,EAX;
+    div EDI,8;
+    fint EDI; //Index
+    add EDI,MemoryMap; //Real offset
+    mov ECX,EAX;
+    mod ECX,8; //0-7, bit
+    cbit #EDI,ECX;
+    
+    sub #MemoryUsed,128;
+
+    pop ECX;
+    pop EDI;
+  ret
+  
+//------------------------------------------------------------------------------
+//  Memory manager - EAX = Block(EAX)
+//------------------------------------------------------------------------------
+cMemory_Get: //0058
+    push EDI;
+    push ECX;
+
+    mov EDI,EAX;
+    div EDI,8;
+    fint EDI; //Index
+    add EDI,MemoryMap; //Real offset
+    mov ECX,EAX;
+    mod ECX,8; //0-7, bit
+    bit #EDI,ECX;
+    mov EAX,0;
+    jz B0058_Zero;
+      mov EAX,1;
+    B0058_Zero:
+    pop ECX;
+    pop EDI;
+  ret
+ 
+//------------------------------------------------------------------------------
+//  Memory manager - Allocate EAX bytes; EAX - pointer, or -1 if failure
+//------------------------------------------------------------------------------
+cMemory_Allocate: //0099
+    push EDX;
+    push EBX;
+    push EBP;
+    push ECX;
+    mov EDX,EAX;
+    //Step 1: look if we can allocate EDX bytes
+    cmp EDX,#MemorySize;
+    jg B0099_Error;
+    //Step 2: find block big enough
+    ////Step 2a: find first empty block
+      mov ECX,0;
+      B0099_BlockSearch:
+//        push EDX;
+//        mov EDX,559;
+//        call cWriteECX;
+//        mov EBP,32;
+//        call cWriteCharEBP;
+//        pop EDX;
+      
+        mov EAX,ECX;
+        call cMemory_Get; //Get blocks value
+        
+//        push EDX;
+//        mov EDX,595;
+//        call cWriteEAX;
+//        call cNewLine;
+//        pop EDX;
+        
+        cmp EAX,0; //FIXME: Optimize, no need to search in system reserved
+        jne B0099_NotFound;
+        //Step 2b: look if its size is enough
+          mov EBP,ECX; //Remember it
+          
+          mov EBX,EDX; //Size in bytes
+          div EBX,128; //Size in blocks
+          fceil EBX;  //Round up to 128 bytes
+          inc EBX;
+          B0099_SizeLookLoop:
+            mov EAX,ECX;
+            call cMemory_Get; //Get blocks value
+            cmp EAX,0;
+            jne B0099_NotFound; //Search further
+            
+            inc ECX;
+            dec EBX;
+            cmp EBX,0; //If blocks are left to search
+            jg B0099_SizeLookLoop;
+        //Step 2c: mark the area as used
+          mov ECX,EBP;
+          
+          mov EBX,EDX; //Size in bytes
+          div EBX,128; //Size in blocks
+          fceil EBX;  //FIXME: YOU KNOW WHAT
+          inc EBX;
+          B0099_MarkLoop:
+            mov EAX,ECX;
+            call cMemory_Set;
+
+            inc ECX;
+            dec EBX;
+            cmp EBX,0; //If blocks are left to search
+            jg B0099_MarkLoop;
+        //Step 2c: we have found the area, return pointer to it
+          mov EAX,EBP; //Block
+          mul EAX,128; //Offset in bytes
+          add EAX,65536; //Offset into RAM
+          jmp B0099_Exit; //Exit with result
+        B0099_NotFound:
+        inc ECX;
+        cmp ECX,#MemorySize_Blocks; //Last block
+        jl B0099_BlockSearch;
+    B0099_Error:
+      mov EAX,0;
+    B0099_Exit:
+    pop ECX;
+    pop EBP;
+    pop EBX;
+    pop EDX;
+  ret
+  
+//------------------------------------------------------------------------------
+//  Memory manager - Deallocate EAX bytes at ESI; EAX - result 1/0
+//------------------------------------------------------------------------------
+cMemory_Deallocate: //0149
+    push EDX;
+    push ECX;
+    mov EDX,EAX;
+    //Size check
+    cmp EDX,#MemorySize;
+    jg B0149_Error;
+    //Deallocate them
+    mov EAX,ESI;
+    sub EAX,65536; //Offset from RAM
+    div ESI,128; //128 byte blocks, FIXME
+    fint ESI;
+    
+    mov ECX,0;
+    
+    div EDX,128;
+    fceil EDX; //FIXME: ceiling here
+    add EDX,ECX;
+    min EDX,#MemorySize_Blocks;
+    B0149_BlockSearch:
+      call cMemory_Clear; //Get blocks value
+      inc ECX;
+      cmp ECX,EDX; //Last block
+      jle B0149_BlockSearch;
+    mov EAX,1;
+    jmp B0149_Exit;
+    B0149_Error:
+      mov EAX,0;
+    B0149_Exit:
+    pop ECX;
+    pop EDX;
+  ret
+  
+//------------------------------------------------------------------------------
+//  Memory manager - EAX -> Memory Used
+//------------------------------------------------------------------------------
+cMemory_SyncUsedMemory: //0224
+    //FIXME: Rewrite to faster version?
+    push ECX;
+    push EBX;
+    push EAX;
+   
+    mov EBX,0;
+    mov ECX,0;
+    B0224_BlockSearch:
+      mov EAX,ECX;
+      call cMemory_Get;
+      mul EAX,128;
+      add EBX,EAX;
+
+      inc ECX;
+      cmp ECX,#MemorySize_Blocks;
+      jle B0224_BlockSearch;
+
+    mov #MemoryUsed,EBX;
+    pop EAX;
+    pop EBX;
+    pop ECX;
+  ret
+
+//------------------------------------------------------------------------------
+//  Task - Console input screen
+//------------------------------------------------------------------------------
+taskConsoleInput:
+    call cPromtCommand;
+    jmp taskConsoleInput;
+  ret
+  
+cWriteKernel2Rev:
+    //Write revisions
+    mov ES:#ScrClk,0;
+    mov EDX,#clrText;
+    mov ESI,msgKernelRevision2;
+    call cWrite;
+    mov ESI,RevisionLevel1;
+    add ESI,11;
+    call cWrite;
+    call cNewLine;
+    mov ES:#ScrClk,1;
+  ret
+  
+RevisionLevel1:; db '$Revision: 4 $',0;
+// MODULE: wkernel2.ASM
+
+__true:
+  mov eax,1;
+  ret;
+//Equal
+__eq:
+  cmp eax,ebx;
+  je __true;
+  xor eax,eax;
+  ret
+//Not equal
+__ne:
+  cmp eax,ebx;
+  jne __true;
+  xor eax,eax;
+  ret
+//Greater or equal
+__uge:
+__ge:
+  cmp eax,ebx;
+  jle __true;
+  xor eax,eax;
+  ret
+//Greater
+__ugt:
+__gt:
+  cmp eax,ebx;
+  jl __true;
+  xor eax,eax;
+  ret
+//Less or equal
+__ule:
+__le:
+  cmp eax,ebx;
+  jge __true;
+  xor eax,eax;
+  ret
+//Less
+__ult:
+__lt:
+  cmp eax,ebx;
+  jg __true;
+  xor eax,eax;
+  ret
+//Logical negate
+__lneg:
+  min eax,1;
+  max eax,0;
+  neg eax;
+  add eax,1;
+  ret
+//Arguments count
+_ccargc:
+  mov eax,ecx
+  ret
+//Switch
+__switch:
+  pop ebx              // ebx -> switch table
+  jmp __skip            // skip the pre-increment
+__back:
+  add ebx,2            // 2 values skip
+__skip:
+  mov ecx,cs:#ebx
+  cmp ecx,0
+  jz  __default         // end of table -- jump out
+  mov edx,ebx
+  add edx,1
+  cmp eax,cs:#edx
+  jne __back
+  jmp ecx              // match -- jump to case
+__default:
+  inc ebx              // FIXED: Check it again
+  jmp ebx              // jump to default/continuation
+_strcmp:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP;
+  add EDX,3;
+  mov ESI,#EDX; //Param 1
+  mov EDX,EBP;
+  add EDX,2;
+  mov EDI,#EDX; //Param 2
+  call cCompareString;
+POP EBP
+RET
+_key:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  call cKeyPressed;
+POP EBP
+RET
+_readkey:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-1
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_4:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+CMP EAX,0
+JER +3
+JMP _5
+XOR ECX,ECX
+CALL _key
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+JMP _4
+_5:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_couts:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP;
+  add EDX,2; //Param 1
+  mov ES:#ScrClk,0;
+  mov ESI,#EDX; //Its value
+  mov EDX,#clrText; //Default color
+  call cWrite;
+  mov ES:#ScrClk,1;
+POP EBP
+RET
+_coutsc:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP;
+  add EDX,3; //Param 1
+  mov EAX,EDX;
+  mov EDX,EBP;
+  add EDX,2; //Param 2
+  mov EBX,#EDX;
+  mov ES:#ScrClk,0;
+  mov ESI,#EAX; //Its value
+  mov EDX,EBX; //Default color
+  call cWrite;
+  mov ES:#ScrClk,1;
+POP EBP
+RET
+_coutsln:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP;
+  add EDX,2; //Param 1
+  mov ES:#ScrClk,0;
+  mov ESI,#EDX; //Its value
+  mov EDX,#clrText; //Default color
+  call cWrite;
+  call cNewLine;
+  mov ES:#ScrClk,1;
+POP EBP
+RET
+_coutc:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP;
+  add EDX,2; //Param 1
+  mov EAX,#EDX; //Its value
+  mov ES:#ScrClk,0;
+  mov EDX,#clrText; //Default color
+  call cWriteCharEAX;
+  mov ES:#ScrClk,1;
+POP EBP
+RET
+_coutn:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP;
+  add EDX,2; //Param 1
+  mov ES:#ScrClk,0;
+  mov EAX,#EDX; //Its value
+  mov EDX,#clrText; //Default color
+  call cWriteEAX;
+  mov ES:#ScrClk,1;
+POP EBP
+RET
+_coutln:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov ES:#ScrClk,0;
+  call cNewLine;
+  mov ES:#ScrClk,1;
+POP EBP
+RET
+_cclr:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  call cClearScreen;
+  mov #CharPos,0;
+  mov ES:#CurPos,0;
+POP EBP
+RET
+_csetcur:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP;
+  add EDX,2;
+  mov ES:#CurVis,#EDX;
+POP EBP
+RET
+_coutcolor:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP;
+  add EDX,2;
+  mov EAX,#EDX; //Param 1
+  mov EBX,#clrText;
+  div EBX,1000;
+  fint EBX;
+  mul EBX,1000;
+  add EBX,EAX;
+  mov #clrText,EAX;
+POP EBP
+RET
+_coutbgcolor:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP;
+  add EDX,2;
+  mov EAX,#EDX; //Param 1
+  mov EBX,#clrText;
+  mod EBX,1000;
+  mul EAX,1000;
+  add EBX,EAX;
+  mov #clrText,EAX;
+POP EBP
+RET
+_coutdefcolor:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov #clrText,#clrTextSystem;
+POP EBP
+RET
+_delay:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP;
+  add EDX,2; //Param 1
+  mov EAX,#EDX;
+  call cDelay;
+POP EBP
+RET
+_curtime:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  timer EAX;
+POP EBP
+RET
+_assertm:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+MOV EDX,EBP
+ADD EDX,3
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+CMP EAX,0
+JER +3
+JMP _20
+MOV EAX,900
+PUSH EAX
+MOV ECX,1
+CALL _coutcolor
+ADD ESP,1
+MOV EAX,_19
+//opt. add eax,0
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutsln
+ADD ESP,1
+XOR ECX,ECX
+CALL _coutdefcolor
+_20:
+POP EBP
+RET
+_19:; DB 65,115,115,101,114,116,58,32,0
+_strcat:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-1
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,3
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+DEC EAX
+MOV #EBX,EAX
+_22:
+MOV EDX,EBP
+ADD EDX,3
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC EAX
+MOV #EBX,EAX
+MOV EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+CMP EAX,0
+JNER +3
+JMP _23
+JMP _22
+_23:
+_24:
+MOV EDX,EBP
+ADD EDX,3
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+MOV EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+CMP EAX,0
+JNER +3
+JMP _25
+JMP _24
+_25:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_strchr:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+_27:
+MOV EDX,EBP
+ADD EDX,3
+MOV EBX,#EDX
+
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+CMP EAX,0
+JNER +3
+JMP _28
+MOV EDX,EBP
+ADD EDX,3
+MOV EBX,#EDX
+
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+POP EBX
+CALL __eq
+CMP EAX,0
+JNER +3
+JMP _29
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+POP EBP
+RET
+_29:
+MOV EDX,EBP
+ADD EDX,3
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC EAX
+MOV #EBX,EAX
+JMP _27
+_28:
+XOR EAX,EAX
+POP EBP
+RET
+_strcpy:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-1
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+_31:
+MOV EDX,EBP
+ADD EDX,3
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+MOV EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+CMP EAX,0
+JNER +3
+JMP _32
+JMP _31
+_32:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_strlen:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+    mov edx,ebp;
+    add ebp,2; //First parameter
+    mov edi,#ebp;
+    mov eax,0;
+    _strlenloop:
+      inc eax;
+      cmp #edi,0;
+      jne _strlenloop;
+    dec eax;
+POP EBP
+RET
+_strncat:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-1
+MOV EDX,EBP
+ADD EDX,4
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,4
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+DEC EAX
+MOV #EBX,EAX
+_35:
+MOV EDX,EBP
+ADD EDX,4
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC EAX
+MOV #EBX,EAX
+MOV EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+CMP EAX,0
+JNER +3
+JMP _36
+JMP _35
+_36:
+_37:
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+DEC #EBX
+CMP EAX,0
+JNER +3
+JMP _38
+MOV EDX,EBP
+ADD EDX,4
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,3
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+MOV EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+CMP EAX,0
+JNER +3
+JMP _39
+JMP _37
+_39:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+JMP _37
+_38:
+MOV EDX,EBP
+ADD EDX,4
+MOV EBX,#EDX
+
+XOR EAX,EAX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_strncmp:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+_41:
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+CMP EAX,0
+JNER +3
+JMP _43
+MOV EDX,EBP
+ADD EDX,4
+MOV EBX,#EDX
+
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,3
+MOV EBX,#EDX
+
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+CALL __eq
+CMP EAX,0
+JNER +3
+JMP _43
+MOV EAX,1
+JMP _44
+_43:
+XOR EAX,EAX
+_44:
+CMP EAX,0
+JNER +3
+JMP _42
+MOV EDX,EBP
+ADD EDX,4
+MOV EBX,#EDX
+
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+CMP EAX,0
+JER +3
+JMP _45
+XOR EAX,EAX
+POP EBP
+RET
+_45:
+MOV EDX,EBP
+ADD EDX,4
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC EAX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,3
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC EAX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+DEC EAX
+MOV #EBX,EAX
+JMP _41
+_42:
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+CMP EAX,0
+JNER +3
+JMP _46
+MOV EDX,EBP
+ADD EDX,4
+MOV EBX,#EDX
+
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,3
+MOV EBX,#EDX
+
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+XCHG EAX,EBX
+SUB EAX,EBX
+POP EBP
+RET
+_46:
+XOR EAX,EAX
+POP EBP
+RET
+_strncpy:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-1
+MOV EDX,EBP
+ADD EDX,4
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+_48:
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+DEC #EBX
+CMP EAX,0
+JGR +3
+JMP _49
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,3
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+MOV EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+CMP EAX,0
+JNER +3
+JMP _50
+JMP _48
+_50:
+_51:
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+DEC #EBX
+CMP EAX,0
+JGR +3
+JMP _52
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+MOV EBX,EAX
+XOR EAX,EAX
+MOV #EBX,EAX
+JMP _51
+_52:
+JMP _48
+_49:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+XOR EAX,EAX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,4
+MOV EAX,#EDX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_strrchr:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-1
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_54:
+MOV EDX,EBP
+ADD EDX,3
+MOV EBX,#EDX
+
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+CMP EAX,0
+JNER +3
+JMP _55
+MOV EDX,EBP
+ADD EDX,3
+MOV EBX,#EDX
+
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+POP EBX
+CALL __eq
+CMP EAX,0
+JNER +3
+JMP _56
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+_56:
+MOV EDX,EBP
+ADD EDX,3
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC EAX
+MOV #EBX,EAX
+JMP _54
+_55:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_abs:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+CMP EAX,0
+JLR +3
+JMP _58
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+NEG EAX
+POP EBP
+RET
+_58:
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+POP EBP
+RET
+_getarg:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-2
+MOV EDX,EBP
+ADD EDX,6
+MOV EBX,#EDX
+
+XOR EAX,EAX
+CALL __lt
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,6
+MOV EBX,#EDX
+
+CALL __ge
+POP EBX
+OR EAX,EBX
+CMP EAX,0
+JNER +3
+JMP _60
+MOV EDX,EBP
+ADD EDX,5
+MOV EBX,#EDX
+
+XOR EAX,EAX
+MOV #EBX,EAX
+MOV EAX,-1
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_60:
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,6
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,2
+MOV EBX,#EDX
+
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+_61:
+MOV EDX,EBP
+ADD EDX,4
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-2
+MOV EBX,#EDX
+
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _62
+MOV EDX,EBP
+ADD EDX,-2
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,5
+MOV EBX,#EDX
+
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-2
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+CMP EAX,0
+JER +3
+JMP _63
+JMP _62
+_63:
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC EAX
+MOV #EBX,EAX
+JMP _61
+_62:
+MOV EDX,EBP
+ADD EDX,-2
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,5
+MOV EBX,#EDX
+
+ADD EBX,EAX
+XOR EAX,EAX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-2
+MOV EAX,#EDX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_isascii:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+MOV EDX,EBP
+ADD EDX,2
+MOV EBX,#EDX
+
+MOV EAX,128
+CALL __ult
+POP EBP
+RET
+_sign:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+CMP EAX,0
+JGR +3
+JMP _66
+MOV EAX,1
+POP EBP
+RET
+_66:
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+CMP EAX,0
+JER +3
+JMP _67
+XOR EAX,EAX
+POP EBP
+RET
+_67:
+MOV EAX,-1
+POP EBP
+RET
+_toascii:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+POP EBP
+RET
+_tolower:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+MOV EDX,EBP
+ADD EDX,2
+MOV EBX,#EDX
+
+MOV EAX,90
+CALL __le
+CMP EAX,0
+JNER +3
+JMP _71
+MOV EDX,EBP
+ADD EDX,2
+MOV EBX,#EDX
+
+MOV EAX,65
+CALL __ge
+CMP EAX,0
+JNER +3
+JMP _71
+MOV EAX,1
+JMP _72
+_71:
+XOR EAX,EAX
+_72:
+CMP EAX,0
+JNER +3
+JMP _70
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+ADD EAX,32
+POP EBP
+RET
+_70:
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+POP EBP
+RET
+_toupper:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+MOV EDX,EBP
+ADD EDX,2
+MOV EBX,#EDX
+
+MOV EAX,122
+CALL __le
+CMP EAX,0
+JNER +3
+JMP _75
+MOV EDX,EBP
+ADD EDX,2
+MOV EBX,#EDX
+
+MOV EAX,97
+CALL __ge
+CMP EAX,0
+JNER +3
+JMP _75
+MOV EAX,1
+JMP _76
+_75:
+XOR EAX,EAX
+_76:
+CMP EAX,0
+JNER +3
+JMP _74
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+SUB EAX,32
+POP EBP
+RET
+_74:
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+POP EBP
+RET
+_atoi:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-2
+_78:
+MOV EDX,EBP
+ADD EDX,2
+MOV EBX,#EDX
+
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EBX,EAX
+MOV EAX,_77
+//opt. add eax,0
+CALL __eq
+CMP EAX,0
+JNER +3
+JMP _79
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC EAX
+MOV #EBX,EAX
+JMP _78
+_79:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EAX,1
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,2
+MOV EBX,#EDX
+
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EBX,EAX
+MOV EAX,45
+CALL __eq
+CMP EAX,0
+JNER +3
+JMP _80
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EAX,-1
+MOV #EBX,EAX
+_80:
+MOV EDX,EBP
+ADD EDX,2
+MOV EBX,#EDX
+
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EBX,EAX
+MOV EAX,43
+CALL __eq
+CMP EAX,0
+JNER +3
+JMP _81
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC EAX
+MOV #EBX,EAX
+_81:
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_82:
+MOV EDX,EBP
+ADD EDX,2
+MOV EBX,#EDX
+
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EBX,EAX
+MOV EAX,_77
+ADD EAX,2
+CALL __ge
+CMP EAX,0
+JNER +3
+JMP _84
+MOV EDX,EBP
+ADD EDX,2
+MOV EBX,#EDX
+
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EBX,EAX
+MOV EAX,_77
+ADD EAX,4
+CALL __le
+CMP EAX,0
+JNER +3
+JMP _84
+MOV EAX,1
+JMP _85
+_84:
+XOR EAX,EAX
+_85:
+CMP EAX,0
+JNER +3
+JMP _83
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-2
+MOV EAX,#EDX
+MOV EBX,10
+MUL EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+MOV EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+ADD EBX,EAX
+MOV EAX,48
+XCHG EAX,EBX
+SUB EAX,EBX
+POP EBX
+MOV #EBX,EAX
+JMP _82
+_83:
+MOV EDX,EBP
+ADD EDX,-2
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+MUL EAX,EBX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_77:; DB 32,0,48,0,57,0
+_utoi:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-2
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,2
+MOV EBX,#EDX
+
+XOR EAX,EAX
+MOV #EBX,EAX
+_87:
+MOV EDX,EBP
+ADD EDX,3
+MOV EBX,#EDX
+
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EBX,EAX
+MOV EAX,48
+CALL __ge
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,3
+MOV EBX,#EDX
+
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EBX,EAX
+MOV EAX,57
+CALL __le
+POP EBX
+AND EAX,EBX
+CMP EAX,0
+JNER +3
+JMP _88
+MOV EDX,EBP
+ADD EDX,2
+MOV EBX,#EDX
+
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-2
+MOV EAX,#EDX
+MOV EBX,10
+MUL EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,3
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+MOV EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+SUB EAX,48
+POP EBX
+ADD EAX,EBX
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-2
+MOV EBX,#EDX
+
+XOR EAX,EAX
+CALL __ge
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+MOV EBX,#EDX
+
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EBX,EAX
+XOR EAX,EAX
+CALL __lt
+POP EBX
+AND EAX,EBX
+CMP EAX,0
+JNER +3
+JMP _89
+MOV EAX,-1
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_89:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+MOV EDX,EBP
+ADD EDX,-2
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,2
+MOV EBX,#EDX
+
+MOV #EBX,EAX
+JMP _87
+_88:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_pad:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+_91:
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+DEC #EBX
+CMP EAX,0
+JNER +3
+JMP _92
+MOV EDX,EBP
+ADD EDX,4
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+JMP _91
+_92:
+POP EBP
+RET
+_malloc:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL __alloc
+ADD ESP,1
+POP EBP
+RET
+_mdealloc:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL __dealloc
+ADD ESP,1
+POP EBP
+RET
+_left:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-1
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+_96:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EBX,EAX
+MOV EAX,32
+CALL __eq
+CMP EAX,0
+JNER +3
+JMP _97
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC EAX
+MOV #EBX,EAX
+JMP _96
+_97:
+_98:
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+MOV EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+CMP EAX,0
+JNER +3
+JMP _99
+JMP _98
+_99:
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_itox:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-2
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+CMP EAX,0
+JGR +3
+JMP _101
+MOV EDX,EBP
+ADD EDX,3
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+DEC EAX
+MOV #EBX,EAX
+POP EBX
+ADD EBX,EAX
+XOR EAX,EAX
+MOV #EBX,EAX
+JMP _102
+_101:
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+CMP EAX,0
+JLR +3
+JMP _103
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+NEG EAX
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+JMP _104
+_103:
+_105:
+MOV EDX,EBP
+ADD EDX,3
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+POP EBX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+CMP EAX,0
+JNER +3
+JMP _106
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC EAX
+MOV #EBX,EAX
+JMP _105
+_106:
+_104:
+_102:
+_107:
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+CMP EAX,0
+JNER +3
+JMP _108
+MOV EDX,EBP
+ADD EDX,4
+MOV EBX,#EDX
+
+MOV EAX,15
+AND EAX,EBX
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,4
+MOV EBX,#EDX
+
+MOV EAX,4
+MOV ECX,EAX
+MOV EAX,EBX
+FSHR EAX
+MOV EBX,EAX
+MOV EAX,4095
+AND EAX,EBX
+MOV EDX,EBP
+ADD EDX,4
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+MOV EAX,10
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _109
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EAX,48
+MOV #EBX,EAX
+JMP _110
+_109:
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EAX,55
+MOV #EBX,EAX
+_110:
+MOV EDX,EBP
+ADD EDX,3
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+DEC EAX
+MOV #EBX,EAX
+POP EBX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-2
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+ADD EAX,EBX
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,4
+MOV EAX,#EDX
+CMP EAX,0
+JER +3
+JMP _111
+JMP _108
+_111:
+JMP _107
+_108:
+_112:
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+CMP EAX,0
+JNER +3
+JMP _113
+MOV EDX,EBP
+ADD EDX,3
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+DEC EAX
+MOV #EBX,EAX
+POP EBX
+ADD EBX,EAX
+MOV EAX,32
+MOV #EBX,EAX
+JMP _112
+_113:
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_itod:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-1
+MOV EDX,EBP
+ADD EDX,4
+MOV EAX,#EDX
+CMP EAX,0
+JLR +3
+JMP _115
+MOV EDX,EBP
+ADD EDX,4
+MOV EAX,#EDX
+NEG EAX
+MOV EDX,EBP
+ADD EDX,4
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EAX,45
+MOV #EBX,EAX
+JMP _116
+_115:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EAX,32
+MOV #EBX,EAX
+_116:
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+CMP EAX,0
+JGR +3
+JMP _117
+MOV EDX,EBP
+ADD EDX,3
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+DEC EAX
+MOV #EBX,EAX
+POP EBX
+ADD EBX,EAX
+XOR EAX,EAX
+MOV #EBX,EAX
+JMP _118
+_117:
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+CMP EAX,0
+JLR +3
+JMP _119
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+NEG EAX
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+JMP _120
+_119:
+_121:
+MOV EDX,EBP
+ADD EDX,3
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+POP EBX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+CMP EAX,0
+JNER +3
+JMP _122
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC EAX
+MOV #EBX,EAX
+JMP _121
+_122:
+_120:
+_118:
+_123:
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+CMP EAX,0
+JNER +3
+JMP _124
+MOV EDX,EBP
+ADD EDX,3
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+DEC EAX
+MOV #EBX,EAX
+POP EBX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,4
+MOV EBX,#EDX
+
+MOV EAX,10
+XCHG EAX,EBX
+DIV EAX,EBX
+MOV EAX,EDX
+ADD EAX,48
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,4
+MOV EBX,#EDX
+
+MOV EAX,10
+XCHG EAX,EBX
+DIV EAX,EBX
+MOV EDX,EBP
+ADD EDX,4
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+CMP EAX,0
+JER +3
+JMP _125
+JMP _124
+_125:
+JMP _123
+_124:
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+CMP EAX,0
+JNER +3
+JMP _126
+MOV EDX,EBP
+ADD EDX,3
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+DEC EAX
+MOV #EBX,EAX
+POP EBX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+_126:
+_127:
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+CMP EAX,0
+JGR +3
+JMP _128
+MOV EDX,EBP
+ADD EDX,3
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+DEC EAX
+MOV #EBX,EAX
+POP EBX
+ADD EBX,EAX
+MOV EAX,32
+MOV #EBX,EAX
+JMP _127
+_128:
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_itoa:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-2
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+CMP EAX,0
+JLR +3
+JMP _130
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+NEG EAX
+MOV EDX,EBP
+ADD EDX,3
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+_130:
+_131:
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,3
+MOV EBX,#EDX
+
+MOV EAX,10
+XCHG EAX,EBX
+DIV EAX,EBX
+MOV EAX,EDX
+ADD EAX,48
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,3
+MOV EBX,#EDX
+
+MOV EAX,10
+XCHG EAX,EBX
+DIV EAX,EBX
+MOV EDX,EBP
+ADD EDX,3
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+CMP EAX,0
+JGR +3
+JMP _132
+JMP _131
+_132:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+CMP EAX,0
+JLR +3
+JMP _133
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+MOV EBX,EAX
+MOV EAX,45
+MOV #EBX,EAX
+_133:
+MOV EDX,EBP
+ADD EDX,-2
+MOV EBX,#EDX
+
+XOR EAX,EAX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _reverse
+ADD ESP,1
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_itoab:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-2
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+PUSH EBX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EBX,EAX
+MOV EAX,1
+MOV ECX,EAX
+MOV EAX,EBX
+FSHR EAX
+POP EBX
+MOV #EBX,EAX
+_135:
+MOV EDX,EBP
+ADD EDX,4
+MOV EBX,#EDX
+
+MOV EAX,1
+AND EAX,EBX
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,4
+MOV EBX,#EDX
+
+MOV EAX,1
+MOV ECX,EAX
+MOV EAX,EBX
+FSHR EAX
+MOV EBX,EAX
+MOV EAX,32767
+AND EAX,EBX
+MOV EDX,EBP
+ADD EDX,4
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-1
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,4
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+POP EBX
+XCHG EAX,EBX
+DIV EAX,EBX
+MOV EAX,EDX
+MOV EBX,EAX
+MOV EAX,1
+MOV ECX,EAX
+MOV EAX,EBX
+FSHL EAX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-2
+MOV EAX,#EDX
+POP EBX
+ADD EAX,EBX
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EBX,EAX
+MOV EAX,10
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _137
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+PUSH EAX
+MOV EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+ADD EAX,48
+POP EBX
+MOV #EBX,EAX
+JMP _138
+_137:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+PUSH EAX
+MOV EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+ADD EAX,55
+POP EBX
+MOV #EBX,EAX
+_138:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC EAX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,4
+ADD EDX,SS
+MOV EBX,EDX
+PUSH EBX
+MOV EDX,EBX
+//opt. add edx,0
+PUSH #EDX
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+POP EBX
+XCHG EAX,EBX
+DIV EAX,EBX
+POP EBX
+MOV #EBX,EAX
+CMP EAX,0
+JNER +3
+JMP _136
+JMP _135
+_136:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+XOR EAX,EAX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,3
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _reverse
+ADD ESP,1
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_reverse:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-2
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _strlen
+ADD ESP,1
+POP EBX
+ADD EBX,EAX
+MOV EAX,1
+XCHG EAX,EBX
+SUB EAX,EBX
+POP EBX
+MOV #EBX,EAX
+_140:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,2
+MOV EBX,#EDX
+
+CALL __ult
+CMP EAX,0
+JNER +3
+JMP _141
+MOV EDX,EBP
+ADD EDX,2
+MOV EBX,#EDX
+
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+DEC #EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-2
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+JMP _140
+_141:
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+__is:; DB 4,4,4,4,4,4,4,4,4,260
+ DB 260,260,260,260,4,4,4,4,4,4
+ DB 4,4,4,4,4,4,4,4,4,4
+ DB 4,4,320,208,208,208,208,208,208,208
+ DB 208,208,208,208,208,208,208,208,1113,1113
+ DB 1113,1113,1113,1113,1113,1113,1113,1113,208,208
+ DB 208,208,208,208,208,1619,1619,1619,1619,1619
+ DB 1619,595,595,595,595,595,595,595,595,595
+ DB 595,595,595,595,595,595,595,595,595,595
+ DB 595,208,208,208,208,208,208,1139,1139,1139
+ DB 1139,1139,1139,115,115,115,115,115,115,115
+ DB 115,115,115,115,115,115,115,115,115,115
+ DB 115,115,115,208,208,208,208,4
+_isdigit:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+MOV EAX,_142
+//opt. add eax,0
+MOV EDX,EBP
+ADD EDX,2
+MOV EBX,#EDX
+
+CALL __ge
+CMP EAX,0
+JNER +3
+JMP _143
+MOV EDX,EBP
+ADD EDX,2
+PUSH #EDX
+
+MOV EAX,_142
+ADD EAX,2
+POP EBX
+CALL __le
+CMP EAX,0
+JNER +3
+JMP _143
+MOV EAX,1
+JMP _144
+_143:
+XOR EAX,EAX
+_144:
+POP EBP
+RET
+_142:; DB 48,0,57,0
+_isspace:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+MOV EAX,_145
+//opt. add eax,0
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+POP EBP
+RET
+_145:; DB 32,0
+_outport:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP;
+  add EDX,3;
+  mov EAX,#EDX; //Param 1
+  mov EDX,EBP;
+  add EDX,2;
+  mov EBX,#EDX; //Param 2
+  out eax,ebx;
+POP EBP
+RET
+_inport:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP;
+  add EDX,2;
+  mov EBX,#EDX; //Param 1
+  in eax,ebx;
+POP EBP
+RET
+  define _E,2.7182818284590452354
+  define _LOG2E,1.4426950408889634074
+  define _LOG10E,0.43429448190325182765
+  define _LN2,0.69314718055994530942
+  define _LN10,2.30258509299404568402
+  define _PI,3.14159265358979323846
+  define _PI_2,1.57079632679489661923
+  define _PI_4,0.78539816339744830962
+  define _1_PI,0.31830988618379067154
+  define _2_PI,0.63661977236758134308
+  define _2_SQRTPI,1.12837916709551257390
+  define _SQRT2,1.41421356237309504880
+  define _SQRT1_2,0.70710678118654752440
+_sin:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP; add EDX,2; mov EAX,#EDX; fsin EAX,EAX;
+POP EBP
+RET
+_cos:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP; add EDX,2; mov EAX,#EDX; fcos EAX,EAX;
+POP EBP
+RET
+_tan:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP; add EDX,2; mov EAX,#EDX; ftan EAX,EAX;
+POP EBP
+RET
+_asin:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP; add EDX,2; mov EAX,#EDX; fasin EAX,EAX;
+POP EBP
+RET
+_acos:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP; add EDX,2; mov EAX,#EDX; facos EAX,EAX;
+POP EBP
+RET
+_atan:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP; add EDX,2; mov EAX,#EDX; fatan EAX,EAX;
+POP EBP
+RET
+_exp:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP; add EDX,2; mov EAX,#EDX; fexp EAX,EAX;
+POP EBP
+RET
+_log:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP; add EDX,2; mov EAX,#EDX; flog EAX,EAX;
+POP EBP
+RET
+_log10:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP; add EDX,2; mov EAX,#EDX; flog10 EAX,EAX;
+POP EBP
+RET
+_pow:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP; add EDX,3; mov EAX,#EDX;
+  mov EDX,EBP; add EDX,2; mov EBX,#EDX;
+  fpwr EAX,EBX;
+POP EBP
+RET
+_sqrt:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP; add EDX,2; mov EAX,#EDX; fpwr EAX,0.5;
+POP EBP
+RET
+_floor:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP; add EDX,2; mov EAX,#EDX; fint EAX;
+POP EBP
+RET
+_ceil:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP; add EDX,2; mov EAX,#EDX; fceil EAX;
+POP EBP
+RET
+_fabs:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP; add EDX,2; mov EAX,#EDX; fabs EAX,EAX;
+POP EBP
+RET
+_fmod:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP; add EDX,3; mov EAX,#EDX;
+  mov EDX,EBP; add EDX,2; mov EBX,#EDX;
+  mod EAX,EBX;
+POP EBP
+RET
+__memsize:; ALLOC 1
+__alloc:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP;
+  add EDX,2;
+  mov EAX,#EDX; //N of bytes
+  call cMemory_Allocate;
+  //FIXME: Proper free memory thing
+POP EBP
+RET
+__dealloc:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP;
+  add EDX,3;
+  mov EAX,#EDX; //N of bytes
+  mov EDX,EBP;
+  add EDX,2;
+  mov ESI,#EDX; //ptr
+  call cMemory_Deallocate;
+POP EBP
+RET
+__get_memsize:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EAX,#MemorySize;
+POP EBP
+RET
+__get_usedmem:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EAX,#MemoryUsed;
+POP EBP
+RET
+__get_freemem:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EAX,#MemorySize;
+  sub EAX,#MemoryUsed;
+POP EBP
+RET
+_revision_wmemory:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+MOV EAX,_168
+//opt. add eax,0
+PUSH EAX
+MOV EAX,_168
+ADD EAX,8
+PUSH EAX
+MOV ECX,2
+CALL _write_rev
+ADD ESP,2
+POP EBP
+RET
+_168:; DB 119,109,101,109,111,114,121,0,36,82
+ DB 101,118,105,115,105,111,110,58,32,52
+ DB 32,36,0
+_HD_HighID:; ALLOC 1
+_HD_Offset:; ALLOC 32
+_HD_SectorOffset:; ALLOC 32
+_HD_Size:; ALLOC 32
+_HD_BytesSize:; ALLOC 32
+_HD_Root:; ALLOC 32
+_HD_Formatted:; ALLOC 32
+_HD_Letter:; ALLOC 32
+_HD_FATOffset:; ALLOC 32
+_HD_FATSize:; ALLOC 32
+_HD_RootOffset:; ALLOC 32
+_HD_RootSize:; ALLOC 32
+_HD_RootFolder:; ALLOC 32
+_HD_Timeout:; ALLOC 1
+_F_Open:; ALLOC 32
+_F_Size:; ALLOC 32
+_F_Offset:; ALLOC 32
+_F_Position:; ALLOC 32
+_F_CachedSector:; ALLOC 32
+_F_Cache:; ALLOC 4096
+_F_Attributes:; ALLOC 32
+_F_Directory:; ALLOC 32
+_F_DirectoryOffse:; ALLOC 32
+_F_HDDID:; ALLOC 32
+  define HDD_Version,4;
+  define HDD_Command,8;
+  define HDD_Ready,9;
+  define HDD_Sector,10;
+  define HDD_SectorSize,11;
+  define HDD_SectorCount,12;
+//[8]  See commands list
+//[9]  Last returned code, 0 if busy
+//[10] Selected sector
+//[11] Size of a single sector (always 128)
+//[12] Number of sectors (1K = 8 sectors)
+_hdd_init:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+MOV #_HD_HighID,-1
+MOV #_HD_Timeout,3
+POP EBP
+RET
+_hdd_getinfo:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP;
+  add EDX,3;
+  mov EAX,#EDX; //Param 1
+  mov EDX,EBP;
+  add EDX,2;
+  mov EBX,#EDX; //Param 2
+  add EAX,EBX;
+  mov EAX,FS:#EAX;
+POP EBP
+RET
+_hdd_wait:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+  mov EDX,EBP;
+  add EDX,3;
+  mov EAX,#EDX; //Param 1
+  mov EDX,EBP;
+  add EDX,2;
+  mov EDI,#EDX; //Param 2
+  timer EBX;
+  mov ESI,_HD_Offset;
+  add ESI,EAX;
+  mov ESI,#ESI;
+  add ESI,HDD_Ready;
+  Chddwait_NotReady:
+    timer ECX;
+    sub ECX,EBX;
+    cmp ECX,EDI;
+    jge Chddwait_TimeOut;
+    cmp FS:#ESI,0;
+    je Chddwait_NotReady;
+  mov EAX,1;
+  jmp Chddwait_Exit;
+  Chddwait_TimeOut:
+    mov EAX,0;
+  Chddwait_Exit:
+POP EBP
+RET
+_hdd_readsector:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+MOV EAX,_172
+//opt. add eax,0
+PUSH EAX
+MOV EAX,990
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EDX,EBP
+ADD EDX,4
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_172
+ADD EAX,15
+PUSH EAX
+MOV EAX,990
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EDX,EBP
+ADD EDX,3
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_172
+ADD EAX,21
+PUSH EAX
+MOV EAX,990
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_172
+ADD EAX,31
+PUSH EAX
+MOV EAX,990
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EDX,EBP
+ADD EDX,4
+MOV EBX,#EDX
+
+XOR EAX,EAX
+CALL __lt
+CMP EAX,0
+JER +3
+JMP _174
+MOV EAX,#_HD_HighID
+MOV EDX,EBP
+ADD EDX,4
+MOV EBX,#EDX
+
+CALL __gt
+CMP EAX,0
+JER +3
+JMP _174
+XOR EAX,EAX
+JMP _175
+_174:
+MOV EAX,1
+_175:
+CMP EAX,0
+JNER +3
+JMP _173
+XOR EAX,EAX
+POP EBP
+RET
+_173:
+  jmp CReadSector_Data;
+    alloc _temp_ID; //HDD ID
+    alloc _temp_Sector; //HDD Sector (partition)
+    alloc _temp_Dst; //RAM offset
+    alloc _temp_PartitionOffset; //Partition offset on HDD
+  CReadSector_Data:
+  //Read parameters:
+  mov EDX,EBP;
+  add EDX,4;
+  mov #_temp_ID,#EDX; //Param 1
+  mov EDX,EBP;
+  add EDX,3;
+  mov #_temp_Dst,#EDX; //Param 2
+  mov EDX,EBP;
+  add EDX,2;
+  mov #_temp_Sector,#EDX; //Param 3
+  //Get partition offset for this ID
+  mov ESI,_HD_SectorOffset; //Sector offset table
+  add ESI,#_temp_ID; //Entry of ID
+  mov #_temp_PartitionOffset,#ESI; //-
+  //ESI = HDD Sector selection
+  mov ESI,_HD_Offset; //HDD offset table
+  add ESI,#_temp_id; //ID entry
+  mov ESI,#ESI; //Read entry
+  add ESI,HDD_Sector; //Add sector
+  //EDI = HDD Command selection
+  mov EDI,_HD_Offset;
+  add EDI,#_temp_id;
+  mov EDI,#EDI; //WTF?? Read entry
+  add EDI,HDD_Command;
+  mov FS:#ESI,#_temp_sector;
+  add FS:#ESI,#_temp_partitionoffset;
+  mov FS:#EDI,1;
+  mov EAX,250;
+  call cDelay;
+  push #_temp_id;
+  push #_HD_Timeout;
+  call _hdd_wait;
+  add ESP,2;
+  //EAX = 0 means i/o timeout
+  cmp EAX,0;
+  je CReadSector_Exit;
+  //Read the bytes to buffer
+  mov EDI,#_temp_dst;
+  mov ESI,_HD_Offset;
+  add ESI,#_temp_id;
+  mov ESI,#ESI;
+  add ESI,FS;
+  add ESI,128; //Controller buffer
+  mcopy 128; //Read 128 bytes
+  mov EAX,1;
+  CReadSector_Exit:
+POP EBP
+RET
+_172:; DB 35,32,82,101,97,100,58,10,35,32
+ DB 73,68,58,32,0,32,68,83,84,58
+ DB 0,32,83,69,67,84,79,82,58,32
+ DB 0,10,0
+_hdd_writesector:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+MOV EAX,_176
+//opt. add eax,0
+PUSH EAX
+MOV EAX,990
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EDX,EBP
+ADD EDX,4
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_176
+ADD EAX,16
+PUSH EAX
+MOV EAX,990
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EDX,EBP
+ADD EDX,3
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_176
+ADD EAX,22
+PUSH EAX
+MOV EAX,990
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_176
+ADD EAX,32
+PUSH EAX
+MOV EAX,990
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EDX,EBP
+ADD EDX,4
+MOV EBX,#EDX
+
+XOR EAX,EAX
+CALL __lt
+CMP EAX,0
+JER +3
+JMP _178
+MOV EAX,#_HD_HighID
+MOV EDX,EBP
+ADD EDX,4
+MOV EBX,#EDX
+
+CALL __gt
+CMP EAX,0
+JER +3
+JMP _178
+XOR EAX,EAX
+JMP _179
+_178:
+MOV EAX,1
+_179:
+CMP EAX,0
+JNER +3
+JMP _177
+XOR EAX,EAX
+POP EBP
+RET
+_177:
+  jmp CWriteSector_Data;
+    alloc _temp2_ID; //HDD ID
+    alloc _temp2_Sector; //HDD Sector (partition)
+    alloc _temp2_Src; //RAM offset
+    alloc _temp2_PartitionOffset; //Partition offset on HDD
+  CWriteSector_Data:
+  //Write parameters:
+  mov EDX,EBP;
+  add EDX,4;
+  mov #_temp2_ID,#EDX; //Param 1
+  mov EDX,EBP;
+  add EDX,3;
+  mov #_temp2_Src,#EDX; //Param 2
+  mov EDX,EBP;
+  add EDX,2;
+  mov #_temp2_Sector,#EDX; //Param 3
+  //Get partition offset for this ID
+  mov ESI,_HD_SectorOffset; //Sector offset table
+  add ESI,#_temp2_ID; //Entry of ID
+  mov #_temp2_PartitionOffset,#ESI; //-
+  //Write the bytes to buffer
+  mov ESI,#_temp2_src;
+  mov EDI,_HD_Offset;
+  add EDI,#_temp2_id;
+  mov EDI,#EDI;
+  add EDI,FS;
+  add EDI,128; //Controller buffer
+  mcopy 128; //Read 128 bytes
+  //ESI = HDD Sector selection
+  mov ESI,_HD_Offset; //HDD offset table
+  add ESI,#_temp2_id; //ID entry
+  mov ESI,#ESI; //Read entry
+  add ESI,HDD_Sector; //Add sector
+  //EDI = HDD Command selection
+  mov EDI,_HD_Offset;
+  add EDI,#_temp2_id;
+  mov EDI,#EDI; //WTF?? Read entry
+  add EDI,HDD_Command;
+  mov FS:#ESI,#_temp2_sector;
+  add FS:#ESI,#_temp2_partitionoffset;
+  mov FS:#EDI,2;
+  mov EAX,250;
+  call cDelay;
+  push #_temp_id;
+  push #_HD_Timeout;
+  call _hdd_wait;
+  add ESP,2;
+  //EAX = 0 means i/o timeout
+  cmp EAX,0;
+  je CWriteSector_Exit;
+  mov EAX,1;
+  CWriteSector_Exit:
+POP EBP
+RET
+_176:; DB 35,32,87,114,105,116,101,58,10,35
+ DB 32,73,68,58,32,0,32,83,82,67
+ DB 58,0,32,83,69,67,84,79,82,58
+ DB 32,0,10,0
+_hdd_read_root:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-131
+MOV EDX,EBP
+ADD EDX,2
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+XOR EAX,EAX
+PUSH EAX
+MOV ECX,3
+CALL _hdd_readsector
+ADD ESP,3
+CALL __lneg
+CMP EAX,0
+JNER +3
+JMP _181
+MOV EAX,_180
+//opt. add eax,0
+PUSH EAX
+MOV EAX,900
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+XOR EAX,EAX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_181:
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EAX,_180
+ADD EAX,22
+PUSH EAX
+MOV EAX,4
+PUSH EAX
+MOV ECX,3
+CALL _strncmp
+ADD ESP,3
+CMP EAX,0
+JNER +3
+JMP _182
+XOR EAX,EAX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_182:
+MOV EDX,EBP
+ADD EDX,-118
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-130
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-130
+MOV EBX,#EDX
+
+MOV EAX,28
+CALL __gt
+CMP EAX,0
+JNER +3
+JMP _183
+MOV EDX,EBP
+ADD EDX,-130
+MOV EBX,#EDX
+
+MOV EAX,28
+CALL __eq
+_183:
+MOV EDX,EBP
+ADD EDX,-129
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_186:
+MOV EDX,EBP
+ADD EDX,-130
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-129
+MOV EBX,#EDX
+
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _185
+JMP _187
+_184:
+MOV EDX,EBP
+ADD EDX,-129
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _186
+_187:
+MOV EDX,EBP
+ADD EDX,-129
+MOV EBX,#EDX
+
+MOV EAX,4
+MUL EAX,EBX
+ADD EAX,16
+MOV EDX,EBP
+ADD EDX,-131
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-131
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EBX,EDX
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EBX,EAX
+MOV EAX,1
+CALL __eq
+CMP EAX,0
+JNER +3
+JMP _189
+MOV EBX,#_HD_HighID
+MOV EAX,31
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _189
+MOV EAX,1
+JMP _190
+_189:
+XOR EAX,EAX
+_190:
+CMP EAX,0
+JNER +3
+JMP _188
+MOV EAX,#_HD_HighID
+ADD #_HD_HighID,1
+MOV EAX,#_HD_HighID
+MOV EBX,_HD_Offset
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_HD_Offset
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+MOV EAX,#_HD_HighID
+MOV EBX,_HD_Letter
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-131
+MOV EAX,#EDX
+INC EAX
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EBX,EDX
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+MOV EAX,#_HD_HighID
+MOV EBX,_HD_SectorOffset
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-131
+MOV EAX,#EDX
+INC EAX
+INC EAX
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EBX,EDX
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+MOV EAX,#_HD_HighID
+MOV EBX,_HD_Size
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-131
+MOV EAX,#EDX
+ADD EAX,3
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EBX,EDX
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+MOV EAX,#_HD_HighID
+MOV EBX,_HD_BytesSize
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EAX,#_HD_HighID
+MOV EBX,_HD_Size
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EBX,EAX
+MOV EAX,128
+MUL EAX,EBX
+POP EBX
+MOV #EBX,EAX
+MOV EAX,#_HD_HighID
+MOV EBX,_HD_Root
+//FSHL EAX
+ADD EBX,EAX
+XOR EAX,EAX
+MOV #EBX,EAX
+PUSH #_HD_HighID
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+XOR EAX,EAX
+PUSH EAX
+MOV ECX,3
+CALL _hdd_readsector
+ADD ESP,3
+CALL __lneg
+CMP EAX,0
+JNER +3
+JMP _191
+MOV EAX,_180
+ADD EAX,27
+PUSH EAX
+MOV EAX,900
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+XOR EAX,EAX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_191:
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EAX,9
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+XOR ECX,ECX
+CALL _coutln
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EAX,_180
+ADD EAX,49
+PUSH EAX
+MOV EAX,4
+PUSH EAX
+MOV ECX,3
+CALL _strncmp
+ADD ESP,3
+CMP EAX,0
+JER +3
+JMP _192
+MOV EAX,#_HD_HighID
+MOV EBX,_HD_Formatted
+//FSHL EAX
+ADD EBX,EAX
+MOV EAX,1
+MOV #EBX,EAX
+JMP _193
+_192:
+MOV EAX,#_HD_HighID
+MOV EBX,_HD_Formatted
+//FSHL EAX
+ADD EBX,EAX
+XOR EAX,EAX
+MOV #EBX,EAX
+_193:
+MOV EAX,#_HD_HighID
+MOV EBX,_HD_Formatted
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+CMP EAX,0
+JNER +3
+JMP _194
+MOV EAX,#_HD_HighID
+MOV EBX,_HD_FATOffset
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-110
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+MOV EAX,#_HD_HighID
+MOV EBX,_HD_FATSize
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-109
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+MOV EAX,#_HD_HighID
+MOV EBX,_HD_RootOffset
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-107
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+MOV EAX,#_HD_HighID
+MOV EBX,_HD_RootSize
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-106
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+MOV EAX,#_HD_HighID
+PUSH EAX
+MOV ECX,1
+CALL _file_rootinit
+ADD ESP,1
+_194:
+_188:
+JMP _184
+_185:
+MOV EAX,1
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_180:; DB 69,114,114,111,114,32,119,104,105,108
+ DB 101,32,114,101,97,100,105,110,103,33
+ DB 10,0,82,79,79,84,0,69,114,114
+ DB 111,114,32,119,104,105,108,101,32,114
+ DB 101,97,100,105,110,103,33,10,0,88
+ DB 70,65,84,0
+_hdd_detect:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-2
+MOV EDX,EBP
+ADD EDX,2
+MOV EBX,#EDX
+
+MOV EAX,256
+MUL EAX,EBX
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EBX,#_HD_HighID
+MOV EAX,31
+CALL __ge
+CMP EAX,0
+JNER +3
+JMP _196
+XOR EAX,EAX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_196:
+MOV EDX,EBP
+ADD EDX,-1
+PUSH #EDX
+
+MOV EAX,4
+PUSH EAX
+MOV ECX,2
+CALL _hdd_getinfo
+ADD ESP,2
+MOV EBX,EAX
+MOV EAX,110
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _197
+XOR EAX,EAX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_197:
+MOV EAX,#_HD_HighID
+ADD #_HD_HighID,1
+MOV EAX,#_HD_HighID
+MOV EBX,_HD_Offset
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+MOV EAX,#_HD_HighID
+MOV EBX,_HD_SectorOffset
+//FSHL EAX
+ADD EBX,EAX
+XOR EAX,EAX
+MOV #EBX,EAX
+MOV EAX,#_HD_HighID
+MOV EBX,_HD_Size
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-1
+PUSH #EDX
+
+MOV EAX,12
+PUSH EAX
+MOV ECX,2
+CALL _hdd_getinfo
+ADD ESP,2
+POP EBX
+MOV #EBX,EAX
+MOV EAX,#_HD_HighID
+MOV EBX,_HD_BytesSize
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EAX,#_HD_HighID
+MOV EBX,_HD_Size
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EBX,EAX
+MOV EAX,128
+MUL EAX,EBX
+POP EBX
+MOV #EBX,EAX
+MOV EAX,#_HD_HighID
+MOV EBX,_HD_Root
+//FSHL EAX
+ADD EBX,EAX
+MOV EAX,1
+MOV #EBX,EAX
+MOV EAX,#_HD_HighID
+MOV EBX,_HD_Letter
+ADD EBX,EAX
+XOR EAX,EAX
+MOV #EBX,EAX
+MOV EAX,#_HD_HighID
+MOV EBX,_HD_Formatted
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EAX,#_HD_HighID
+PUSH EAX
+MOV ECX,1
+CALL _hdd_read_root
+ADD ESP,1
+POP EBX
+MOV #EBX,EAX
+MOV EAX,1
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_hdd_debugprint:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-1
+MOV EBX,#_HD_HighID
+MOV EAX,-1
+CALL __eq
+CMP EAX,0
+JNER +3
+JMP _199
+MOV EAX,_198
+//opt. add eax,0
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+_199:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_202:
+MOV EAX,#_HD_HighID
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+CALL __le
+CMP EAX,0
+JNER +3
+JMP _201
+JMP _203
+_200:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _202
+_203:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_HD_Root
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+CMP EAX,0
+JNER +3
+JMP _204
+MOV EAX,_198
+ADD EAX,26
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+JMP _205
+_204:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_HD_Letter
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutc
+ADD ESP,1
+MOV EAX,_198
+ADD EAX,33
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+_205:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_HD_Offset
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_198
+ADD EAX,39
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_HD_SectorOffset
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_198
+ADD EAX,42
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EAX,_198
+ADD EAX,46
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_HD_BytesSize
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EBX,EAX
+MOV EAX,1024
+XCHG EAX,EBX
+DIV EAX,EBX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_198
+ADD EAX,57
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EAX,_198
+ADD EAX,62
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_HD_Formatted
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+CMP EAX,0
+JNER +3
+JMP _206
+MOV EAX,_198
+ADD EAX,78
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+JMP _207
+_206:
+MOV EAX,_198
+ADD EAX,83
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+_207:
+JMP _200
+_201:
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_198:; DB 78,111,32,104,97,114,100,45,100,114
+ DB 105,118,101,115,32,100,101,116,101,99
+ DB 116,101,100,33,10,0,82,79,79,84
+ DB 32,91,0,58,47,32,32,91,0,93
+ DB 91,0,93,58,10,0,32,32,32,32
+ DB 83,105,122,101,58,32,0,32,107,98
+ DB 10,0,32,32,32,32,70,111,114,109
+ DB 97,116,116,101,100,58,32,0,121,101
+ DB 115,10,0,110,111,10,0
+_hdd_gethdd:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-1
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_211:
+MOV EAX,#_HD_HighID
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+CALL __le
+CMP EAX,0
+JNER +3
+JMP _210
+JMP _212
+_209:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _211
+_212:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_HD_Letter
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+POP EBX
+CALL __eq
+CMP EAX,0
+JNER +3
+JMP _213
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_213:
+JMP _209
+_210:
+MOV EAX,-1
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_file_rootinit:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-1
+MOV EAX,#_HD_HighID
+MOV EDX,EBP
+ADD EDX,2
+MOV EBX,#EDX
+
+CALL __le
+CMP EAX,0
+JNER +3
+JMP _215
+MOV EAX,_214
+//opt. add eax,0
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+XOR ECX,ECX
+CALL _file_freehandle
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EAX,_214
+ADD EAX,26
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+XOR ECX,ECX
+CALL _coutln
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+MOV EAX,-1
+CALL __gt
+CMP EAX,0
+JNER +3
+JMP _216
+MOV EAX,_214
+ADD EAX,39
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+XOR ECX,ECX
+CALL _coutln
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_F_Open
+//FSHL EAX
+ADD EBX,EAX
+MOV EAX,1
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_F_Size
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_HD_RootSize
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_F_Offset
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_HD_RootOffset
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_F_CachedSector
+//FSHL EAX
+ADD EBX,EAX
+MOV EAX,-1
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_F_Attributes
+//FSHL EAX
+ADD EBX,EAX
+MOV EAX,-1
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_F_Directory
+//FSHL EAX
+ADD EBX,EAX
+MOV EAX,-1
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_F_DirectoryOffse
+//FSHL EAX
+ADD EBX,EAX
+MOV EAX,-1
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_F_HDDID
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_F_Position
+//FSHL EAX
+ADD EBX,EAX
+XOR EAX,EAX
+MOV #EBX,EAX
+_216:
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_HD_RootFolder
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+MOV EAX,1
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_215:
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_214:; DB 84,114,121,105,110,103,32,116,111,32
+ DB 111,112,101,110,32,97,32,102,105,108
+ DB 101,46,46,46,10,0,71,111,116,32
+ DB 104,97,110,100,108,101,58,32,0,79
+ DB 112,101,110,101,100,32,102,105,108,101
+ DB 58,32,0
+_revision_wxfat:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+MOV EAX,_217
+//opt. add eax,0
+PUSH EAX
+MOV EAX,_217
+ADD EAX,6
+PUSH EAX
+MOV ECX,2
+CALL _write_rev
+ADD ESP,2
+POP EBP
+RET
+_217:; DB 119,120,102,97,116,0,36,82,101,118
+ DB 105,115,105,111,110,58,32,52,32,36
+ DB 0
+_file_freehandle:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-1
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_221:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+MOV EAX,32
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _220
+JMP _222
+_219:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _221
+_222:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_F_Open
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+CALL __lneg
+CMP EAX,0
+JNER +3
+JMP _223
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_223:
+JMP _219
+_220:
+MOV EAX,-1
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_file_eof:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_F_Position
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+PUSH #EDX
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_F_Size
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+CALL __eq
+POP EBP
+RET
+_file_raw_realsec:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-134
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EBX,_F_HDDID
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-131
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-129
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EBX,_F_Offset
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EBX,EAX
+MOV EAX,128
+XCHG EAX,EBX
+DIV EAX,EBX
+PUSH EAX
+MOV ECX,1
+CALL _floor
+ADD ESP,1
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-129
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,-131
+MOV EAX,#EDX
+MOV EBX,_HD_FATSize
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _226
+MOV EDX,EBP
+ADD EDX,-131
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-129
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,-131
+MOV EAX,#EDX
+MOV EBX,_HD_FATOffset
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+ADD EAX,EBX
+PUSH EAX
+MOV ECX,3
+CALL _hdd_readsector
+ADD ESP,3
+JMP _227
+_226:
+XOR EAX,EAX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_227:
+MOV EDX,EBP
+ADD EDX,-129
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-130
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EBX,_F_Offset
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+PUSH #EDX
+MOV EDX,EBP
+ADD EDX,-130
+MOV EAX,#EDX
+POP EBX
+XCHG EAX,EBX
+SUB EAX,EBX
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EBX,EDX
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-133
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EBX,_F_Offset
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-132
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-134
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_228:
+MOV EDX,EBP
+ADD EDX,-133
+MOV EBX,#EDX
+
+MOV EAX,-1
+CALL __ne
+CMP EAX,0
+JNER +3
+JMP _230
+MOV EDX,EBP
+ADD EDX,-134
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+POP EBX
+CALL __ne
+CMP EAX,0
+JNER +3
+JMP _230
+MOV EAX,1
+JMP _231
+_230:
+XOR EAX,EAX
+_231:
+CMP EAX,0
+JNER +3
+JMP _229
+MOV EDX,EBP
+ADD EDX,-133
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-132
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-133
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-130
+MOV EBX,#EDX
+
+MOV EAX,128
+MUL EAX,EBX
+POP EBX
+XCHG EAX,EBX
+SUB EAX,EBX
+MOV EDX,EBP
+ADD EDX,-133
+MOV EBX,#EDX
+
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-133
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-129
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-129
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,-131
+MOV EAX,#EDX
+MOV EBX,_HD_FATSize
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _233
+MOV EDX,EBP
+ADD EDX,-130
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-129
+MOV EBX,#EDX
+
+CALL __ne
+CMP EAX,0
+JNER +3
+JMP _233
+MOV EAX,1
+JMP _234
+_233:
+XOR EAX,EAX
+_234:
+CMP EAX,0
+JNER +3
+JMP _232
+MOV EDX,EBP
+ADD EDX,-131
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-129
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,-131
+MOV EAX,#EDX
+MOV EBX,_HD_FATOffset
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+ADD EAX,EBX
+PUSH EAX
+MOV ECX,3
+CALL _hdd_readsector
+ADD ESP,3
+MOV EDX,EBP
+ADD EDX,-129
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-130
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+_232:
+MOV EDX,EBP
+ADD EDX,-134
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _228
+_229:
+MOV EDX,EBP
+ADD EDX,-132
+MOV EAX,#EDX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_file_raw_getfatn:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-130
+MOV EDX,EBP
+ADD EDX,-129
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_236:
+MOV EDX,EBP
+ADD EDX,-129
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_HD_FATSize
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _237
+MOV EDX,EBP
+ADD EDX,2
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-129
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_HD_FATOffset
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+ADD EAX,EBX
+PUSH EAX
+MOV ECX,3
+CALL _hdd_readsector
+ADD ESP,3
+CALL __lneg
+CMP EAX,0
+JNER +3
+JMP _238
+MOV EAX,-1
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_238:
+MOV EDX,EBP
+ADD EDX,-130
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_241:
+MOV EDX,EBP
+ADD EDX,-130
+MOV EBX,#EDX
+
+MOV EAX,128
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _240
+JMP _242
+_239:
+MOV EDX,EBP
+ADD EDX,-130
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _241
+_242:
+MOV EDX,EBP
+ADD EDX,-130
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EBX,EDX
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+CMP EAX,0
+JER +3
+JMP _243
+MOV EDX,EBP
+ADD EDX,-130
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,-129
+MOV EBX,#EDX
+
+MOV EAX,128
+MUL EAX,EBX
+POP EBX
+ADD EAX,EBX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_243:
+JMP _239
+_240:
+MOV EDX,EBP
+ADD EDX,-129
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _236
+_237:
+MOV EAX,-1
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_file_raw_wrealse:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-135
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EBX,_F_HDDID
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-132
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-129
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EBX,_F_Offset
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EBX,EAX
+MOV EAX,128
+XCHG EAX,EBX
+DIV EAX,EBX
+PUSH EAX
+MOV ECX,1
+CALL _floor
+ADD ESP,1
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-132
+MOV EAX,#EDX
+MOV EBX,_HD_FATSize
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-129
+MOV EBX,#EDX
+
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _245
+MOV EDX,EBP
+ADD EDX,-132
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-132
+MOV EAX,#EDX
+MOV EBX,_HD_FATOffset
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-129
+MOV EBX,#EDX
+
+ADD EAX,EBX
+PUSH EAX
+MOV ECX,3
+CALL _hdd_readsector
+ADD ESP,3
+JMP _246
+_245:
+XOR EAX,EAX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_246:
+MOV EDX,EBP
+ADD EDX,-129
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-130
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-135
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_249:
+MOV EDX,EBP
+ADD EDX,-135
+MOV EBX,#EDX
+
+MOV EAX,18
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _248
+JMP _250
+_247:
+MOV EDX,EBP
+ADD EDX,-135
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _249
+_250:
+MOV EDX,EBP
+ADD EDX,-135
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EBX,EDX
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+XOR ECX,ECX
+CALL _coutln
+JMP _247
+_248:
+MOV EDX,EBP
+ADD EDX,-133
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EBX,_F_Offset
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+PUSH #EDX
+MOV EDX,EBP
+ADD EDX,-130
+MOV EBX,#EDX
+
+MOV EAX,128
+MUL EAX,EBX
+POP EBX
+XCHG EAX,EBX
+SUB EAX,EBX
+POP EBX
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EBX,_F_Offset
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-131
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EAX,_244
+//opt. add eax,0
+PUSH EAX
+MOV ECX,1
+CALL _coutsln
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-131
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_244
+ADD EAX,14
+PUSH EAX
+MOV ECX,1
+CALL _coutsln
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-133
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-133
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,-131
+MOV EAX,#EDX
+POP EBX
+CALL __eq
+CMP EAX,0
+JNER +3
+JMP _251
+MOV EAX,_244
+ADD EAX,25
+PUSH EAX
+MOV EAX,900
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EDX,EBP
+ADD EDX,-133
+ADD EDX,SS
+MOV EBX,EDX
+MOV EAX,-1
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-130
+MOV EBX,#EDX
+
+MOV EAX,128
+MUL EAX,EBX
+POP EBX
+XCHG EAX,EBX
+SUB EAX,EBX
+MOV EDX,EBP
+ADD EDX,-131
+MOV EBX,#EDX
+
+//FSHL EAX
+ADD EBX,EAX
+MOV EAX,-1
+MOV #EBX,EAX
+_251:
+MOV EDX,EBP
+ADD EDX,-134
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_252:
+MOV EDX,EBP
+ADD EDX,-134
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+POP EBX
+CALL __ne
+CMP EAX,0
+JNER +3
+JMP _253
+MOV EDX,EBP
+ADD EDX,-133
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-131
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-131
+MOV EBX,#EDX
+
+MOV EAX,-1
+CALL __eq
+CMP EAX,0
+JNER +3
+JMP _255
+MOV EDX,EBP
+ADD EDX,-134
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+POP EBX
+CALL __ne
+CMP EAX,0
+JNER +3
+JMP _255
+MOV EAX,1
+JMP _256
+_255:
+XOR EAX,EAX
+_256:
+CMP EAX,0
+JNER +3
+JMP _254
+MOV EDX,EBP
+ADD EDX,-131
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-132
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _file_raw_getfatn
+ADD ESP,1
+POP EBX
+MOV #EBX,EAX
+MOV EAX,_244
+ADD EAX,69
+PUSH EAX
+MOV ECX,1
+CALL _coutsln
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-133
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-133
+MOV EBX,#EDX
+
+MOV EAX,-1
+CALL __eq
+CMP EAX,0
+JNER +3
+JMP _257
+MOV EAX,_244
+ADD EAX,90
+PUSH EAX
+MOV EAX,900
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+XOR EAX,EAX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_257:
+MOV EDX,EBP
+ADD EDX,-129
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-131
+MOV EBX,#EDX
+
+MOV EAX,128
+XCHG EAX,EBX
+DIV EAX,EBX
+PUSH EAX
+MOV ECX,1
+CALL _floor
+ADD ESP,1
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-132
+MOV EAX,#EDX
+MOV EBX,_HD_FATSize
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-129
+MOV EBX,#EDX
+
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _258
+MOV EDX,EBP
+ADD EDX,-132
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-132
+MOV EAX,#EDX
+MOV EBX,_HD_FATOffset
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-129
+MOV EBX,#EDX
+
+ADD EAX,EBX
+PUSH EAX
+MOV ECX,3
+CALL _hdd_readsector
+ADD ESP,3
+MOV EDX,EBP
+ADD EDX,-129
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-130
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+_258:
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-130
+MOV EBX,#EDX
+
+MOV EAX,128
+MUL EAX,EBX
+POP EBX
+XCHG EAX,EBX
+SUB EAX,EBX
+MOV EDX,EBP
+ADD EDX,-131
+MOV EBX,#EDX
+
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-133
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-132
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-132
+MOV EAX,#EDX
+MOV EBX,_HD_FATOffset
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-130
+MOV EBX,#EDX
+
+ADD EAX,EBX
+PUSH EAX
+MOV ECX,3
+CALL _hdd_writesector
+ADD ESP,3
+MOV EDX,EBP
+ADD EDX,-129
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-133
+MOV EBX,#EDX
+
+MOV EAX,128
+XCHG EAX,EBX
+DIV EAX,EBX
+PUSH EAX
+MOV ECX,1
+CALL _floor
+ADD ESP,1
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-132
+MOV EAX,#EDX
+MOV EBX,_HD_FATSize
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-129
+MOV EBX,#EDX
+
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _259
+MOV EDX,EBP
+ADD EDX,-132
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-132
+MOV EAX,#EDX
+MOV EBX,_HD_FATOffset
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-129
+MOV EBX,#EDX
+
+ADD EAX,EBX
+PUSH EAX
+MOV ECX,3
+CALL _hdd_readsector
+ADD ESP,3
+MOV EDX,EBP
+ADD EDX,-129
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-130
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+_259:
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-130
+MOV EBX,#EDX
+
+MOV EAX,128
+MUL EAX,EBX
+POP EBX
+XCHG EAX,EBX
+SUB EAX,EBX
+MOV EDX,EBP
+ADD EDX,-133
+MOV EBX,#EDX
+
+//FSHL EAX
+ADD EBX,EAX
+MOV EAX,-1
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-132
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-132
+MOV EAX,#EDX
+MOV EBX,_HD_FATOffset
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-130
+MOV EBX,#EDX
+
+ADD EAX,EBX
+PUSH EAX
+MOV ECX,3
+CALL _hdd_writesector
+ADD ESP,3
+_254:
+MOV EDX,EBP
+ADD EDX,-133
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-130
+MOV EBX,#EDX
+
+MOV EAX,128
+MUL EAX,EBX
+POP EBX
+XCHG EAX,EBX
+SUB EAX,EBX
+MOV EDX,EBP
+ADD EDX,-133
+MOV EBX,#EDX
+
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EAX,_244
+ADD EAX,120
+PUSH EAX
+MOV ECX,1
+CALL _coutsln
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-131
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_244
+ADD EAX,134
+PUSH EAX
+MOV ECX,1
+CALL _coutsln
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-133
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-129
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-133
+MOV EBX,#EDX
+
+MOV EAX,128
+XCHG EAX,EBX
+DIV EAX,EBX
+PUSH EAX
+MOV ECX,1
+CALL _floor
+ADD ESP,1
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-132
+MOV EAX,#EDX
+MOV EBX,_HD_FATSize
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-129
+MOV EBX,#EDX
+
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _261
+MOV EDX,EBP
+ADD EDX,-130
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-129
+MOV EBX,#EDX
+
+CALL __ne
+CMP EAX,0
+JNER +3
+JMP _261
+MOV EAX,1
+JMP _262
+_261:
+XOR EAX,EAX
+_262:
+CMP EAX,0
+JNER +3
+JMP _260
+MOV EDX,EBP
+ADD EDX,-132
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-132
+MOV EAX,#EDX
+MOV EBX,_HD_FATOffset
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-129
+MOV EBX,#EDX
+
+ADD EAX,EBX
+PUSH EAX
+MOV ECX,3
+CALL _hdd_readsector
+ADD ESP,3
+MOV EDX,EBP
+ADD EDX,-129
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-130
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+_260:
+MOV EDX,EBP
+ADD EDX,-134
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _252
+_253:
+MOV EDX,EBP
+ADD EDX,-131
+MOV EAX,#EDX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_244:; DB 67,117,114,114,101,110,116,32,110,111
+ DB 100,101,58,0,78,101,120,116,32,110
+ DB 111,100,101,58,0,88,70,65,84,58
+ DB 32,67,114,111,115,115,45,108,105,110
+ DB 107,32,102,111,117,110,100,44,32,102
+ DB 105,120,101,100,32,98,121,32,116,114
+ DB 117,110,99,97,116,105,110,103,0,65
+ DB 108,108,111,99,97,116,105,110,103,32
+ DB 110,101,119,32,110,111,100,101,58,0
+ DB 88,70,65,84,58,32,85,110,97,98
+ DB 108,101,32,116,111,32,97,108,108,111
+ DB 99,97,116,101,32,110,111,100,101,0
+ DB 67,117,114,114,101,110,116,32,110,111
+ DB 100,101,58,0,78,101,120,116,32,110
+ DB 111,100,101,58,0
+_file_raw_read_by:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-3
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _file_eof
+ADD ESP,1
+CMP EAX,0
+JNER +3
+JMP _264
+XOR EAX,EAX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_264:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_F_Position
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EBX,EAX
+MOV EAX,128
+XCHG EAX,EBX
+DIV EAX,EBX
+PUSH EAX
+MOV ECX,1
+CALL _floor
+ADD ESP,1
+POP EBX
+MOV #EBX,EAX
+MOV EAX,_263
+//opt. add eax,0
+PUSH EAX
+MOV EAX,9
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_263
+ADD EAX,19
+PUSH EAX
+MOV EAX,9
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_F_Position
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_263
+ADD EAX,25
+PUSH EAX
+MOV EAX,9
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_F_CachedSector
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-1
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_F_CachedSector
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+CALL __ne
+CMP EAX,0
+JNER +3
+JMP _265
+MOV EDX,EBP
+ADD EDX,-3
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,-1
+PUSH #EDX
+
+MOV ECX,2
+CALL _file_raw_realsec
+ADD ESP,2
+POP EBX
+MOV #EBX,EAX
+MOV EAX,_263
+ADD EAX,33
+PUSH EAX
+MOV EAX,9
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EDX,EBP
+ADD EDX,-3
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_F_HDDID
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+PUSH #EDX
+MOV EAX,_F_Cache
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+MOV EBX,#EDX
+
+MOV EAX,128
+MUL EAX,EBX
+POP EBX
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-3
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,3
+CALL _hdd_readsector
+ADD ESP,3
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_F_CachedSector
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+_265:
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_F_Position
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+PUSH #EDX
+MOV EAX,128
+PUSH EAX
+MOV ECX,2
+CALL _fmod
+ADD ESP,2
+POP EBX
+MOV #EBX,EAX
+MOV EAX,_263
+ADD EAX,46
+PUSH EAX
+MOV EAX,9
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+XOR ECX,ECX
+CALL _coutln
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_F_Position
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+MOV EAX,_F_Cache
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+MOV EBX,#EDX
+
+MOV EAX,128
+MUL EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-2
+MOV EAX,#EDX
+POP EBX
+ADD EAX,EBX
+POP EBX
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_263:; DB 114,101,97,100,105,110,103,32,98,121
+ DB 116,101,59,32,115,101,99,61,0,32
+ DB 112,111,115,61,0,32,99,97,99,104
+ DB 101,61,0,32,114,101,97,108,115,101
+ DB 99,116,111,114,61,0,32,115,111,102
+ DB 102,115,101,116,61,0
+_file_raw_write_b:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-3
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EBX,_F_Position
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EBX,EAX
+MOV EAX,128
+XCHG EAX,EBX
+DIV EAX,EBX
+PUSH EAX
+MOV ECX,1
+CALL _floor
+ADD ESP,1
+POP EBX
+MOV #EBX,EAX
+MOV EAX,_266
+//opt. add eax,0
+PUSH EAX
+MOV EAX,9
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_266
+ADD EAX,19
+PUSH EAX
+MOV EAX,9
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EBX,_F_Position
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_266
+ADD EAX,25
+PUSH EAX
+MOV EAX,9
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EBX,_F_CachedSector
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EBX,_F_CachedSector
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+CALL __ne
+CMP EAX,0
+JNER +3
+JMP _267
+MOV EDX,EBP
+ADD EDX,-3
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,3
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,-1
+PUSH #EDX
+
+MOV ECX,2
+CALL _file_raw_wrealse
+ADD ESP,2
+POP EBX
+MOV #EBX,EAX
+MOV EAX,_266
+ADD EAX,33
+PUSH EAX
+MOV EAX,9
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EDX,EBP
+ADD EDX,-3
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EBX,_F_CachedSector
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EBX,EAX
+MOV EAX,-1
+CALL __ne
+CMP EAX,0
+JNER +3
+JMP _268
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EBX,_F_HDDID
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+PUSH #EDX
+MOV EAX,_F_Cache
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,3
+MOV EBX,#EDX
+
+MOV EAX,128
+MUL EAX,EBX
+POP EBX
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,3
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EBX,_F_CachedSector
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+PUSH #EDX
+MOV ECX,2
+CALL _file_raw_wrealse
+ADD ESP,2
+PUSH EAX
+MOV ECX,3
+CALL _hdd_writesector
+ADD ESP,3
+_268:
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EBX,_F_HDDID
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+PUSH #EDX
+MOV EAX,_F_Cache
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,3
+MOV EBX,#EDX
+
+MOV EAX,128
+MUL EAX,EBX
+POP EBX
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-3
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,3
+CALL _hdd_readsector
+ADD ESP,3
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EBX,_F_CachedSector
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+_267:
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EBX,_F_Position
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+PUSH #EDX
+MOV EAX,128
+PUSH EAX
+MOV ECX,2
+CALL _fmod
+ADD ESP,2
+POP EBX
+MOV #EBX,EAX
+MOV EAX,_F_Cache
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,3
+MOV EBX,#EDX
+
+MOV EAX,128
+MUL EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-2
+MOV EAX,#EDX
+POP EBX
+ADD EAX,EBX
+POP EBX
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EBX,_F_Position
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EBX,_F_Position
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+PUSH #EDX
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EBX,_F_Size
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+CALL __gt
+CMP EAX,0
+JNER +3
+JMP _269
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EBX,_F_Size
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+_269:
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_266:; DB 119,114,105,116,105,110,103,32,98,121
+ DB 116,101,59,32,115,101,99,61,0,32
+ DB 112,111,115,61,0,32,99,97,99,104
+ DB 101,61,0,32,114,101,97,108,115,101
+ DB 99,116,111,114,61,0
+_file_read:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-2
+MOV EDX,EBP
+ADD EDX,4
+MOV EAX,#EDX
+MOV EBX,_F_Open
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+CMP EAX,0
+JNER +3
+JMP _271
+MOV EAX,_270
+//opt. add eax,0
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_272:
+MOV EDX,EBP
+ADD EDX,4
+MOV EAX,#EDX
+MOV EBX,_F_Position
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+PUSH #EDX
+MOV EDX,EBP
+ADD EDX,4
+MOV EAX,#EDX
+MOV EBX,_F_Size
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _274
+MOV EDX,EBP
+ADD EDX,-2
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+POP EBX
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _274
+MOV EAX,1
+JMP _275
+_274:
+XOR EAX,EAX
+_275:
+CMP EAX,0
+JNER +3
+JMP _273
+MOV EAX,_270
+ADD EAX,16
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-1
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,4
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _file_raw_read_by
+ADD ESP,1
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _272
+_273:
+MOV EDX,EBP
+ADD EDX,-2
+MOV EAX,#EDX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_271:
+MOV EAX,-1
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_270:; DB 84,114,121,105,110,103,32,116,111,32
+ DB 114,101,97,100,10,0,67,97,108,108
+ DB 32,114,97,119,45,114,101,97,100,10
+ DB 0
+_file_write:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-2
+MOV EDX,EBP
+ADD EDX,4
+MOV EAX,#EDX
+MOV EBX,_F_Open
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+CMP EAX,0
+JNER +3
+JMP _277
+MOV EAX,_276
+//opt. add eax,0
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_278:
+MOV EDX,EBP
+ADD EDX,-2
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+POP EBX
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _279
+MOV EAX,_276
+ADD EAX,17
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,4
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+MOV EDX,EBX
+//opt. add edx,0
+PUSH #EDX
+MOV ECX,2
+CALL _file_raw_write_b
+ADD ESP,2
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _278
+_279:
+MOV EDX,EBP
+ADD EDX,-2
+MOV EAX,#EDX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_277:
+MOV EAX,-1
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_276:; DB 84,114,121,105,110,103,32,116,111,32
+ DB 119,114,105,116,101,10,0,67,97,108
+ DB 108,32,114,97,119,45,119,114,105,116
+ DB 101,10,0
+_file_raw_save:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_F_CachedSector
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EBX,EAX
+MOV EAX,-1
+CALL __ne
+CMP EAX,0
+JNER +3
+JMP _281
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_F_HDDID
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+PUSH #EDX
+MOV EAX,_F_Cache
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+MOV EBX,#EDX
+
+MOV EAX,128
+MUL EAX,EBX
+POP EBX
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_F_CachedSector
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+PUSH #EDX
+MOV ECX,2
+CALL _file_raw_wrealse
+ADD ESP,2
+PUSH EAX
+MOV ECX,3
+CALL _hdd_writesector
+ADD ESP,3
+_281:
+POP EBP
+RET
+_file_raw_saveall:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-1
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_285:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+MOV EAX,32
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _284
+JMP _286
+_283:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _285
+_286:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_F_Open
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+CMP EAX,0
+JNER +3
+JMP _287
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _file_raw_save
+ADD ESP,1
+_287:
+JMP _283
+_284:
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_file_close:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _file_raw_save
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_F_Open
+//FSHL EAX
+ADD EBX,EAX
+XOR EAX,EAX
+MOV #EBX,EAX
+POP EBP
+RET
+_file_closeall:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-1
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_292:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+MOV EAX,32
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _291
+JMP _293
+_290:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _292
+_293:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_F_Open
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+CMP EAX,0
+JNER +3
+JMP _294
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _file_close
+ADD ESP,1
+_294:
+JMP _290
+_291:
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_revision_wfile:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+MOV EAX,_295
+//opt. add eax,0
+PUSH EAX
+MOV EAX,_295
+ADD EAX,6
+PUSH EAX
+MOV ECX,2
+CALL _write_rev
+ADD ESP,2
+POP EBP
+RET
+_295:; DB 119,102,105,108,101,0,36,82,101,118
+ DB 105,115,105,111,110,58,32,52,32,36
+ DB 0
+_App_HighID:; ALLOC 1
+_App_Names:; ALLOC 32
+_App_Entry:; ALLOC 32
+_app_buildlist:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+MOV #_App_HighID,-1
+MOV EAX,_296
+//opt. add eax,0
+PUSH EAX
+MOV EAX,_wapp_screentest
+PUSH EAX
+MOV ECX,2
+CALL _app_addapp
+ADD ESP,2
+MOV EAX,_296
+ADD EAX,11
+PUSH EAX
+MOV EAX,_wapp_pqmagic
+PUSH EAX
+MOV ECX,2
+CALL _app_addapp
+ADD ESP,2
+POP EBP
+RET
+_296:; DB 115,99,114,101,101,110,116,101,115,116
+ DB 0,112,113,109,97,103,105,99,0
+_app_listapps:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-2
+MOV EAX,_297
+//opt. add eax,0
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_300:
+MOV EAX,#_App_HighID
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+CALL __le
+CMP EAX,0
+JNER +3
+JMP _299
+JMP _301
+_298:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _300
+_301:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_App_Names
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutsln
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+MOV EDX,EBP
+ADD EDX,-2
+MOV EBX,#EDX
+
+MOV EAX,10
+CALL __gt
+CMP EAX,0
+JNER +3
+JMP _302
+XOR ECX,ECX
+CALL _command_scroll
+CALL __lneg
+CMP EAX,0
+JNER +3
+JMP _303
+MOV EAX,1
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_303:
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_302:
+JMP _298
+_299:
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_297:; DB 73,110,115,116,97,108,108,101,100,32
+ DB 79,83,32,101,120,116,101,110,115,105
+ DB 111,110,115,58,10,0
+_app_addapp:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+MOV EAX,#_App_HighID
+ADD #_App_HighID,1
+MOV EAX,#_App_HighID
+MOV EBX,_App_Names
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,3
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+MOV EAX,#_App_HighID
+MOV EBX,_App_Entry
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+POP EBP
+RET
+_app_run:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-2
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_308:
+MOV EAX,#_App_HighID
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+CALL __le
+CMP EAX,0
+JNER +3
+JMP _307
+JMP _309
+_306:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _308
+_309:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_App_Names
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+PUSH #EDX
+MOV EDX,EBP
+ADD EDX,3
+PUSH #EDX
+
+MOV ECX,2
+CALL _strcmp
+ADD ESP,2
+CMP EAX,0
+JER +3
+JMP _310
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_App_Entry
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+PUSH #EDX
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+POP EBX
+XCHG EAX,EBX
+PUSH EBX
+MOV ECX,1
+CALL EAX
+ADD ESP,1
+POP EBX
+MOV #EBX,EAX
+MOV EAX,1
+PUSH EAX
+MOV ECX,1
+CALL _csetcur
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-2
+MOV EAX,#EDX
+CMP EAX,0
+JNER +3
+JMP _311
+MOV EAX,_305
+//opt. add eax,0
+PUSH EAX
+MOV EAX,900
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_coutln
+_311:
+MOV EAX,1
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_310:
+JMP _306
+_307:
+XOR EAX,EAX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_305:; DB 65,112,112,108,105,99,97,116,105,111
+ DB 110,32,101,114,114,111,114,58,0
+_wapp_screentest:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-2
+XOR ECX,ECX
+CALL _cclr
+XOR EAX,EAX
+PUSH EAX
+MOV ECX,1
+CALL _csetcur
+ADD ESP,1
+MOV EAX,_312
+//opt. add eax,0
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EAX,_312
+ADD EAX,25
+PUSH EAX
+MOV EAX,993
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+XOR ECX,ECX
+CALL _readkey
+XOR ECX,ECX
+CALL _cclr
+MOV EAX,_312
+ADD EAX,43
+PUSH EAX
+MOV EAX,399
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EAX,_312
+ADD EAX,74
+PUSH EAX
+MOV EAX,993
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_313:
+MOV EDX,EBP
+ADD EDX,-2
+MOV EBX,#EDX
+
+MOV EAX,8
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _314
+_315:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+MOV EAX,16
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _316
+MOV EDX,EBP
+ADD EDX,-2
+MOV EBX,#EDX
+
+MOV EAX,16
+MUL EAX,EBX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+ADD EAX,EBX
+PUSH EAX
+MOV ECX,1
+CALL _coutc
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _315
+_316:
+XOR ECX,ECX
+CALL _coutln
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _313
+_314:
+XOR ECX,ECX
+CALL _readkey
+XOR ECX,ECX
+CALL _cclr
+MOV EAX,_312
+ADD EAX,93
+PUSH EAX
+MOV EAX,399
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EAX,_312
+ADD EAX,105
+PUSH EAX
+MOV EAX,993
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_319:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+MOV EAX,999
+CALL __le
+CMP EAX,0
+JNER +3
+JMP _318
+JMP _320
+_317:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _319
+_320:
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+MOV EAX,1000
+MUL EAX,EBX
+POP EBX
+MOV #EBX,EAX
+MOV EAX,_312
+ADD EAX,124
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-2
+PUSH #EDX
+
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+JMP _317
+_318:
+XOR ECX,ECX
+CALL _readkey
+XOR ECX,ECX
+CALL _cclr
+XOR EAX,EAX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_312:; DB 83,99,114,101,101,110,32,116,101,115
+ DB 116,32,97,112,112,108,105,99,97,116
+ DB 105,111,110,10,0,80,114,101,115,115
+ DB 32,97,110,121,32,107,101,121,46,46
+ DB 46,10,0,65,83,67,73,73,32,99
+ DB 104,97,114,115,101,116,47,99,104,97
+ DB 114,97,99,116,101,114,32,116,97,98
+ DB 108,101,10,0,80,114,101,115,115,32
+ DB 97,110,121,32,107,101,121,46,46,46
+ DB 10,10,0,67,111,108,111,114,32,116
+ DB 101,115,116,10,0,80,114,101,115,115
+ DB 32,97,110,121,32,107,101,121,46,46
+ DB 46,10,10,0,32,0
+_wapp_pqmagic:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-1
+XOR EAX,EAX
+PUSH EAX
+MOV ECX,1
+CALL _csetcur
+ADD ESP,1
+_322:
+XOR ECX,ECX
+CALL _pqmagic_menu
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_324:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+MOV EAX,48
+CALL __lt
+CMP EAX,0
+JER +3
+JMP _326
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+MOV EAX,51
+CALL __gt
+CMP EAX,0
+JER +3
+JMP _326
+XOR EAX,EAX
+JMP _327
+_326:
+MOV EAX,1
+_327:
+CMP EAX,0
+JNER +3
+JMP _325
+XOR ECX,ECX
+CALL _readkey
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+JMP _324
+_325:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+MOV EAX,49
+CALL __eq
+CMP EAX,0
+JNER +3
+JMP _328
+XOR ECX,ECX
+CALL _pqmagic_list
+_328:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+MOV EAX,50
+CALL __eq
+CMP EAX,0
+JNER +3
+JMP _329
+XOR ECX,ECX
+CALL _pqmagic_createpa
+_329:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+MOV EAX,51
+CALL __eq
+CMP EAX,0
+JNER +3
+JMP _330
+XOR ECX,ECX
+CALL _pqmagic_formatpa
+_330:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+MOV EAX,48
+CALL __eq
+CMP EAX,0
+JNER +3
+JMP _331
+XOR ECX,ECX
+CALL _cclr
+XOR EAX,EAX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_331:
+JMP _322
+_323:
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_pqmagic_menu:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+XOR ECX,ECX
+CALL _cclr
+MOV EAX,_332
+//opt. add eax,0
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EAX,_332
+ADD EAX,23
+PUSH EAX
+MOV EAX,777
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EAX,_332
+ADD EAX,52
+PUSH EAX
+MOV EAX,858
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EAX,_332
+ADD EAX,72
+PUSH EAX
+MOV EAX,858
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EAX,_332
+ADD EAX,93
+PUSH EAX
+MOV EAX,858
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+XOR ECX,ECX
+CALL _coutln
+MOV EAX,_332
+ADD EAX,114
+PUSH EAX
+MOV EAX,858
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+POP EBP
+RET
+_332:; DB 80,81,77,97,103,105,99,32,45,32
+ DB 118,101,114,115,105,111,110,32,48,46
+ DB 57,10,0,77,101,110,117,32,40,112
+ DB 114,101,115,115,32,107,101,121,115,32
+ DB 116,111,32,101,110,116,101,114,41,58
+ DB 10,0,49,46,32,72,97,114,100,32
+ DB 100,114,105,118,101,32,108,105,115,116
+ DB 10,0,50,46,32,67,114,101,97,116
+ DB 101,32,112,97,114,116,105,116,105,111
+ DB 110,10,0,51,46,32,70,111,114,109
+ DB 97,116,32,112,97,114,116,105,116,105
+ DB 111,110,10,0,48,46,32,69,120,105
+ DB 116,10,0
+_pqmagic_confirm:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-1
+XOR ECX,ECX
+CALL _cclr
+MOV EAX,_333
+//opt. add eax,0
+PUSH EAX
+MOV EAX,858
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+XOR ECX,ECX
+CALL _readkey
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+MOV EAX,121
+CALL __eq
+CMP EAX,0
+JER +3
+JMP _334
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+MOV EAX,89
+CALL __eq
+CMP EAX,0
+JER +3
+JMP _334
+XOR EAX,EAX
+JMP _335
+_334:
+MOV EAX,1
+_335:
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_333:; DB 65,114,101,32,121,111,117,32,115,117
+ DB 114,101,63,32,91,89,47,78,93,10
+ DB 0
+_pqmagic_formatpa:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-13
+XOR ECX,ECX
+CALL _cclr
+MOV EAX,_336
+//opt. add eax,0
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EAX,_336
+ADD EAX,28
+PUSH EAX
+MOV EAX,858
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EAX,-1
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_337:
+MOV EAX,#_HD_HighID
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+CALL __le
+CMP EAX,0
+JNER +3
+JMP _338
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_HD_Root
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+CALL __lneg
+CMP EAX,0
+JNER +3
+JMP _339
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+MOV EDX,EBP
+ADD EDX,-2
+MOV EBX,#EDX
+
+MOV EAX,10
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _340
+MOV EDX,EBP
+ADD EDX,-2
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-13
+ADD EDX,SS
+MOV EBX,EDX
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+_340:
+MOV EDX,EBP
+ADD EDX,-2
+MOV EAX,#EDX
+INC EAX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_336
+ADD EAX,59
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_HD_Letter
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutc
+ADD ESP,1
+MOV EAX,_336
+ADD EAX,62
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_HD_Formatted
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+CMP EAX,0
+JNER +3
+JMP _341
+MOV EAX,_336
+ADD EAX,67
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+JMP _342
+_341:
+MOV EAX,_336
+ADD EAX,79
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+_342:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_HD_BytesSize
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EBX,EAX
+MOV EAX,1024
+XCHG EAX,EBX
+DIV EAX,EBX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_336
+ADD EAX,85
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+_339:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _337
+_338:
+XOR ECX,ECX
+CALL _coutln
+MOV EAX,_336
+ADD EAX,91
+PUSH EAX
+MOV EAX,858
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+XOR ECX,ECX
+CALL _readkey
+SUB EAX,48
+MOV EDX,EBP
+ADD EDX,-3
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-3
+MOV EBX,#EDX
+
+XOR EAX,EAX
+CALL __gt
+CMP EAX,0
+JNER +3
+JMP _344
+MOV EDX,EBP
+ADD EDX,-2
+MOV EAX,#EDX
+INC EAX
+MOV EDX,EBP
+ADD EDX,-3
+MOV EBX,#EDX
+
+CALL __le
+CMP EAX,0
+JNER +3
+JMP _344
+MOV EAX,1
+JMP _345
+_344:
+XOR EAX,EAX
+_345:
+CMP EAX,0
+JNER +3
+JMP _343
+XOR ECX,ECX
+CALL _pqmagic_confirm
+CMP EAX,0
+JNER +3
+JMP _346
+MOV EDX,EBP
+ADD EDX,-3
+MOV EAX,#EDX
+DEC EAX
+MOV EDX,EBP
+ADD EDX,-13
+ADD EDX,SS
+MOV EBX,EDX
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _pqmagic_partform
+ADD ESP,1
+XOR ECX,ECX
+CALL _readkey
+_346:
+_343:
+MOV EDX,EBP
+ADD EDX,-3
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+CMP EAX,0
+JNER +3
+JMP _347
+XOR EAX,EAX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_347:
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_336:; DB 80,81,77,97,103,105,99,32,45,32
+ DB 70,111,114,109,97,116,32,112,97,114
+ DB 116,105,116,105,111,110,10,0,83,101
+ DB 108,101,99,116,32,97,32,112,97,114
+ DB 116,105,116,105,111,110,32,116,111,32
+ DB 102,111,114,109,97,116,58,10,0,46
+ DB 32,0,58,47,32,91,0,102,111,114
+ DB 109,97,116,116,101,100,44,32,0,114
+ DB 97,119,44,32,0,32,107,98,93,10
+ DB 0,48,46,32,67,97,110,99,101,108
+ DB 10,0
+_pqmagic_partform:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-257
+XOR ECX,ECX
+CALL _cclr
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+XOR ECX,ECX
+CALL _coutln
+MOV EAX,_348
+//opt. add eax,0
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EAX,_348
+ADD EAX,24
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,2
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,-129
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+XOR EAX,EAX
+PUSH EAX
+MOV ECX,3
+CALL _hdd_readsector
+ADD ESP,3
+CALL __lneg
+CMP EAX,0
+JNER +3
+JMP _349
+MOV EAX,_348
+ADD EAX,47
+PUSH EAX
+MOV EAX,900
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+XOR EAX,EAX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_349:
+MOV EDX,EBP
+ADD EDX,-129
+ADD EDX,SS
+MOV EBX,EDX
+MOV EAX,88
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EBX,EDX
+MOV EAX,70
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-127
+ADD EDX,SS
+MOV EBX,EDX
+MOV EAX,65
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-126
+ADD EDX,SS
+MOV EBX,EDX
+MOV EAX,84
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-125
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-124
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-123
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-122
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-129
+ADD EDX,SS
+MOV EAX,EDX
+ADD EAX,16
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_HD_BytesSize
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-129
+ADD EDX,SS
+MOV EAX,EDX
+ADD EAX,17
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_HD_Size
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-111
+ADD EDX,SS
+MOV EBX,EDX
+MOV EAX,1
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-129
+ADD EDX,SS
+MOV EAX,EDX
+ADD EAX,19
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_HD_Size
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EBX,EAX
+MOV EAX,128
+XCHG EAX,EBX
+DIV EAX,EBX
+PUSH EAX
+MOV ECX,1
+CALL _ceil
+ADD ESP,1
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-109
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-129
+ADD EDX,SS
+MOV EAX,EDX
+ADD EAX,21
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-110
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-111
+MOV EBX,#EDX
+
+ADD EAX,EBX
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-107
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+MOV EAX,_348
+ADD EAX,55
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,2
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,-129
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+XOR EAX,EAX
+PUSH EAX
+MOV ECX,3
+CALL _hdd_writesector
+ADD ESP,3
+CALL __lneg
+CMP EAX,0
+JNER +3
+JMP _350
+MOV EAX,_348
+ADD EAX,77
+PUSH EAX
+MOV EAX,900
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+XOR EAX,EAX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_350:
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_HD_Formatted
+//FSHL EAX
+ADD EBX,EAX
+MOV EAX,1
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_HD_FATOffset
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-111
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_HD_FATSize
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-110
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_HD_RootOffset
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-108
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _file_rootinit
+ADD ESP,1
+MOV EAX,_348
+ADD EAX,85
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_353:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+MOV EAX,128
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _352
+JMP _354
+_351:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _353
+_354:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-257
+ADD EDX,SS
+MOV EBX,EDX
+//FSHL EAX
+ADD EBX,EAX
+XOR EAX,EAX
+MOV #EBX,EAX
+JMP _351
+_352:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_357:
+MOV EDX,EBP
+ADD EDX,-108
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+CALL __le
+CMP EAX,0
+JNER +3
+JMP _356
+JMP _358
+_355:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _357
+_358:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-257
+ADD EDX,SS
+MOV EBX,EDX
+//FSHL EAX
+ADD EBX,EAX
+MOV EAX,-1
+MOV #EBX,EAX
+JMP _355
+_356:
+MOV EDX,EBP
+ADD EDX,2
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,-257
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-111
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,3
+CALL _hdd_writesector
+ADD ESP,3
+CALL __lneg
+CMP EAX,0
+JNER +3
+JMP _359
+MOV EAX,_348
+ADD EAX,100
+PUSH EAX
+MOV EAX,900
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+XOR EAX,EAX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_359:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_362:
+MOV EDX,EBP
+ADD EDX,-108
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+CALL __le
+CMP EAX,0
+JNER +3
+JMP _361
+JMP _363
+_360:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _362
+_363:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-257
+ADD EDX,SS
+MOV EBX,EDX
+//FSHL EAX
+ADD EBX,EAX
+XOR EAX,EAX
+MOV #EBX,EAX
+JMP _360
+_361:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-111
+MOV EAX,#EDX
+INC EAX
+POP EBX
+MOV #EBX,EAX
+_366:
+MOV EDX,EBP
+ADD EDX,-1
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,-110
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-111
+MOV EBX,#EDX
+
+ADD EAX,EBX
+POP EBX
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _365
+JMP _367
+_364:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _366
+_367:
+MOV EDX,EBP
+ADD EDX,2
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,-257
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,3
+CALL _hdd_writesector
+ADD ESP,3
+CALL __lneg
+CMP EAX,0
+JNER +3
+JMP _368
+MOV EAX,_348
+ADD EAX,108
+PUSH EAX
+MOV EAX,900
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+XOR EAX,EAX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_368:
+JMP _364
+_365:
+MOV EAX,_348
+ADD EAX,116
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,2
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,-257
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-108
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,3
+CALL _hdd_writesector
+ADD ESP,3
+CALL __lneg
+CMP EAX,0
+JNER +3
+JMP _369
+MOV EAX,_348
+ADD EAX,139
+PUSH EAX
+MOV EAX,900
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+XOR EAX,EAX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_369:
+MOV EAX,_348
+ADD EAX,147
+PUSH EAX
+MOV EAX,967
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_348:; DB 62,32,102,111,114,109,97,116,116,105
+ DB 110,103,32,112,97,114,116,105,116,105
+ DB 111,110,10,0,62,32,99,114,101,97
+ DB 116,105,110,103,32,102,105,108,101,115
+ DB 121,115,116,101,109,10,0,69,114,114
+ DB 111,114,33,10,0,62,32,119,114,105
+ DB 116,105,110,103,32,102,105,108,101,115
+ DB 121,115,116,101,109,10,0,69,114,114
+ DB 111,114,33,10,0,62,32,119,114,105
+ DB 116,105,110,103,32,70,65,84,10,0
+ DB 69,114,114,111,114,33,10,0,69,114
+ DB 114,111,114,33,10,0,62,32,119,114
+ DB 105,116,105,110,103,32,114,111,111,116
+ DB 32,102,111,108,100,101,114,10,0,69
+ DB 114,114,111,114,33,10,0,80,97,114
+ DB 116,105,116,105,111,110,32,102,111,114
+ DB 109,97,116,116,101,100,32,115,117,99
+ DB 101,115,115,102,117,108,108,121,10,0
+_pqmagic_createpa:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-13
+XOR ECX,ECX
+CALL _cclr
+MOV EAX,_370
+//opt. add eax,0
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EAX,_370
+ADD EAX,28
+PUSH EAX
+MOV EAX,858
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EAX,-1
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_373:
+MOV EAX,#_HD_HighID
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+CALL __le
+CMP EAX,0
+JNER +3
+JMP _372
+JMP _374
+_371:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _373
+_374:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_HD_Root
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+CMP EAX,0
+JNER +3
+JMP _375
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+MOV EDX,EBP
+ADD EDX,-2
+MOV EBX,#EDX
+
+MOV EAX,10
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _376
+MOV EDX,EBP
+ADD EDX,-2
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-13
+ADD EDX,SS
+MOV EBX,EDX
+//FSHL EAX
+ADD EAX,EBX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+_376:
+MOV EDX,EBP
+ADD EDX,-2
+MOV EAX,#EDX
+INC EAX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_370
+ADD EAX,53
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_HD_Formatted
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+CMP EAX,0
+JNER +3
+JMP _377
+MOV EAX,_370
+ADD EAX,57
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+JMP _378
+_377:
+MOV EAX,_370
+ADD EAX,69
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+_378:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_HD_BytesSize
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EBX,EAX
+MOV EAX,1024
+XCHG EAX,EBX
+DIV EAX,EBX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_370
+ADD EAX,75
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+_375:
+JMP _371
+_372:
+XOR ECX,ECX
+CALL _coutln
+MOV EAX,_370
+ADD EAX,81
+PUSH EAX
+MOV EAX,858
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+XOR ECX,ECX
+CALL _readkey
+SUB EAX,48
+MOV EDX,EBP
+ADD EDX,-3
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-3
+MOV EBX,#EDX
+
+XOR EAX,EAX
+CALL __gt
+CMP EAX,0
+JNER +3
+JMP _380
+MOV EDX,EBP
+ADD EDX,-2
+MOV EAX,#EDX
+INC EAX
+MOV EDX,EBP
+ADD EDX,-3
+MOV EBX,#EDX
+
+CALL __le
+CMP EAX,0
+JNER +3
+JMP _380
+MOV EAX,1
+JMP _381
+_380:
+XOR EAX,EAX
+_381:
+CMP EAX,0
+JNER +3
+JMP _379
+XOR ECX,ECX
+CALL _pqmagic_confirm
+CMP EAX,0
+JNER +3
+JMP _382
+MOV EDX,EBP
+ADD EDX,-3
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-13
+ADD EDX,SS
+MOV EBX,EDX
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _pqmagic_format
+ADD ESP,1
+XOR ECX,ECX
+CALL _readkey
+_382:
+_379:
+MOV EDX,EBP
+ADD EDX,-3
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+CMP EAX,0
+JNER +3
+JMP _383
+XOR EAX,EAX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_383:
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_370:; DB 80,81,77,97,103,105,99,32,45,32
+ DB 67,114,101,97,116,101,32,112,97,114
+ DB 116,105,116,105,111,110,10,0,83,101
+ DB 108,101,99,116,32,114,111,111,116,32
+ DB 104,97,114,100,32,100,114,105,118,101
+ DB 58,10,0,46,32,91,0,102,111,114
+ DB 109,97,116,116,101,100,44,32,0,114
+ DB 97,119,44,32,0,32,107,98,93,10
+ DB 0,48,46,32,67,97,110,99,101,108
+ DB 10,0
+_pqmagic_format:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-129
+XOR ECX,ECX
+CALL _cclr
+MOV EAX,_384
+//opt. add eax,0
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EAX,_384
+ADD EAX,22
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,2
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,-129
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+XOR EAX,EAX
+PUSH EAX
+MOV ECX,3
+CALL _hdd_readsector
+ADD ESP,3
+CALL __lneg
+CMP EAX,0
+JNER +3
+JMP _385
+MOV EAX,_384
+ADD EAX,38
+PUSH EAX
+MOV EAX,900
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+XOR EAX,EAX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_385:
+MOV EAX,_384
+ADD EAX,46
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-129
+ADD EDX,SS
+MOV EBX,EDX
+MOV EAX,82
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-128
+ADD EDX,SS
+MOV EBX,EDX
+MOV EAX,79
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-127
+ADD EDX,SS
+MOV EBX,EDX
+MOV EAX,79
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-126
+ADD EDX,SS
+MOV EBX,EDX
+MOV EAX,84
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-125
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-124
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-123
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-122
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-129
+ADD EDX,SS
+MOV EAX,EDX
+ADD EAX,8
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_HD_BytesSize
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-129
+ADD EDX,SS
+MOV EAX,EDX
+ADD EAX,9
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_HD_Size
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-119
+ADD EDX,SS
+MOV EBX,EDX
+MOV EAX,1
+MOV #EBX,EAX
+MOV EAX,_384
+ADD EAX,68
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-113
+ADD EDX,SS
+MOV EBX,EDX
+MOV EAX,1
+MOV #EBX,EAX
+MOV EAX,_384
+ADD EAX,95
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EAX,1
+PUSH EAX
+MOV ECX,1
+CALL _csetcur
+ADD ESP,1
+XOR ECX,ECX
+CALL _readkey
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutc
+ADD ESP,1
+XOR ECX,ECX
+CALL _coutln
+XOR EAX,EAX
+PUSH EAX
+MOV ECX,1
+CALL _csetcur
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-129
+ADD EDX,SS
+MOV EAX,EDX
+ADD EAX,17
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-111
+ADD EDX,SS
+MOV EBX,EDX
+MOV EAX,1
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-129
+ADD EDX,SS
+MOV EAX,EDX
+ADD EAX,19
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+MOV EBX,_HD_Size
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+DEC EAX
+POP EBX
+MOV #EBX,EAX
+MOV EAX,_384
+ADD EAX,112
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,2
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,-129
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+XOR EAX,EAX
+PUSH EAX
+MOV ECX,3
+CALL _hdd_writesector
+ADD ESP,3
+CALL __lneg
+CMP EAX,0
+JNER +3
+JMP _386
+MOV EAX,_384
+ADD EAX,127
+PUSH EAX
+MOV EAX,900
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+XOR EAX,EAX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_386:
+MOV EAX,_384
+ADD EAX,135
+PUSH EAX
+MOV EAX,967
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EAX,_384
+ADD EAX,165
+PUSH EAX
+MOV EAX,967
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+    jmp stop;
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_384:; DB 62,32,99,114,101,97,116,105,110,103
+ DB 32,112,97,114,116,105,116,105,111,110
+ DB 10,0,62,32,114,101,97,100,105,110
+ DB 103,32,114,111,111,116,10,0,69,114
+ DB 114,111,114,33,10,0,62,32,99,114
+ DB 101,97,116,105,110,103,32,114,111,111
+ DB 116,32,100,97,116,97,10,0,62,32
+ DB 99,114,101,97,116,105,110,103,32,112
+ DB 97,114,116,105,116,105,111,110,32,100
+ DB 97,116,97,10,0,62,32,100,114,105
+ DB 118,101,32,108,101,116,116,101,114,58
+ DB 32,0,62,32,115,97,118,105,110,103
+ DB 32,114,111,111,116,10,0,69,114,114
+ DB 111,114,33,10,0,68,114,105,118,101
+ DB 32,102,111,114,109,97,116,116,101,100
+ DB 32,115,117,99,101,115,115,102,117,108
+ DB 108,121,33,10,0,83,121,115,116,101
+ DB 109,32,114,101,115,116,97,114,116,32
+ DB 105,115,32,110,101,101,100,101,100,32
+ DB 105,110,32,111,114,100,101,114,32,116
+ DB 111,32,97,112,112,108,121,32,99,104
+ DB 97,110,103,101,115,10,0
+_pqmagic_list:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-1
+XOR ECX,ECX
+CALL _cclr
+MOV EAX,_387
+//opt. add eax,0
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EBX,#_HD_HighID
+MOV EAX,-1
+CALL __eq
+CMP EAX,0
+JNER +3
+JMP _388
+MOV EAX,_387
+ADD EAX,27
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+_388:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_391:
+MOV EAX,#_HD_HighID
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+CALL __le
+CMP EAX,0
+JNER +3
+JMP _390
+JMP _392
+_389:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _391
+_392:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_HD_Root
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+CMP EAX,0
+JNER +3
+JMP _393
+MOV EAX,_387
+ADD EAX,53
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+JMP _394
+_393:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_HD_Letter
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutc
+ADD ESP,1
+MOV EAX,_387
+ADD EAX,60
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+_394:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_HD_Offset
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_387
+ADD EAX,66
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_HD_SectorOffset
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_387
+ADD EAX,69
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_HD_BytesSize
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EBX,EAX
+MOV EAX,1024
+XCHG EAX,EBX
+DIV EAX,EBX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_387
+ADD EAX,73
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_HD_Formatted
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+CMP EAX,0
+JNER +3
+JMP _395
+MOV EAX,_387
+ADD EAX,77
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+JMP _396
+_395:
+MOV EAX,_387
+ADD EAX,87
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+_396:
+JMP _389
+_390:
+XOR ECX,ECX
+CALL _readkey
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_387:; DB 80,81,77,97,103,105,99,32,45,32
+ DB 72,97,114,100,32,100,114,105,118,101
+ DB 32,108,105,115,116,10,0,78,111,32
+ DB 104,97,114,100,45,100,114,105,118,101
+ DB 115,32,100,101,116,101,99,116,101,100
+ DB 33,10,0,82,79,79,84,32,91,0
+ DB 58,47,32,32,91,0,93,91,0,93
+ DB 32,40,0,32,107,98,0,44,32,102
+ DB 111,114,109,46,41,10,0,41,10,0
+_revision_wapp_pq:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+MOV EAX,_397
+//opt. add eax,0
+PUSH EAX
+MOV EAX,_397
+ADD EAX,8
+PUSH EAX
+MOV ECX,2
+CALL _write_rev
+ADD ESP,2
+POP EBP
+RET
+_397:; DB 119,97,112,112,95,112,113,0,36,82
+ DB 101,118,105,115,105,111,110,58,32,52
+ DB 32,36,0
+_initialize:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+XOR ECX,ECX
+CALL __get_memsize
+MOV #__memsize,EAX
+XOR ECX,ECX
+CALL _app_buildlist
+POP EBP
+RET
+_load_drivers:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+XOR ECX,ECX
+CALL _hdd_init
+POP EBP
+RET
+_shutdown:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+XOR ECX,ECX
+CALL _file_closeall
+POP EBP
+RET
+_command_scroll:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-1
+MOV EAX,_401
+//opt. add eax,0
+PUSH EAX
+MOV EAX,933
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+XOR ECX,ECX
+CALL _key
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+_402:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+CMP EAX,0
+JER +3
+JMP _403
+XOR ECX,ECX
+CALL _key
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+JMP _402
+_403:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,EAX
+MOV EAX,121
+CALL __ne
+CMP EAX,0
+JNER +3
+JMP _405
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,EAX
+MOV EAX,89
+CALL __ne
+CMP EAX,0
+JNER +3
+JMP _405
+MOV EAX,1
+JMP _406
+_405:
+XOR EAX,EAX
+_406:
+CMP EAX,0
+JNER +3
+JMP _404
+XOR EAX,EAX
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_404:
+MOV EAX,1
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_401:; DB 10,32,32,32,32,83,99,114,111,108
+ DB 108,63,32,91,89,47,78,93,10,0
+_command:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-4
+MOV EDX,EBP
+ADD EDX,3
+PUSH #EDX
+
+MOV EAX,_407
+//opt. add eax,0
+PUSH EAX
+MOV ECX,2
+CALL _strcmp
+ADD ESP,2
+CMP EAX,0
+JER +3
+JMP _408
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutsln
+ADD ESP,1
+MOV EAX,1
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_408:
+MOV EDX,EBP
+ADD EDX,3
+PUSH #EDX
+
+MOV EAX,_407
+ADD EAX,5
+PUSH EAX
+MOV ECX,2
+CALL _strcmp
+ADD ESP,2
+CMP EAX,0
+JER +3
+JMP _409
+XOR ECX,ECX
+CALL __get_usedmem
+MOV EBX,EAX
+MOV EAX,1024
+XCHG EAX,EBX
+DIV EAX,EBX
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+XOR ECX,ECX
+CALL __get_memsize
+MOV EBX,EAX
+MOV EAX,1024
+XCHG EAX,EBX
+DIV EAX,EBX
+MOV EDX,EBP
+ADD EDX,-3
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EAX,_407
+ADD EAX,12
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-3
+MOV EBX,#EDX
+
+MOV EDX,EBP
+ADD EDX,-2
+MOV EAX,#EDX
+DIV EAX,EBX
+MOV EBX,EAX
+MOV EAX,100
+MUL EAX,EBX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_407
+ADD EAX,26
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_407
+ADD EAX,29
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-3
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_407
+ADD EAX,40
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EAX,1
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_409:
+MOV EDX,EBP
+ADD EDX,3
+PUSH #EDX
+
+MOV EAX,_407
+ADD EAX,44
+PUSH EAX
+MOV ECX,2
+CALL _strcmp
+ADD ESP,2
+CMP EAX,0
+JER +3
+JMP _410
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_413:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+MOV EAX,3
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _412
+JMP _414
+_411:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _413
+_414:
+MOV EAX,_407
+ADD EAX,48
+PUSH EAX
+MOV ECX,1
+CALL _coutsln
+ADD ESP,1
+JMP _411
+_412:
+MOV EAX,1
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_410:
+MOV EDX,EBP
+ADD EDX,3
+PUSH #EDX
+
+MOV EAX,_407
+ADD EAX,61
+PUSH EAX
+MOV ECX,2
+CALL _strcmp
+ADD ESP,2
+CMP EAX,0
+JER +3
+JMP _415
+XOR ECX,ECX
+CALL _hdd_debugprint
+MOV EAX,1
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_415:
+MOV EDX,EBP
+ADD EDX,3
+PUSH #EDX
+
+MOV EAX,_407
+ADD EAX,69
+PUSH EAX
+MOV ECX,2
+CALL _strcmp
+ADD ESP,2
+CMP EAX,0
+JER +3
+JMP _416
+XOR ECX,ECX
+CALL _app_listapps
+MOV EAX,1
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_416:
+MOV EDX,EBP
+ADD EDX,3
+PUSH #EDX
+
+MOV EAX,_407
+ADD EAX,77
+PUSH EAX
+MOV ECX,2
+CALL _strcmp
+ADD ESP,2
+MOV EBX,EAX
+XOR EAX,EAX
+CALL __eq
+CMP EAX,0
+JER +3
+JMP _418
+MOV EDX,EBP
+ADD EDX,3
+PUSH #EDX
+
+MOV EAX,_407
+ADD EAX,86
+PUSH EAX
+MOV ECX,2
+CALL _strcmp
+ADD ESP,2
+MOV EBX,EAX
+XOR EAX,EAX
+CALL __eq
+CMP EAX,0
+JER +3
+JMP _418
+MOV EDX,EBP
+ADD EDX,3
+PUSH #EDX
+
+MOV EAX,_407
+ADD EAX,91
+PUSH EAX
+MOV ECX,2
+CALL _strcmp
+ADD ESP,2
+MOV EBX,EAX
+XOR EAX,EAX
+CALL __eq
+CMP EAX,0
+JER +3
+JMP _418
+MOV EDX,EBP
+ADD EDX,3
+PUSH #EDX
+
+MOV EAX,_407
+ADD EAX,96
+PUSH EAX
+MOV ECX,2
+CALL _strcmp
+ADD ESP,2
+MOV EBX,EAX
+XOR EAX,EAX
+CALL __eq
+CMP EAX,0
+JER +3
+JMP _418
+XOR EAX,EAX
+JMP _419
+_418:
+MOV EAX,1
+_419:
+CMP EAX,0
+JNER +3
+JMP _417
+MOV EAX,_407
+ADD EAX,98
+PUSH EAX
+MOV EAX,888
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EAX,_407
+ADD EAX,121
+PUSH EAX
+MOV EAX,993
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EAX,_407
+ADD EAX,141
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EAX,_407
+ADD EAX,163
+PUSH EAX
+MOV EAX,993
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EAX,_407
+ADD EAX,173
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EAX,_407
+ADD EAX,195
+PUSH EAX
+MOV EAX,993
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EAX,_407
+ADD EAX,203
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EAX,_407
+ADD EAX,218
+PUSH EAX
+MOV EAX,993
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EAX,_407
+ADD EAX,229
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EAX,_407
+ADD EAX,248
+PUSH EAX
+MOV EAX,993
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EAX,_407
+ADD EAX,255
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EAX,_407
+ADD EAX,280
+PUSH EAX
+MOV EAX,993
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EAX,_407
+ADD EAX,290
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+XOR ECX,ECX
+CALL _command_scroll
+CALL __lneg
+CMP EAX,0
+JNER +3
+JMP _420
+MOV EAX,1
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_420:
+MOV EAX,_407
+ADD EAX,306
+PUSH EAX
+MOV EAX,993
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EAX,_407
+ADD EAX,315
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EAX,_407
+ADD EAX,340
+PUSH EAX
+MOV EAX,993
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EAX,_407
+ADD EAX,350
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EAX,_407
+ADD EAX,391
+PUSH EAX
+MOV EAX,993
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EAX,_407
+ADD EAX,401
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EAX,1
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_417:
+MOV EDX,EBP
+ADD EDX,3
+PUSH #EDX
+
+MOV EAX,_407
+ADD EAX,427
+PUSH EAX
+MOV ECX,2
+CALL _strcmp
+ADD ESP,2
+CMP EAX,0
+JER +3
+JMP _421
+MOV EAX,_407
+ADD EAX,438
+PUSH EAX
+MOV ECX,1
+CALL _coutsln
+ADD ESP,1
+MOV EAX,_407
+ADD EAX,460
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EAX,2048
+PUSH EAX
+MOV ECX,1
+CALL _malloc
+ADD ESP,1
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_407
+ADD EAX,473
+PUSH EAX
+MOV ECX,1
+CALL _coutsln
+ADD ESP,1
+MOV EAX,1
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_421:
+MOV EDX,EBP
+ADD EDX,3
+PUSH #EDX
+
+MOV EAX,_407
+ADD EAX,475
+PUSH EAX
+MOV ECX,2
+CALL _strcmp
+ADD ESP,2
+CMP EAX,0
+JER +3
+JMP _422
+MOV EAX,_407
+ADD EAX,478
+PUSH EAX
+MOV ECX,1
+CALL _coutsln
+ADD ESP,1
+MOV EAX,99
+PUSH EAX
+MOV ECX,1
+CALL _hdd_gethdd
+ADD ESP,1
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+XOR ECX,ECX
+CALL _coutln
+MOV EAX,_HD_RootFolder
+PUSH EAX
+MOV EAX,99
+PUSH EAX
+MOV ECX,1
+CALL _hdd_gethdd
+ADD ESP,1
+POP EBX
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+XOR ECX,ECX
+CALL _coutln
+MOV EAX,_F_Position
+PUSH EAX
+MOV EAX,99
+PUSH EAX
+MOV ECX,1
+CALL _hdd_gethdd
+ADD ESP,1
+POP EBX
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EBX,_HD_RootFolder
+//FSHL EAX
+ADD EBX,EAX
+XOR EAX,EAX
+MOV #EBX,EAX
+MOV EAX,_HD_RootFolder
+PUSH EAX
+MOV EAX,99
+PUSH EAX
+MOV ECX,1
+CALL _hdd_gethdd
+ADD ESP,1
+POP EBX
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+PUSH #EDX
+MOV EDX,EBP
+ADD EDX,-4
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EAX,1
+PUSH EAX
+MOV ECX,3
+CALL _file_read
+ADD ESP,3
+MOV EDX,EBP
+ADD EDX,-4
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+XOR ECX,ECX
+CALL _coutln
+MOV EAX,1
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_422:
+MOV EDX,EBP
+ADD EDX,3
+PUSH #EDX
+
+MOV EAX,_407
+ADD EAX,499
+PUSH EAX
+MOV ECX,2
+CALL _strcmp
+ADD ESP,2
+CMP EAX,0
+JER +3
+JMP _423
+MOV EAX,_407
+ADD EAX,502
+PUSH EAX
+MOV ECX,1
+CALL _coutsln
+ADD ESP,1
+MOV EAX,_F_Position
+PUSH EAX
+MOV EAX,99
+PUSH EAX
+MOV ECX,1
+CALL _hdd_gethdd
+ADD ESP,1
+POP EBX
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+MOV EBX,_HD_RootFolder
+//FSHL EAX
+ADD EBX,EAX
+XOR EAX,EAX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_426:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+MOV EAX,129
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _425
+JMP _427
+_424:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _426
+_427:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EDX,EBP
+ADD EDX,-4
+ADD EDX,SS
+MOV EBX,EDX
+MOV #EBX,EAX
+MOV EAX,_HD_RootFolder
+PUSH EAX
+MOV EAX,99
+PUSH EAX
+MOV ECX,1
+CALL _hdd_gethdd
+ADD ESP,1
+POP EBX
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+PUSH #EDX
+MOV EDX,EBP
+ADD EDX,-4
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EAX,1
+PUSH EAX
+MOV ECX,3
+CALL _file_write
+ADD ESP,3
+JMP _424
+_425:
+MOV EAX,1
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_423:
+MOV EDX,EBP
+ADD EDX,3
+PUSH #EDX
+
+MOV EAX,_407
+ADD EAX,522
+PUSH EAX
+MOV ECX,2
+CALL _strcmp
+ADD ESP,2
+CMP EAX,0
+JER +3
+JMP _428
+MOV EAX,_407
+ADD EAX,527
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+XOR EAX,EAX
+MOV #EBX,EAX
+_431:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EBX,#EDX
+
+MOV EAX,32
+CALL __lt
+CMP EAX,0
+JNER +3
+JMP _430
+JMP _432
+_429:
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+INC #EBX
+JMP _431
+_432:
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_F_Open
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+CMP EAX,0
+JNER +3
+JMP _433
+MOV EDX,EBP
+ADD EDX,-1
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_407
+ADD EAX,542
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_F_Position
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_407
+ADD EAX,551
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-1
+MOV EAX,#EDX
+MOV EBX,_F_Size
+//FSHL EAX
+ADD EBX,EAX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _coutn
+ADD ESP,1
+MOV EAX,_407
+ADD EAX,553
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+_433:
+JMP _429
+_430:
+MOV EAX,1
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_428:
+MOV EDX,EBP
+ADD EDX,3
+PUSH #EDX
+
+MOV EDX,EBP
+ADD EDX,2
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,2
+CALL _app_run
+ADD ESP,2
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_407:; DB 101,99,104,111,0,109,101,109,111,114
+ DB 121,0,77,101,109,111,114,121,32,117
+ DB 115,101,100,58,32,0,37,10,0,75
+ DB 66,32,111,117,116,32,111,102,32,0
+ DB 75,66,10,0,114,101,112,0,82,101
+ DB 112,101,97,116,105,110,103,46,46,46
+ DB 0,104,100,100,108,105,115,116,0,101
+ DB 120,116,108,105,115,116,0,99,111,109
+ DB 109,97,110,100,115,0,104,101,108,112
+ DB 0,104,97,108,112,0,63,0,87,105
+ DB 114,101,79,83,32,99,111,109,109,97
+ DB 110,100,115,32,108,105,115,116,58,10
+ DB 0,112,114,105,110,116,47,101,99,104
+ DB 111,32,60,116,101,120,116,62,10,32
+ DB 0,80,114,105,110,116,32,116,101,120
+ DB 116,32,116,111,32,115,99,114,101,101
+ DB 110,10,0,118,101,114,115,105,111,110
+ DB 10,32,0,80,114,105,110,116,32,107
+ DB 101,114,110,101,108,32,118,101,114,115
+ DB 105,111,110,10,0,99,108,101,97,114
+ DB 10,32,0,67,108,101,97,114,32,99
+ DB 111,110,115,111,108,101,10,0,115,104
+ DB 117,116,100,111,119,110,10,32,0,84
+ DB 117,114,110,32,111,102,102,32,99,111
+ DB 109,112,117,116,101,114,10,0,107,99
+ DB 114,99,10,32,0,68,105,115,112,108
+ DB 97,121,32,107,101,114,110,101,108,32
+ DB 99,104,101,99,107,115,117,109,10,0
+ DB 99,112,117,105,110,102,111,10,32,0
+ DB 80,114,105,110,116,32,67,80,85,32
+ DB 105,110,102,111,10,0,109,101,109,111
+ DB 114,121,10,32,0,80,114,105,110,116
+ DB 32,109,101,109,111,114,121,32,117,115
+ DB 97,103,101,32,105,110,102,111,10,0
+ DB 104,100,100,108,105,115,116,10,32,0
+ DB 80,114,105,110,116,32,97,108,108,32
+ DB 100,114,105,118,101,115,10,32,40,114
+ DB 111,111,116,32,97,110,100,32,112,97
+ DB 114,116,105,116,105,111,110,115,41,10
+ DB 0,101,120,116,108,105,115,116,10,32
+ DB 0,80,114,105,110,116,115,32,97,108
+ DB 108,32,79,83,32,101,120,116,101,110
+ DB 115,105,111,110,115,10,0,116,101,115
+ DB 116,95,97,108,108,111,99,0,65,108
+ DB 108,111,99,97,116,105,110,103,32,50
+ DB 48,52,56,32,98,121,116,101,115,0
+ DB 65,108,108,111,99,97,116,101,100,58
+ DB 32,91,0,93,0,116,114,0,82,101
+ DB 97,100,105,110,103,32,114,111,111,116
+ DB 32,102,111,108,100,101,114,58,0,116
+ DB 119,0,87,114,105,116,105,110,103,32
+ DB 114,111,111,116,32,102,111,108,100,101
+ DB 114,0,102,105,108,101,0,70,105,108
+ DB 101,32,104,97,110,100,108,101,115,58
+ DB 10,0,46,32,79,80,69,78,32,91
+ DB 0,47,0,93,10,0
+_detectdevice:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+MOV EDX,EBP
+ADD EDX,3
+MOV EBX,#EDX
+
+MOV EAX,3
+CALL __eq
+CMP EAX,0
+JNER +3
+JMP _435
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV ECX,1
+CALL _hdd_detect
+ADD ESP,1
+POP EBP
+RET
+_435:
+XOR EAX,EAX
+POP EBP
+RET
+_write_revisions:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+MOV EAX,_436
+//opt. add eax,0
+PUSH EAX
+MOV EAX,990
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EAX,_436
+ADD EAX,19
+PUSH EAX
+MOV EAX,_436
+ADD EAX,27
+PUSH EAX
+MOV ECX,2
+CALL _write_rev
+ADD ESP,2
+//XOR ECX,ECX
+//CALL _revision_wapp
+XOR ECX,ECX
+CALL _revision_wapp_pq
+XOR ECX,ECX
+CALL _revision_wfile
+//XOR ECX,ECX
+//CALL _revision_wlib
+XOR ECX,ECX
+CALL _revision_wmemory
+XOR ECX,ECX
+CALL _revision_wxfat
+POP EBP
+RET
+_436:; DB 77,111,100,117,108,101,32,114,101,118
+ DB 105,115,105,111,110,115,58,10,0,107
+ DB 101,114,110,101,108,50,0,36,82,101
+ DB 118,105,115,105,111,110,58,32,53,32
+ DB 36,0
+_write_rev:;
+PUSH EBP
+MOV EBP,ESP
+INC EBP
+ADD ESP,-9
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+PUSH EBX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+ADD EAX,11
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-9
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV EAX,36
+PUSH EAX
+MOV ECX,2
+CALL _strrchr
+ADD ESP,2
+POP EBX
+MOV #EBX,EAX
+MOV EDX,EBP
+ADD EDX,-9
+MOV EAX,#EDX
+CALL __lneg
+CMP EAX,0
+JNER +3
+JMP _438
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_438:
+MOV EDX,EBP
+ADD EDX,-9
+MOV EAX,#EDX
+MOV EBX,EAX
+MOV EAX,7
+CALL __gt
+CMP EAX,0
+JNER +3
+JMP _439
+MOV EDX,EBP
+ADD EDX,-9
+ADD EDX,SS
+MOV EBX,EDX
+MOV EAX,7
+MOV #EBX,EAX
+_439:
+MOV EDX,EBP
+ADD EDX,-8
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,2
+ADD EDX,SS
+MOV EBX,EDX
+MOV EDX,EBX
+//opt. add edx,0
+MOV EAX,#EDX
+PUSH EAX
+MOV EDX,EBP
+ADD EDX,-9
+MOV EAX,#EDX
+DEC EAX
+PUSH EAX
+MOV ECX,3
+CALL _strncpy
+ADD ESP,3
+MOV EDX,EBP
+ADD EDX,3
+PUSH #EDX
+
+MOV EAX,909
+PUSH EAX
+MOV ECX,2
+CALL _coutsc
+ADD ESP,2
+MOV EAX,_437
+//opt. add eax,0
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+MOV EDX,EBP
+ADD EDX,-8
+ADD EDX,SS
+MOV EAX,EDX
+PUSH EAX
+MOV ECX,1
+CALL _couts
+ADD ESP,1
+XOR ECX,ECX
+CALL _coutln
+MOV ESP,EBP
+DEC ESP
+POP EBP
+RET
+_437:; DB 58,32,0
+// MODULE: wfoot.ASM
+
+codeend:
+
+//End of code

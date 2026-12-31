@@ -1,0 +1,303 @@
+//==============================================================================
+// CDDC Driver (BlackFOX wrap). Support for RAWFS filesystem
+// (C) 2009 Black Phoenix
+//
+//Driver requirement:
+//  GS must be set to CDDC_RAM (extended to 128kb)
+//  DS must match DS of BIOS
+//
+//==============================================================================
+
+CD.FilesystemTable: alloc 1024;
+//RAWFS filesystem:
+//[ 0..11] Filename
+//    [12] ?
+//    [13] ?
+//    [14] File offset
+//    [15] File size
+
+
+CD.IsBusy: //CD.IsBusy()
+  mov EAX,0;
+  cmp GS:#CDD_Notify,NTF.READY;    je @CD.IsBusyExit;
+  cmp GS:#CDD_Notify,NTF.NEW_DISK; je @CD.IsBusyExit;
+    mov EAX,1;
+  @CD.IsBusyExit:
+ret
+
+CD.WaitBusy:
+  push EAX;
+    @CDBusyWaitLoop:
+      idle;
+      call CD.IsBusy;
+      cmp EAX,1;
+      je @CDBusyWaitLoop;
+  pop EAX;
+ret
+
+CD.IsDiskPresent: //CD_IsDiskPresent()
+  mov EAX,0;
+  //FIXME: better check for CD drive attached...
+  cmp GS:#CDD_Version,150;        jl @CD.IsDiskPresentExit;
+  
+  cmp GS:#CDD_Notify,NTF.NO_DISK; je @CD.IsDiskPresentExit;
+  cmp GS:#CDD_Notify,NTF.INIT;    je @CD.IsDiskPresentExit;
+    mov EAX,1;
+  @CD.IsDiskPresentExit:
+ret
+
+CD.GetError: //CD_GetError()
+  //Wait if operation is still performed
+  call CD.WaitBusy;
+  
+  //Return error code from controller
+  mov EAX,GS:#CDD_ErrorCode;
+ret
+
+CD.ReadDisc: //CD_ReadDisc()
+  push EDI; push EBP; push EBX; push ECX;
+    //Check if filesystem is RAWFS
+    mov EAX,CD.FilesystemTable; mov EBX,0; mov ECX,1;
+    call CD.ReadBlock; //Read first byte of the CD
+
+    cmp EAX,0; je CD.ReadDisc.Error; //CD could not be read
+    cmp #CD.FilesystemTable,524157; jne CD.ReadDisc.Error; //Check for magic marker
+  
+  
+    mov EDI,CD.FilesystemTable; //Fill filesystem table
+    mov EBP,512; //Current read offset on CD (next sector after header sector)
+  
+    @CD.ReadFS_Loop:
+      mov EAX,EDI; mov EBX,EBP; mov ECX,EBX; add ECX,15;
+      call CD.ReadBlock; //Read file name (16 bytes)
+      cmp EAX,0; je CD.ReadDisc.Error; //CD could not be read
+      
+      cmp #EDI,0; je @CD.ReadFS_Exit; //Last filename in table
+      
+      //Compute offset of the file on CD
+      add EDI,14; mov #EDI,EBP; add #EDI,16;
+      
+      //Skip this filename, and file data after it
+      inc EDI; add EBP,#EDI; add EBP,16;
+      
+      //Read next table entry
+      inc EDI; mov EAX,CD.FilesystemTable; add EAX,1024; //Compute table end
+      cmp EDI,EAX; jge @CD.ReadFS_Exit; //If we reached end of table, die
+      
+      jmp @CD.ReadFS_Loop; //Loop
+    @CD.ReadFS_Exit:
+      mov #EDI,0; //Terminate last entry in the table
+      mov EAX,1; //Success reading
+    @CD.ReadFS_Exit2:
+  pop ECX; pop EBX; pop EBP; pop EDI;
+ret
+
+CD.ReadDisc.Error:
+  mov #CD.FilesystemTable,0;
+  mov EAX,0;
+jmp @CD.ReadFS_Exit2;
+
+CD.ReadFile: //CD_ReadFile(filename,readptr)
+  call CD.FileExists;
+  call CD.ReadFileByIndex;
+ret
+
+CD.ReadFileByIndex: //CD_ReadFileByIndex(index,readptr)
+  push ESI; push EDI; push EBP;
+    mov EBP,EAX;
+    
+                 call CD.GetFileOffset; mov ESI,EAX;
+    mov EAX,EBP; call CD.GetFileSize;   mov EDI,EAX;
+    
+    //Read from CD
+    mov EAX,EBX; mov EBX,ESI; mov ECX,ESI; add ECX,EDI;
+    call CD.ReadBlock;
+  pop EBP; pop EDI; pop ESI;
+ret
+
+CD.GetFileName: //CD_GetFileName(index,filenameptr)
+  push ESI; push EDI;
+    mov ESI,EAX;
+    mul ESI,16;
+    add ESI,CD.FilesystemTable;
+    lea ESI,#ESI; //Maybe DS is not zero, fix pointer
+    lea EDI,#EBX;
+    mcopy 12;
+  pop EDI; pop ESI;
+ret
+
+CD.GetFileSize: //CD_GetFileSize(index)
+  push ESI;
+    mov ESI,EAX;
+    mul ESI,16;
+    add ESI,CD.FilesystemTable;
+    add ESI,15; //File size
+    mov EAX,#ESI;
+  pop ESI;
+ret
+
+CD.GetFileOffset: //CD_GetFileOffset(index)
+  push ESI;
+    mov ESI,EAX;
+    mul ESI,16;
+    add ESI,CD.FilesystemTable;
+    add ESI,14; //File offset
+    mov EAX,#ESI;
+  pop ESI;
+ret
+
+CD.FileExists: //CD_FileExists(filename)
+  push ESI; push EDI; push EBP; push EBX; push ECX;
+    mov ESI,CD.FilesystemTable;
+    mov EBP,0;
+    @CD.FileSearch:
+      mov EDI,EAX;
+    
+      mov EBX,0;
+      mov ECX,12; //compare 12 chars
+      @CD.FileNameCmp:
+        cmp #ESI,32; //dont test spaces (perfect match, silly)
+        je @CD.FileNameCmp_Space;
+        cmp #ESI,0; //dont test zeroes in source (perfect match as well)
+        je @CD.FileNameCmp_Space;
+          cmp #EDI,#ESI; //compare
+          //fixme: should exit when you pass zero-terminated string
+          //but it might read beyond string end... :(
+          jne @CD.FileNameCmp_Fail;
+        @CD.FileNameCmp_Space:
+        inc ESI; inc EDI; //move on
+      loop @CD.FileNameCmp; //loop till ECX ~= 0
+        mov EBX,1;
+      @CD.FileNameCmp_Fail:
+    
+      //Did we find file?
+      cmp EBX,1;
+      je @CD.FileFound;
+    
+      //Move on to next file
+      inc EBP; add ESI,4; //4 bytes skipped (junk that is not filename)
+
+      //Check if we reached null filename
+      cmp #ESI,0; je @CD.FileSearchFail;
+      //Check if we reached end of table
+      cmp ESI,1024; jl @CD.FileSearch;
+
+    @CD.FileSearchFail:
+      mov EAX,-1;
+    @CD.FileSearchExit:
+  pop ECX; pop EBX; pop EBP; pop EDI; pop ESI;
+ret
+
+@CD.FileFound:
+  mov EAX,EBP;
+jmp @CD.FileSearchExit;
+
+CD.ReadBlock: //CD_ReadBlock(ptr,addrstart,addrend)
+  push EAX;
+    mov EAX,EBX; int BIOS_TerminalParam;
+    mov EAX,ECX; int BIOS_TerminalParam;
+
+    mov EAX,_tmp_0; int BIOS_TerminalWrite;
+  pop EAX;
+  
+  push ESI; push EDI;
+    mov GS:#CDD_BlockStart,EBX;
+    mov GS:#CDD_BufferStart,67584;
+    mov GS:#CDD_BufferEnd,  67584;
+    sub ECX,EBX; //Size
+    add GS:#CDD_BufferEnd,ECX;
+    mov GS:#CDD_Command,CMD.READ;
+    
+    mov EAX,1;
+    int BIOS_Idle;
+    call CD.WaitBusy;
+    
+    mov ESI,GS; add ESI,2048;
+    lea EDI,#EAX;
+    mcopy ECX;
+  
+  pop EDI; pop ESI;
+  
+  mov EAX,1; //result
+ret
+
+_tmp_0: db 'CDD: Read sectors [%i - %i]\n',0;
+
+_fakecd:
+  db 524157; //RAWFS marker
+  alloc 511;
+//    ===============-
+  db 'test.bin\0      ',16;
+  db 'some file data!!';
+  db 'test2.bin\0     ',32;
+  db 'My name is evan,';
+  db 'and I whole data';
+  db 'loader.bin\0    ',32;
+  db 'I ACCIDENTALY TH';
+  db 'E WHOLE THING!!!';
+  db 0;
+
+CD.WriteBlock: //CD_WriteBlock(ptr,addrstart,addrend)
+  mov EAX,1;
+  int BIOS_Delay;
+  mov EAX,0;
+ret
+
+CD.SetMode: //CD_SetMode(motor_mode)
+  mov GS:#CDD_MotorMode,EAX;
+ret
+
+CD.SetSpeed: //CD_SetSpeed(motor_speed)
+  mov GS:#CDD_MotorSpeed,EAX;
+ret
+
+define CDD_Command,0;
+define CDD_Notify,1;
+define CDD_Data,2;
+define CDD_ErrorCode,3;
+define CDD_OpMode,4;
+define CDD_BlockStart,5;
+define CDD_BlockEnd,6;
+define CDD_BufferStart,7;
+define CDD_BufferEnd,8;
+define CDD_MotorMode,9;
+define CDD_MotorSpeed,10;
+define CDD_Version,11;
+define CDD_CurrentSector,16;
+define CDD_CurrentTrack,17;
+define CDD_TotalBytes,18;
+define CDD_BytesDone,19;
+define CDD_BytesDonePercent,20;
+define CDD_Timeout,21;
+define CDD_DiskSectors,24;
+define CDD_DiskTracks,25;
+define CDD_DiskFirstTrack,26;
+define CDD_Capacity,27;
+define CDD_Density,28;
+define CDD_Angle,29;
+define CDD_Vel,30;
+
+define CMD.IDLE,0;
+define CMD.IDLE_NOSPIN,1; //aka SLEEP
+define CMD.IDLE_FASTSPIN,2;
+define CMD.WRITE,3;
+define CMD.READ,4;
+define CMD.TEST,5;
+define CMD.SCAN,6;
+define CMD.ERASE,7;
+define CMD.INITIALIZE,8;
+
+define NTF.READY,0;
+define NTF.NEW_DISK,1;
+define NTF.NO_DISK,2;
+define NTF.INIT,3;
+define NTF.BUSY,4;
+define NTF.ERROR,5;
+
+define DATA.NONE,0;
+define DATA.PARTIAL,1; //For read: shows if buffer is partial
+define DATA.PRESENT,2; //For read: shows if buffer is completly alloc'd
+define DATA.BUFFERED,3; //Set by READ
+
+define OP.BLOCK,0;
+define OP.TRACK,1;

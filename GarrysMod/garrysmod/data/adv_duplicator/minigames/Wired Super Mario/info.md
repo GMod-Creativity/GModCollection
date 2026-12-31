@@ -15,11 +15,12 @@
 - Date (dd-mm-yyyy): 25-11-2007
 - Source: https://web.archive.org/web/20100902141309/http://www.wiremod.com/forum/full-scale-projects/3298-wired-super-mario-wsm.html
 - Source: https://www.youtube.com/watch?v=z3dM0TriFtQ
+- Source: https://disk.yandex.ru/d/x2WU-YEuxfGZ6
 - Source Accessed (dd-mm-yyyy): 30-12-2026
 
 ## Description
 
-> GModCollection Comment: `mario_saturn.txt` is the compiled cartridge, for the first Advanced Duplicator. You need the [Saturn Neo game console](https://gmod-creativity.github.io/GModCollection/#/p/saturn-neo-c81e82) to play it. The old source code and the two other videos from the post are lost.
+> GModCollection Comment: `mario_saturn.txt` is the compiled cartridge, for the first Advanced Duplicator. You need the [Saturn Neo game console](https://gmod-creativity.github.io/GModCollection/#/p/saturn-neo-c81e82) to play it. The old source code and the two other videos from the post are lost. The `cpuchip` folder has the compiled code of the game, from Black Phoenix's [EmuFox emulator](https://gmod-creativity.github.io/GModCollection/creation/emufox-2f951f/): `mario_c1.txt` and `mario_c2.txt` are the two parts of the cartridge, and `fcart0.txt` and `fcart1.txt` are another version of them.
 
 I'm assuming you have at least revision 648 right now.
 

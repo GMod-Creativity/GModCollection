@@ -1,0 +1,438 @@
+//==============================================================================
+// FSIM Airplane Editor & Rendering code (also 3d engine test)
+//==============================================================================
+inc #Frame; cmp #Frame,3; jg Render.Start; dexit; alloc Frame;    //Decrease FPS
+//------------------------------------------------------------------------------
+
+Render.Start:
+  mov #Frame,0;
+  mov #regHWClear,0;
+
+
+
+
+//- Initialize resources (projection matrix, etc) ------------------------------
+  //Apply aspect ratio correction
+  mov #vPerspective.Y,1.6;
+
+  //Initialize perspective transform matrix
+  mperspective mProjectionMatrix,vPerspective;
+  
+
+
+//- Initialize output mode -----------------------------------------------------
+  dcvxpipe 3; //Set -1..1 coordinate system
+  dvxpipe  5; //Use matrix projection routine
+  dclrscr cBackgroundColor;
+
+  denable 0; //Vertex buffer
+  denable 1; //ZSorting
+  denable 2; //Lighting
+  denable 3; //Face culling
+  
+  dsetlight 0,lSun;//vPerspective
+
+
+
+//- Reset object transform state -----------------------------------------------
+  mloadproj mProjectionMatrix;
+  vmode 3;
+  vmov vScale,vNoScale;
+  vmov vTranslate,0;
+  vmov vRotate,0;
+
+
+  
+//- Compute view from position -------------------------------------------------
+  cmp #Plane_ViewMode,1; je ViewMode1;
+  cmp #Plane_ViewMode,2; je ViewMode2;
+
+  ViewMode0: //View from cockpit
+      //Camera direction
+      fcos #vLookAt_Direction.X,#Plane_Angles.Z; //Yaw
+      fsin #vLookAt_Direction.Y,#Plane_Angles.Z;
+      fsin #vLookAt_Direction.Z,#Plane_Angles.Y; //Pitch
+      fcos EAX,                 #Plane_Angles.Y;
+
+      mul #vLookAt_Direction.X,EAX;
+      mul #vLookAt_Direction.Y,EAX;
+
+      //Camera up vector (for roll)
+      fcos #vLookAt_Up.Z,#Plane_Angles.X; //Roll
+      fsin #vLookAt_Up.Y,#Plane_Angles.X;
+
+      fcos EAX,#Plane_Angles.Y;
+      fsgn EAX,EAX; neg EAX;
+      mul #vLookAt_Up.Z,EAX;
+
+      //Compute camera position and center
+      vmov vLookAt_Eye,Plane_Position;
+      //neg  #vLookAt_Eye.Z;
+      vmov vLookAt_Center,vLookAt_Eye;
+      vadd vLookAt_Center,vLookAt_Direction;
+    jmp ViewMode_End;
+    
+    
+  ViewMode1: //External view from behind
+      //Camera direction
+      fcos #vLookAt_Direction.X,#Plane_Angles.Z; //Yaw
+      fsin #vLookAt_Direction.Y,#Plane_Angles.Z;
+      fsin #vLookAt_Direction.Z,#Plane_Angles.Y; //Pitch
+      fcos EAX,                 #Plane_Angles.Y;
+
+      mul #vLookAt_Direction.X,EAX;
+      mul #vLookAt_Direction.Y,EAX;
+
+      //Camera up vector (for roll)
+      fcos #vLookAt_Up.Z,#Plane_Angles.X; //Roll
+      fsin #vLookAt_Up.Y,#Plane_Angles.X;
+      
+      fcos EAX,#Plane_Angles.Y;
+      fsgn EAX,EAX; neg EAX;
+      mul #vLookAt_Up.Z,EAX;
+
+      //Compute camera position and center
+      vmov vLookAt_Eye,Plane_Position;
+      //neg  #vLookAt_Eye.Z;
+      vmov vLookAt_Center,vLookAt_Eye;
+      vadd vLookAt_Center,vLookAt_Direction;
+
+
+      mov EAX,#Plane_Angles.Y;
+      add EAX,-0.3;
+      fsin #vLookAt_Direction.Z,EAX; //Pitch
+      
+      vmul vLookAt_Direction,100;
+      vsub vLookAt_Eye,vLookAt_Direction;
+    jmp ViewMode_End;
+    
+    
+    
+  ViewMode2: //External view from spot
+      mov #vLookAt_Up.Z,-1;
+      mov #vLookAt_Up.Y,0;
+      mov #vLookAt_Up.X,0;
+
+      //Compute camera position and center
+      mov #vZeroCameraPos.X,#TerrainOffset.X;
+      mul #vZeroCameraPos.X,6000;
+      add #vZeroCameraPos.X,3000;
+      mov #vZeroCameraPos.Y,#TerrainOffset.Y;
+      mul #vZeroCameraPos.Y,6000;
+      add #vZeroCameraPos.Y,1000;
+      
+      mov #vZeroCameraPos.Z,#Plane_Position.Z;
+      div #vZeroCameraPos.Z,6000;
+      fint #vZeroCameraPos.Z;
+      mul #vZeroCameraPos.Z,6000;
+      add #vZeroCameraPos.Z,6500;
+      
+      vmov vLookAt_Eye,vZeroCameraPos;
+      
+      
+      vmov vLookAt_Center,Plane_Position;
+    jmp ViewMode_End;
+    
+    
+  ViewMode_End:
+  
+
+//- Compute terrain position & offset ------------------------------------------
+  //What cell the plane is in (each cell is 2 x 2 km, 6000 x 6000 ft)
+  mov  #TerrainOffset.X,#Plane_Position.X;
+  div  #TerrainOffset.X,6000;
+  fint #TerrainOffset.X;
+
+  mov  #TerrainOffset.Y,#Plane_Position.Y;
+  div  #TerrainOffset.Y,6000;
+  fint #TerrainOffset.Y;
+
+  //Setup transformation to bring terrain into world XYZ coords
+  mov #vScale.X,6000; mov #vScale.Y,6000; //2 x 2 km cell
+  mov #vScale.Z,1000; //FIXME: better scale stuff
+  
+  mov #vTranslate.X,#TerrainOffset.X; mul #vTranslate.X,6000;
+  mov #vTranslate.Y,#TerrainOffset.Y; mul #vTranslate.Y,6000;
+  
+  //Draw terrain
+  call ApplyTransform;
+  ddterrain Landscape_Geometry;
+  dvxflush;
+  
+  
+  
+//- Draw plane if we are in 3d view --------------------------------------------
+  cmp #Plane_ViewMode,0; je @NoExtModel;
+    vmov vPTranslate,Plane_Position;
+
+    mov #vPRotateX.W,#Plane_Angles.X;
+    mov #vPRotateY.W,#Plane_Angles.Y;
+    mov #vPRotateZ.W,#Plane_Angles.Z;
+    
+    mov EBP,Plane_Geometry;
+    call DrawPlane;
+  @NoExtModel:
+  
+  
+
+//- Return to 2D mode for HUD --------------------------------------------------
+  dcvxpipe 0;
+  dvxpipe 0;
+  ddisable 0;
+  ddisable 1;
+  ddisable 2;
+  ddisable 3;
+
+  mov #Text.X,#Plane_Position.X;
+  mov #Text.Y,#Plane_Position.Y;
+  mov #Text.Alt,#Plane_Position.Z;
+  
+  dcolor cBlackColor;
+  dwritefmt Text.Pos,Text.Str;
+dexit;
+
+
+vector2f Text.Pos,32,32;
+string   Text.Str,'X: %i      Y:%i      Altitude: %i ft';
+float    Text.X;
+float    Text.Y;
+float    Text.Alt;
+
+
+
+  
+
+
+//= Apply transformations ======================================================
+ApplyTransform:
+  //Compute look-at matrix (for camera)
+  mlookat mViewMatrix,vLookAt;
+
+  //Rotate & translate target model
+  mrotate mRotateMatrix,vRotate;
+  mtranslate mTranslateMatrix,vTranslate;
+  mscale mScaleMatrix,vScale;
+
+  //Create Model matrix
+  mmov mModelMatrix,mRotateMatrix;
+  mmul mModelMatrix,mTranslateMatrix;
+  mmul mModelMatrix,mScaleMatrix;
+
+  //Compute and load ModelView matrix
+  mmov mModelViewMatrix,mViewMatrix;
+  mmul mModelViewMatrix,mModelMatrix;
+  mload mModelViewMatrix;
+ret
+
+ApplyTransformPlane:
+  //Compute look-at matrix (for camera)
+  mlookat mViewMatrix,vLookAt;
+
+  //Rotate & translate target model
+  mrotate mRotateMatrix,vRotate;
+  mtranslate mTranslateMatrix,vTranslate;
+  mscale mScaleMatrix,vScale;
+  mtranslate mPTranslateMatrix,vPTranslate;
+
+  //Create Model matrix
+  mmov mModelMatrix,mPTranslateMatrix;
+  
+  mrotate mPRotateMatrix,vPRotateY; mmul mModelMatrix,mPRotateMatrix;
+  mrotate mPRotateMatrix,vPRotateX; mmul mModelMatrix,mPRotateMatrix;
+  mrotate mPRotateMatrix,vPRotateZ; mmul mModelMatrix,mPRotateMatrix;
+  
+  mmul mModelMatrix,mRotateMatrix;
+  mmul mModelMatrix,mTranslateMatrix;
+  mmul mModelMatrix,mScaleMatrix;
+
+  //Compute and load ModelView matrix
+  mmov mModelViewMatrix,mViewMatrix;
+  mmul mModelViewMatrix,mModelMatrix;
+  mload mModelViewMatrix;
+ret
+
+
+
+
+
+
+//= Render plane (visdata pointed by EBP) ======================================
+DrawPlane:
+  mov EAX,#EBP; inc EBP; //Num WINGS
+  mov EBX,#EBP; inc EBP; //Num VSTABS
+                inc EBP; //Num ENGINES
+                inc EBP; //Plane MASS
+
+//-- FUSELAGE ------------------------------------------------------------------
+  mov #vRotate.X,0.0; //Fuselage does not rotate
+  mov #vRotate.Y,0.0;
+  mov #vRotate.Z,0.0;
+
+  vmov vTranslate,0;
+
+  mov #vScale.X,#EBP; inc EBP;
+  mov #vScale.Y,#EBP; inc EBP;
+  mov #vScale.Z,#EBP; inc EBP;
+  call ApplyTransformPlane; dvxdata_3f Cube,12;
+
+//-- WINGS ---------------------------------------------------------------------
+  mov #vRotate.X,0.0; //Wings are horizontal
+  mov #vRotate.Y,0.0;
+  mov #vRotate.Z,1.0;
+
+  mov ECX,EAX; //Num WINGS
+  @RenderPlane_Wings:
+    vmov vScale,EBP; add EBP,3;
+    mov #vRotate.W,#EBP; add EBP,2;
+    vmov vTranslate,EBP; add EBP,3;
+
+    call ApplyTransformPlane; dvxdata_3f Cube,12;
+    neg #vRotate.W; neg #vTranslate.Y; //Mirror wing (symmetric)
+    call ApplyTransformPlane; dvxdata_3f Cube,12;
+  loop @RenderPlane_Wings;
+
+//-- VSTABS --------------------------------------------------------------------
+  mov #vRotate.X,0.0; //Vertical stabilizers are vertical
+  mov #vRotate.Y,1.0;
+  mov #vRotate.Z,0.0;
+
+  mov ECX,EBX; //Num VSTABS
+  @RenderPlane_VStabs:
+    vmov vScale,EBP; add EBP,3;
+    mov #vRotate.W,#EBP; add EBP,2;
+    vmov vTranslate,EBP; add EBP,3;
+
+    call ApplyTransformPlane; dvxdata_3f Cube,12;
+  loop @RenderPlane_VStabs;
+
+  dvxflush; //Draw plane straight away
+ret;
+
+
+
+
+
+
+  
+//= Rendering settings and parameters ==========================================
+matrix mRotateMatrix;       matrix mTranslateMatrix;    matrix mScaleMatrix;
+matrix mProjectionMatrix;   matrix mViewMatrix;         matrix mModelMatrix;
+matrix mPRotateMatrix;      matrix mPTranslateMatrix;   matrix mModelViewMatrix;
+//------------------------------------------------------------------------------
+
+vector4f vRotate,         0,    0,    1,    0; //<AXIS X Y Z> <ANGLE W>
+vector4f vTranslate,      0,    0,    0,    0; //<TRANLSATION X Y Z> <0>
+vector4f vScale,          1,    1,    1,    0; //<SCALE X Y Z> <0>
+vector4f vPerspective,   30,  1.6,    1,   20; //<FOV> <ASPECT RATIO> <ZNEAR> <ZFAR>
+
+vector4f vNoScale,        1,    1,    1,    0;
+vector4f vShadowScale,    1,    1,    0,    0;
+vector4f vShadowTranslate,0,    0,    0,    0;
+vector4f vPRotateX,      -1,    0,    0,    0; //Plane rotation
+vector4f vPRotateY,       0,    1,    0,    0; //Plane rotation
+vector4f vPRotateZ,       0,    0,   -1,    0; //Plane rotation
+vector4f vPTranslate,     0,    0,    0,    0; //Plane translation
+
+vLookAt: vector3f vLookAt_Eye,      0,   0,   0; //Where our camera is
+         vector3f vLookAt_Center,   1,   0,   0; //What we look at
+         vector3f vLookAt_Up,       0,   0,   0; //Where our head points
+         vector3f vLookAt_Direction,0,   0,   0; //Used in computations
+         
+vector3f vZeroCameraPos,    0,   0, 3000;
+
+color cBackgroundColor,   120, 172, 250;
+color cDefaultColor,      255, 255, 255;
+color cBlackColor,          0,   0,   0;
+
+lSun: vector4f Sun.Pos, 100, 100, 100,   0; //x y z <unused, will be falloff>
+      color    Sun.Col, 255, 255, 255, 0.5; //R G B Brightness
+//==============================================================================
+
+Cube: //1x1x1 cube (centered)
+  db -0.5,-0.5,-0.5; db  0.5,-0.5,-0.5; db  0.5, 0.5,-0.5; //Face 0
+  db -0.5,-0.5,-0.5; db  0.5, 0.5,-0.5; db -0.5, 0.5,-0.5; //
+  db  0.5,-0.5, 0.5; db -0.5,-0.5, 0.5; db  0.5, 0.5, 0.5; //Face 1
+  db -0.5,-0.5, 0.5; db -0.5, 0.5, 0.5; db  0.5, 0.5, 0.5; //
+  db  0.5,-0.5,-0.5; db -0.5,-0.5,-0.5; db  0.5,-0.5, 0.5; //Face 2
+  db -0.5,-0.5,-0.5; db -0.5,-0.5, 0.5; db  0.5,-0.5, 0.5; //
+  db -0.5, 0.5,-0.5; db  0.5, 0.5,-0.5; db  0.5, 0.5, 0.5; //Face 3
+  db -0.5, 0.5, 0.5; db -0.5, 0.5,-0.5; db  0.5, 0.5, 0.5; //
+  db -0.5,-0.5,-0.5; db -0.5, 0.5,-0.5; db -0.5, 0.5, 0.5; //Face 4
+  db -0.5,-0.5, 0.5; db -0.5,-0.5,-0.5; db -0.5, 0.5, 0.5; //
+  db  0.5, 0.5,-0.5; db  0.5,-0.5,-0.5; db  0.5, 0.5, 0.5; //Face 5
+  db  0.5,-0.5,-0.5; db  0.5,-0.5, 0.5; db  0.5, 0.5, 0.5; //
+  
+Plane: //1x1 plane
+  db  0.5,-0.5, 0; db -0.5,-0.5, 0; db  0.5, 0.5, 0; //Face 0
+  db -0.5,-0.5, 0; db -0.5, 0.5, 0; db  0.5, 0.5, 0; //Face 0
+
+
+
+
+
+
+
+
+//= Plane state ================================================================
+org 32768;
+
+vector3f Plane_Position,      0,  0000, 10000; //X Y Alt
+vector3f Plane_Angles,        0,     0,     0; //Roll Pitch Yaw
+float    Plane_ViewMode,      0;
+
+
+
+//= Plane model ================================================================
+org 33024; Plane_Geometry: db 0,0;
+
+org 49152; Landscape_Geometry:
+
+vector2f TerrainSize,       40,  40;
+float    TerrainVisRadius,   4;
+vector2f TerrainOffset,      0,   0;
+
+  alloc 11;
+
+  db 2,2,2,2,3,4,4,4,4,3,2,1,2,2,2,2,2,3,4,4,5,6,7,8,9,9,9,8,6,6,6,7,5,4,4,4,3,3,2,2
+  db 0,1,2,2,3,4,4,4,3,1,2,1,2,2,2,2,2,3,4,5,5,6,7,8,9,9,8,8,7,7,7,5,5,4,4,4,4,3,3,2
+  db 0,0,1,2,2,3,4,3,1,0,0,1,2,2,2,2,2,3,4,5,5,6,7,8,8,9,8,7,7,6,6,5,5,5,4,4,4,4,3,3
+  db 0,0,1,2,2,3,4,3,1,0,0,0,1,2,2,2,2,3,3,4,5,6,6,7,7,8,8,7,6,7,6,6,6,5,5,4,4,4,4,3
+  db 0,0,1,2,2,2,2,2,1,0,0,0,0,1,2,2,2,3,3,4,4,5,5,6,6,7,7,6,6,6,7,7,7,6,5,5,4,4,4,4
+  db 0,0,0,1,2,2,2,1,0,0,0,0,0,0,1,2,2,2,3,3,4,4,5,5,6,6,6,6,6,6,6,6,6,5,5,4,4,4,3,3
+  db 0,0,0,0,1,2,1,0,0,0,0,0,0,0,1,2,2,2,3,3,3,4,4,5,5,5,6,5,5,5,5,5,5,4,4,4,4,4,3,2
+  db 0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,3,2,2,3,2,3,4,4,5,5,5,4,4,4,4,4,4,4,3,3,3,3,2,2
+  db 0,1,0,0,0,0,0,0,0,1,1,1,0,0,1,2,3,3,2,2,2,2,3,4,4,4,4,4,3,3,3,3,3,3,2,2,2,2,2,2
+  db 1,1,1,0,1,1,1,0,1,2,2,1,0,0,1,2,2,3,2,2,2,2,2,3,3,3,3,3,3,2,2,2,2,2,2,2,2,2,2,2
+  db 2,2,2,1,2,2,2,1,1,2,1,0,0,2,3,2,2,3,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,2,2,2,2,1,2,2
+  db 3,3,3,2,3,3,3,2,2,2,1,0,0,0,2,2,2,3,2,2,3,2,2,2,2,2,2,3,2,2,2,2,2,2,2,2,1,0,1,2
+  db 2,2,2,2,2,2,2,3,3,3,2,1,0,0,0,2,2,2,2,2,2,2,2,1,1,1,1,1,1,1,1,2,2,2,2,1,0,0,0,1
+  db 1,1,1,1,1,1,2,2,2,3,2,1,0,0,0,1,2,2,2,2,2,1,1,0,0,0,0,0,0,0,0,1,2,2,2,2,1,0,0,0
+  db 0,0,0,0,0,1,1,1,2,3,2,1,0,0,0,1,1,2,2,2,2,1,0,0,0,0,0,0,0,0,0,0,1,2,2,2,2,1,0,0
+  db 0,0,0,0,0,0,0,1,2,3,2,2,1,0,0,1,0,0,2,2,2,1,0,0,0,0,0,0,0,0,0,0,0,1,2,2,2,1,0,0
+  db 1,0,0,0,0,0,0,1,2,3,3,2,1,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,2,1,0,0
+  db 2,1,0,0,0,0,0,1,2,2,3,2,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+  db 2,2,1,1,0,0,0,0,1,2,3,2,2,1,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  db 2,2,2,2,1,0,0,0,1,2,2,3,2,1,1,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  db 2,2,2,2,1,0,0,0,0,1,2,3,2,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  db 2,2,2,2,1,0,0,0,0,0,1,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0
+  db 3,3,2,2,2,1,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,1,0,0,0
+  db 3,3,2,2,2,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,0,0,0
+  db 3,3,2,2,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,0,0
+  db 3,3,3,2,2,2,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,0
+  db 3,3,3,2,2,2,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1
+  db 3,3,3,2,2,2,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,0,0,0,0
+  db 3,3,3,2,2,2,2,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0
+  db 3,3,3,2,2,2,2,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,0,0,0,0,0,0
+  db 3,3,3,3,2,2,2,2,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0
+  db 3,3,3,3,2,2,2,2,1,1,1,1,1,1,1,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  db 3,3,3,3,2,2,2,2,1,1,1,1,1,1,1,1,1,0,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  db 3,3,3,3,2,3,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  db 3,3,3,3,2,3,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  db 3,3,3,3,3,3,3,2,2,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  db 4,3,3,3,4,3,3,3,2,2,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  db 4,4,4,4,4,4,3,3,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  db 4,4,4,4,4,4,3,3,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0
+
+
+
+

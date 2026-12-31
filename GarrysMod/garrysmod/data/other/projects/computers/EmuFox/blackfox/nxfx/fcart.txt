@@ -1,0 +1,1119 @@
+//==============================================================================
+// Pong for BlackFOX
+//
+// (C) Black Phoenix
+//==============================================================================
+
+//= Cartridge header (BlackFOX format) =========================================
+db 2,0,8,programsize,4607832,1,programsize,0;
+
+//= Cartridge loader ===========================================================
+Cartridge_Loader:
+  cmp ESP,131072; //Check if game console is BlackFox
+  jl Saturn_ErrorMessage;
+  mov #Cartridge_ESP,ESP; //Remember stack position
+
+  lea EBX,#VIDEO_PROGRAM.START;
+  lea ECX,#VIDEO_PROGRAM.END;
+  mov EAX,3; int BIOS_SetVideoMode;//(3,datastart,dataend)
+  mov FS:#65535,1; //Turn on GPU
+
+  jmp Main;
+
+Cartridge_ReturnToBIOS:
+  mov ESP,#Cartridge_ESP;
+retf;
+
+alloc Cartridge_ESP;
+
+//Error message if ran on older Saturn game console
+string Saturn_ErrorMessage.Text,'You need BlackFOX game consoleto run this game!';
+Saturn_ErrorMessage:
+  mov EAX,65536; mov ESI,Saturn_ErrorMessage.Text;
+  @WriteLoop:
+    mov #EAX,#ESI;   inc EAX; inc ESI;
+    mov #EAX,000911; inc EAX; cmp #ESI,0;
+  jne @WriteLoop;
+int 1; //This causes shutdown on old hardware
+
+
+//== Main game loop ============================================================
+Main:
+  //Do some initializatio?
+  
+Main_Loop:
+  call Draw_Logo; //Draw logo
+
+  @Logo_Loop:
+    bit KS:#4,2; jnz Cartridge_ReturnToBIOS; //B exits logo
+  bit KS:#4,3; jz @Logo_Loop; //START starts game
+
+  call Game_Main;
+jmp Main_Loop;
+
+
+
+
+//= Game rendering =============================================================
+Draw_Logo:
+  timer FS:#Data.TimeOffset;
+  mov FS:#Data.Screen,1;
+  mov FS:#0,FS:#0;
+ret
+
+Draw_Game:
+  timer FS:#Data.TimeOffset;
+  mov FS:#Data.Screen,2;
+  mov FS:#0,FS:#0;
+ret
+
+define Data.Screen,4096;
+define Data.Playing,4097;
+define Data.StartTime,4098;
+define Data.TimeOffset,4099;
+define Data.CurrentPos,4100;
+define Data.Rate,4101;
+define Data.Player1.Score,4102;
+define Data.Player2.Score,4103;
+define Data.Player1.InfoMessage1,4104;
+define Data.Player2.InfoMessage1,4105;
+define Data.Player1.InfoMessage2,4106;
+define Data.Player2.InfoMessage2,4107;
+define Data.Arrows1,4108;
+define Data.Arrows2,4108;
+
+alloc Local.CurrentPos;
+alloc KeyPressed;
+alloc AutoPlay;
+alloc SongRate;
+alloc LastMsg1Time;
+alloc ArrowsInRow;
+alloc Multiplier;
+
+//HL2_Song14
+//Arrows: 210
+//Length: 158 sec
+//Arrows/sec: 1.4
+//Arrow rate: 96
+//Normal score: 600,000
+
+
+//= Game logic =================================================================
+Game_Main:
+  mov #SongRate,96;//256; //Skill level
+
+  //Draw the game
+  call Draw_Game;
+  call Song.Load;
+  call Song.GetReady;
+  call Song.Play;
+  
+  mov #AutoPlay,1;
+
+  //Set higher CPU speed
+  mov EAX,7000; int ACPI_SetCPU0Speed;
+
+  Game_Loop:
+    //Get current target arrow to be pressed
+    mov ESI,SongData;
+    add ESI,#Local.CurrentPos;
+    add ESI,#Local.CurrentPos;
+    
+    //Check if we should use next arrow
+    timer ECX; sub ECX,FS:#Data.StartTime;
+    neg ECX; mul ECX,FS:#Data.Rate; //Current Y time offset
+    add ECX,96; //offset of top bar thing
+    
+    mov EBX,#ESI;
+    mul EBX,FS:#Data.Rate;
+    add EBX,ECX;
+
+    cmp EBX,70;
+    jg @NoNextArrow;
+      add ESI,2;
+      inc #Local.CurrentPos;
+      inc #ArrowsInRow;
+      
+      cmp #KeyPressed,0;
+      jne @DidntMiss;
+        mov FS:#Data.Player1.InfoMessage1,6; //Missed
+        timer #LastMsg1Time;
+        
+        mov #ArrowsInRow,0;
+      
+      @DidntMiss:
+      mov #KeyPressed,0;
+    @NoNextArrow:
+    
+    //Check for bonus
+    call CheckBonusMultiplier;
+    
+    mov EBP,#ESI; //Note time
+    inc ESI;
+    
+    cmp #ESI,0; //End of song
+    je Game_EndSong;
+    
+    //EDX - correct time the key to be pressed
+    //#ESI - current key to be pressed
+    //1 - UP LEFT    -> UP
+    //2 - UP RIGHT   -> DOWN
+    //3 - CENTER     -> START
+    //4 - DOWN LEFT  -> A
+    //5 - DOWN RIGHT -> B
+    
+    cmp #AutoPlay,1; ce AutoPlay.Press;
+
+    cmp #AutoPlay,1;
+    je @NoUserInput;
+      cmp #ESI,1; ce Check.1;
+      cmp #ESI,2; ce Check.2;
+      cmp #ESI,3; ce Check.3;
+      cmp #ESI,4; ce Check.4;
+      cmp #ESI,5; ce Check.5;
+    @NoUserInput:
+    
+    mov EAX,#LastMsg1Time;
+    timer EBX;
+    sub EBX,EAX;
+    cmp EBX,1;
+    jl @NoInfo1Clear;
+      mov FS:#Data.Player1.InfoMessage1,0;
+      mov FS:#0,FS:#0;
+    @NoInfo1Clear:
+
+  jmp Game_Loop;
+//  bit KS:#4,2; jz Game_Loop;
+ret //Return back to logo
+
+Game_EndSong:
+//  call Song.Load;
+//  call Song.Play;
+  timer FS:#Data.StartTime;
+  mov FS:#Data.Player1.InfoMessage2,10;
+  mov FS:#0,FS:#0;
+
+  mov EAX,5; int BIOS_Delay;
+  
+  timer FS:#Data.TimeOffset;
+  mov FS:#Data.Screen,3;
+  mov FS:#0,FS:#0;
+  
+//  mov EAX,5; int BIOS_Delay;
+  @EndGameLoop: bit KS:#4,1; jz @EndGameLoop;
+
+  timer FS:#Data.TimeOffset;
+  mov FS:#Data.Screen,2;
+  mov FS:#0,FS:#0;
+
+  call Song.Load;
+  call Song.GetReady;
+  call Song.Play;
+jmp Game_Loop;
+
+//string Info4, 'Combo! 2x';
+//string Info5, 'Combo! 4x';
+//string Info6, 'Combo! 8x!';
+//string Info7, 'Combo! 16x!!';
+//string Info8, 'Wow! 32x!!!';
+
+Combo.1: mov #Multiplier,2;  mov FS:#Data.Player1.InfoMessage2,4; jmp @EndCombo;
+Combo.2: mov #Multiplier,4;  mov FS:#Data.Player1.InfoMessage2,5; jmp @EndCombo;
+Combo.3: mov #Multiplier,8;  mov FS:#Data.Player1.InfoMessage2,6; jmp @EndCombo;
+Combo.4: mov #Multiplier,16; mov FS:#Data.Player1.InfoMessage2,7; jmp @EndCombo;
+Combo.5: mov #Multiplier,32; mov FS:#Data.Player1.InfoMessage2,8; jmp @EndCombo;
+
+CheckBonusMultiplier:
+  cmp #ArrowsInRow,8;   jl @NoCombo;
+  cmp #ArrowsInRow,16;  jl Combo.1;
+  cmp #ArrowsInRow,32;  jl Combo.2;
+  cmp #ArrowsInRow,64;  jl Combo.3;
+  cmp #ArrowsInRow,128; jl Combo.4;
+  cmp #ArrowsInRow,256; jl Combo.5;
+  @NoCombo:
+    mov FS:#Data.Player1.InfoMessage2,0;
+  @EndCombo:
+  
+  mov FS:#0,FS:#0;
+ret
+
+//Button checks
+Check.1: cmp KS:#2,0; jg  Press.Success; ret
+Check.2: cmp KS:#2,0; jl  Press.Success; ret
+Check.3: bit KS:#4,3; jnz Press.Success; ret
+Check.4: bit KS:#4,1; jnz Press.Success; ret
+Check.5: bit KS:#4,2; jnz Press.Success; ret
+
+AutoPlay.Press:
+//  mov FS:#Data.Player1.InfoMessage2,9;
+//  mov FS:#0,FS:#0;
+  
+  call Press.Success;
+//  timer ECX; sub ECX,FS:#Data.StartTime;
+//  sub EDX,ECX; //Time remaining to note
+//  rand ECX;
+  
+//  cmp EBP,ECX;
+//  cl Press.Success;
+ret
+
+Display.1: mov FS:#Data.Player1.InfoMessage1,1; timer #LastMsg1Time; mov #ArrowsInRow,0; jmp @Display.End;
+Display.2: mov FS:#Data.Player1.InfoMessage1,2; timer #LastMsg1Time; mov #ArrowsInRow,0; jmp @Display.End;
+Display.3: mov FS:#Data.Player1.InfoMessage1,3; timer #LastMsg1Time; mov #ArrowsInRow,0; jmp @Display.End;
+Display.4: mov FS:#Data.Player1.InfoMessage1,4; timer #LastMsg1Time; jmp @Display.End;
+Display.5: mov FS:#Data.Player1.InfoMessage1,5; timer #LastMsg1Time; jmp @Display.End;
+  
+Press.Success:
+  cmp #KeyPressed,0;
+  jne @NoPressScore;
+    mov #KeyPressed,1;
+    
+    timer ECX; sub ECX,FS:#Data.StartTime;
+    sub EBP,ECX; //Time remaining to note
+    max EBP,0;
+    
+    mov EAX,2; //2 seconds - limit time before note
+    sub EAX,EBP; //Score = (2 - Time)
+    
+    mul EAX,2500; //Up to 5000 per note
+    
+    cmp EAX,-200; jl Display.1; //Too early
+    cmp EAX,1000; jl Display.2; //Poor
+    cmp EAX,2500; jl Display.3; //Good
+    cmp EAX,4000; jl Display.4; //Great
+    jmp Display.5; //Outstanding
+
+    @Display.End:
+    
+    mul EAX,#Multiplier; //Apply score multiplier
+    
+    add FS:#Data.Player1.Score,EAX;
+    mov FS:#0,FS:#0;
+  @NoPressScore:
+ret
+
+//Song.Pick:
+//
+//ret
+
+Song.Load:
+  //Must be some selection screen! :(
+  mov ESI,SongData;
+  lea EDI,FS:#Data.Arrows1;
+  @LoadSong:
+    mcopy 2;
+    cmp #ESI,0;
+    jne @LoadSong;
+    
+  
+  mov FS:#Data.Playing,0;
+  timer FS:#Data.StartTime;
+  mov FS:#Data.CurrentPos,0;
+  mov #Local.CurrentPos,0;
+  mov FS:#Data.Rate,#SongRate;
+  
+  mov FS:#0,FS:#0;
+ret
+
+Song.GetReady:
+  mov FS:#Data.Playing,0;
+  timer FS:#Data.StartTime;
+  mov FS:#Data.CurrentPos,0;
+  mov FS:#Data.Rate,#SongRate;
+  
+  mov FS:#Data.Player1.InfoMessage1,0;
+  mov FS:#Data.Player1.InfoMessage2,1; //Get ready
+  mov FS:#0,FS:#0;
+  
+  mov EAX,3; int BIOS_Delay;
+  
+  mov FS:#Data.Player1.InfoMessage2,2; //GO!
+  mov FS:#0,FS:#0;
+  
+  mov EAX,1; int BIOS_Delay;
+  
+  mov FS:#Data.Player1.InfoMessage2,0;
+  mov FS:#0,FS:#0;
+ret
+
+Song.Play:
+  mov FS:#Data.Playing,1;
+  timer FS:#Data.StartTime;
+  mov FS:#Data.CurrentPos,0;
+  mov #Local.CurrentPos,0;
+  mov FS:#Data.Rate,#SongRate;
+  
+  mov FS:#Data.Player1.Score,0;
+  mov FS:#Data.Player2.Score,0;
+
+  mov FS:#0,FS:#0;
+  
+  mov #Multiplier,1;
+ret
+
+SongData:
+
+##include## songdata.txt
+
+
+
+
+
+//HL1_Song15
+db 3.10,5
+db 3.30,4
+db 4.40,1
+db 5.50,5
+db 6.80,4
+db 7.70,1
+db 7.80,4
+db 7.90,5
+db 8.10,5
+db 9.40,4
+db 10.00,4
+db 10.40,1
+db 12.70,2
+db 13.60,5
+db 14.40,1
+db 15.10,1
+db 18.40,4
+db 18.70,1
+db 18.80,1
+db 19.50,1
+db 20.40,2
+db 20.50,2
+db 20.70,1
+db 20.80,5
+db 21.10,3
+db 21.80,2
+db 22.00,2
+db 22.30,2
+db 22.40,1
+db 22.90,2
+db 23.00,1
+db 23.20,1
+db 23.30,2
+db 23.50,2
+db 23.60,2
+db 23.60,1
+db 23.80,1
+db 24.10,3
+db 24.20,2
+db 24.30,2
+db 24.40,4
+db 24.70,4
+db 24.80,1
+db 25.20,1
+db 25.30,3
+db 25.40,2
+db 25.60,2
+db 25.70,1
+db 25.80,1
+db 25.90,4
+db 26.00,4
+db 26.20,4
+db 26.50,5
+db 26.60,5
+db 27.10,1
+db 27.20,2
+db 27.20,1
+db 27.30,4
+db 27.40,2
+db 27.50,4
+db 27.60,3
+db 27.70,2
+db 27.80,5
+db 28.10,2
+db 28.20,5
+db 28.30,2
+db 28.40,5
+db 28.40,5
+db 28.60,2
+db 28.70,3
+db 28.90,5
+db 29.00,5
+db 29.50,2
+db 29.60,4
+db 30.10,4
+db 30.20,3
+db 30.70,3
+db 30.80,1
+db 31.30,4
+db 31.40,1
+db 31.90,3
+db 32.50,1
+db 32.50,2
+db 32.80,4
+db 32.90,5
+db 33.00,1
+db 33.10,3
+db 33.10,3
+db 33.20,4
+db 33.40,5
+db 33.40,4
+db 33.70,3
+db 33.80,2
+db 34.30,1
+db 34.40,2
+db 34.60,3
+db 34.60,2
+db 34.80,4
+db 34.90,4
+db 35.00,5
+db 35.20,3
+db 35.30,1
+db 35.30,5
+db 35.50,3
+db 35.60,3
+db 35.60,2
+db 35.80,3
+db 35.90,3
+db 36.10,3
+db 36.20,5
+db 36.50,1
+db 36.70,1
+db 36.80,3
+db 36.80,2
+db 36.90,2
+db 37.00,5
+db 37.10,1
+db 37.30,2
+db 37.40,1
+db 37.60,3
+db 37.70,4
+db 37.90,3
+db 37.90,1
+db 38.00,4
+db 38.20,3
+db 38.30,4
+db 38.80,4
+db 38.90,5
+db 38.90,1
+db 39.10,2
+db 39.20,3
+db 39.30,5
+db 39.40,5
+db 39.50,1
+db 39.70,5
+db 39.80,4
+db 40.00,4
+db 40.10,2
+db 40.30,3
+db 40.40,4
+db 40.40,5
+db 40.60,5
+db 40.70,3
+db 40.90,1
+db 41.00,1
+db 41.20,4
+db 41.30,3
+db 41.50,5
+db 41.60,5
+db 42.00,3
+db 42.10,5
+db 42.20,4
+db 42.40,4
+db 42.50,1
+db 42.50,4
+db 42.70,5
+db 42.80,1
+db 42.90,2
+db 43.30,5
+db 43.30,4
+db 43.60,5
+db 43.70,1
+db 43.90,4
+db 44.00,4
+db 44.80,3
+db 44.90,3
+db 44.90,3
+db 45.10,3
+db 45.20,1
+db 45.20,1
+db 45.40,4
+db 45.50,2
+db 46.00,4
+db 46.30,3
+db 46.40,2
+db 46.80,3
+db 47.20,2
+db 47.30,3
+db 47.50,5
+db 47.60,1
+db 48.10,1
+db 48.20,4
+db 48.70,3
+db 48.80,2
+db 48.80,3
+db 48.90,5
+db 49.60,2
+db 49.70,1
+db 49.90,1
+db 50.20,4
+db 50.20,4
+db 50.80,1
+db 50.80,3
+db 51.10,4
+db 51.20,5
+db 51.60,1
+db 51.70,1
+db 51.80,5
+db 52.00,3
+db 52.10,4
+db 52.30,4
+db 52.40,2
+db 52.90,4
+db 53.00,4
+db 53.90,5
+db 54.40,3
+db 54.70,1
+db 55.30,2
+db 55.30,1
+db 55.60,3
+db 55.90,5
+db 56.40,3
+db 56.50,1
+db 56.60,5
+db 56.80,4
+db 56.90,1
+db 56.90,1
+db 57.10,2
+db 57.20,4
+db 57.40,4
+db 57.70,5
+db 57.70,2
+db 58.00,3
+db 58.00,5
+db 58.30,5
+db 58.80,2
+db 59.20,1
+db 59.30,5
+db 59.30,2
+db 59.50,5
+db 59.80,5
+db 59.90,3
+db 60.10,1
+db 60.10,5
+db 60.40,3
+db 60.40,4
+db 60.70,5
+db 60.80,3
+db 61.00,4
+db 61.10,2
+db 61.30,2
+db 61.40,3
+db 61.60,4
+db 61.70,5
+db 61.90,2
+db 62.20,5
+db 62.30,3
+db 62.50,4
+db 62.60,5
+db 62.90,4
+db 63.10,2
+db 63.20,3
+db 63.40,4
+db 63.70,3
+db 63.80,4
+db 64.00,4
+db 64.30,2
+db 64.40,2
+db 64.60,4
+db 64.70,3
+db 64.90,3
+db 65.00,1
+db 65.30,3
+db 65.50,2
+db 65.60,3
+db 65.80,3
+db 65.90,3
+db 66.10,4
+db 66.20,2
+db 66.70,1
+db 66.80,3
+db 67.00,5
+db 67.30,2
+db 67.40,2
+db 67.70,3
+db 67.90,5
+db 68.00,3
+db 68.20,3
+db 68.20,3
+db 68.50,1
+db 68.60,5
+db 68.60,4
+db 68.70,1
+db 69.10,4
+db 70.10,5
+db 70.40,2
+db 70.60,4
+db 70.70,5
+db 70.80,5
+db 71.20,5
+db 71.30,5
+db 71.50,3
+db 72.10,5
+db 72.20,2
+db 72.40,5
+db 72.50,4
+db 72.50,1
+db 72.70,4
+db 72.80,1
+db 72.90,1
+db 73.00,2
+db 73.60,2
+db 73.70,2
+db 73.90,2
+db 74.00,4
+db 74.20,1
+db 74.30,5
+db 74.50,3
+db 74.60,4
+db 74.70,4
+db 74.80,1
+db 74.80,1
+db 74.90,1
+db 75.10,4
+db 75.20,2
+db 76.00,5
+db 76.10,3
+db 76.10,3
+db 76.30,3
+db 76.90,5
+db 77.00,4
+db 77.50,1
+db 77.60,3
+db 78.40,2
+db 78.50,2
+db 78.50,3
+db 78.70,3
+db 79.20,5
+db 79.40,3
+db 79.60,1
+db 79.60,1
+db 79.70,5
+db 79.90,4
+db 80.30,2
+db 80.50,5
+db 80.80,5
+db 81.10,1
+db 81.40,3
+db 81.40,1
+db 81.70,1
+db 81.80,3
+db 82.10,5
+db 82.30,1
+db 82.50,2
+db 82.70,2
+db 83.20,2
+db 83.30,1
+db 83.50,4
+db 83.80,1
+db 84.00,4
+db 84.10,4
+db 84.40,4
+db 84.50,2
+db 84.50,3
+db 84.70,3
+db 85.00,1
+db 85.10,4
+db 85.10,3
+db 85.30,5
+db 85.40,4
+db 85.50,2
+db 85.60,5
+db 85.70,4
+db 85.90,4
+db 86.10,4
+db 86.20,3
+db 86.30,4
+db 86.50,1
+db 86.60,4
+db 87.10,4
+db 87.30,1
+db 87.40,1
+db 87.70,5
+db 87.80,4
+db 88.00,1
+db 88.30,2
+db 88.80,2
+db 88.90,5
+db 89.20,2
+db 89.30,1
+db 89.50,1
+db 89.80,2
+db 90.40,2
+db 91.00,1
+db 91.10,4
+db 91.30,2
+db 91.30,1
+db 91.60,5
+db 91.60,3
+db 91.90,3
+db 92.30,4
+db 92.80,1
+db 92.90,2
+db 93.10,3
+db 93.40,1
+db 93.40,1
+db 93.60,4
+db 93.70,4
+db 94.00,5
+db 94.00,5
+db 94.30,1
+db 94.60,2
+db 94.70,5
+db 94.70,4
+db 94.90,3
+db 95.00,5
+db 95.20,3
+db 95.30,5
+db 95.30,2
+db 95.50,5
+db 95.70,1
+db 95.80,2
+db 95.80,1
+db 96.10,4
+db 96.20,5
+db 96.40,5
+db 96.40,5
+db 96.50,3
+db 96.70,1
+db 97.60,4
+db 97.70,5
+db 97.80,3
+db 97.90,1
+db 98.20,1
+db 98.30,3
+db 98.40,4
+db 98.50,3
+db 98.80,2
+db 98.80,3
+db 99.10,1
+db 100.00,1
+db 100.10,4
+db 100.30,1
+db 100.90,4
+db 100.90,5
+db 101.20,2
+db 101.50,2
+db 102.40,4
+db 102.70,1
+db 103.00,4
+db 103.20,1
+db 103.40,1
+db 103.60,5
+db 103.70,3
+db 103.70,5
+db 103.90,2
+db 104.00,3
+db 104.30,4
+db 104.50,5
+db 104.60,5
+db 104.70,3
+db 104.90,4
+db 105.10,1
+db 105.20,2
+db 105.40,5
+db 105.70,3
+db 105.80,3
+db 106.00,3
+db 106.10,1
+db 106.30,1
+db 106.70,2
+db 107.00,3
+db 107.20,5
+db 107.30,1
+db 107.40,5
+db 107.50,4
+db 107.60,2
+db 107.80,1
+db 107.90,3
+db 108.00,3
+db 108.20,3
+db 108.40,2
+db 108.50,1
+db 108.50,5
+db 108.70,3
+db 108.80,2
+db 111.10,3
+db 111.50,1
+db 111.80,3
+db 112.50,2
+db 112.60,4
+db 113.30,4
+db 113.40,5
+db 113.50,2
+db 113.60,1
+db 113.90,2
+db 114.10,3
+db 114.30,5
+db 114.50,3
+db 114.90,3
+db 115.00,4
+db 115.90,1
+db 116.30,2
+db 116.50,1
+db 116.70,3
+db 116.90,3
+db 117.30,3
+db 117.40,2
+db 0,0
+
+
+//HL2_Song14
+db 0.00,1
+db 0.60,1
+db 0.80,2
+db 1.30,3
+db 1.90,1
+db 2.40,1
+db 3.00,1
+db 3.50,1
+db 4.10,2
+db 4.70,2
+db 5.20,3
+db 5.80,1
+db 7.10,5
+db 7.70,4
+db 8.20,4
+db 8.80,5
+db 10.10,1
+db 10.70,1
+db 11.20,2
+db 11.80,2
+db 12.40,3
+db 12.90,3
+db 13.70,4
+db 14.20,5
+db 14.80,4
+db 15.40,3
+db 15.90,4
+db 16.50,5
+db 17.30,4
+db 17.80,2
+db 19.10,1
+db 19.60,2
+db 20.20,1
+db 20.80,3
+db 21.30,3
+db 21.80,3
+db 22.40,4
+db 23.00,5
+db 24.30,4
+db 24.80,1
+db 25.40,3
+db 26.00,1
+db 26.50,3
+db 27.10,2
+db 27.70,4
+db 28.30,2
+db 28.80,4
+db 29.30,3
+db 29.90,2
+db 30.40,3
+db 31.00,2
+db 31.60,4
+db 32.10,1
+db 32.70,4
+db 33.20,1
+db 33.80,2
+db 34.40,4
+db 34.90,2
+db 35.50,3
+db 36.40,3
+db 37.00,4
+db 37.50,4
+db 38.80,2
+db 39.40,1
+db 40.00,4
+db 40.50,1
+db 42.90,2
+db 43.50,4
+db 44.00,3
+db 47.50,4
+db 48.00,2
+db 48.90,1
+db 49.40,2
+db 50.00,5
+db 50.80,4
+db 51.30,5
+db 51.90,4
+db 52.40,2
+db 53.00,1
+db 53.60,3
+db 55.20,3
+db 55.80,1
+db 56.70,2
+db 57.50,1
+db 58.20,2
+db 58.80,1
+db 59.70,2
+db 60.20,3
+db 60.80,3
+db 61.40,3
+db 62.30,1
+db 62.90,2
+db 63.40,1
+db 64.20,2
+db 64.70,1
+db 65.50,2
+db 66.00,3
+db 66.60,3
+db 67.10,3
+db 67.90,4
+db 68.50,5
+db 69.00,4
+db 69.60,5
+db 70.10,4
+db 70.70,5
+db 71.30,5
+db 71.80,4
+db 73.30,5
+db 73.90,4
+db 74.40,5
+db 76.10,4
+db 76.70,2
+db 77.60,1
+db 78.70,2
+db 79.30,1
+db 80.60,2
+db 81.10,1
+db 82.70,2
+db 83.90,1
+db 85.10,3
+db 85.60,1
+db 86.20,3
+db 86.70,4
+db 88.70,1
+db 91.20,3
+db 91.80,5
+db 93.60,2
+db 94.20,3
+db 94.70,4
+db 95.30,2
+db 95.90,3
+db 96.40,5
+db 97.00,3
+db 97.50,4
+db 98.10,3
+db 98.60,2
+db 99.30,3
+db 100.00,4
+db 100.50,3
+db 101.10,5
+db 101.60,3
+db 102.50,5
+db 103.00,3
+db 103.70,4
+db 104.20,3
+db 104.80,5
+db 105.30,3
+db 105.90,4
+db 106.50,2
+db 107.00,1
+db 107.60,2
+db 111.50,1
+db 112.10,2
+db 113.70,2
+db 114.30,3
+db 115.40,3
+db 116.20,4
+db 119.30,4
+db 119.90,5
+db 120.50,4
+db 121.60,5
+db 122.10,4
+db 122.70,5
+db 123.20,4
+db 123.80,4
+db 124.30,5
+db 124.80,5
+db 125.70,4
+db 126.20,4
+db 126.80,5
+db 127.40,4
+db 127.90,2
+db 128.40,1
+db 129.00,3
+db 130.20,4
+db 130.70,3
+db 132.80,1
+db 133.30,2
+db 136.40,3
+db 137.60,4
+db 138.10,5
+db 138.90,2
+db 139.50,3
+db 141.90,4
+db 142.50,2
+db 143.00,3
+db 143.60,5
+db 144.10,4
+db 144.70,3
+db 145.20,2
+db 145.80,4
+db 146.30,3
+db 147.20,5
+db 148.00,2
+db 148.60,4
+db 149.20,2
+db 149.70,3
+db 150.30,4
+db 151.20,5
+db 151.80,4
+db 152.70,3
+db 153.30,2
+db 153.80,4
+db 154.40,3
+db 154.90,2
+db 155.50,3
+db 156.00,1
+db 156.60,2
+db 157.20,3
+db 0,0
+
+
+////////////
+db 0.00,1
+db 0.60,1
+db 0.80,3
+db 1.30,4
+db 1.90,4
+db 2.40,1
+db 3.00,1
+db 3.50,2
+db 4.10,2
+db 4.70,1
+db 5.20,2
+db 5.80,1
+db 7.10,2
+db 7.70,3
+db 8.20,3
+db 8.80,1
+db 10.10,2
+db 10.70,4
+db 11.20,5
+db 11.80,5
+db 12.40,5
+db 12.90,4
+db 13.70,4
+db 14.20,4
+db 14.80,5
+db 15.40,4
+db 15.90,3
+db 16.50,1
+db 17.30,2
+db 17.80,3
+db 19.10,4
+db 0,0
+
+
+
+//= FoxBIOS API ================================================================
+##include## ../bios/fbios_api.txt
+
+//= Video program ==============================================================
+VIDEO_PROGRAM.START:
+##include## vcart_dump.txt
+VIDEO_PROGRAM.END:

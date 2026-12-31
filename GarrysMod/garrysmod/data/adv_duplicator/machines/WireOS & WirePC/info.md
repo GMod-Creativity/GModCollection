@@ -16,11 +16,12 @@
 - Source: https://web.archive.org/web/20100709174627/http://www.wiremod.com/forum/full-scale-projects/732-wireos-wirepc.html
 - Source: https://web.archive.org/web/20090211151018/http://fileserver.forest-tm.com/misc/wireos.txt
 - Source: https://web.archive.org/web/20110502052600/http://www.wiremod.com:80/forum/finished-contraptions/23268-uh-everything.html
+- Source: https://disk.yandex.ru/d/x2WU-YEuxfGZ6
 - Source Accessed (dd-mm-yyyy): 31-12-2026
 
 ## Description
 
-> GModCollection Comment: `cpuchip/wireos.txt` is the code of WireOS 4 for the Wire CPU. `wireos_1.txt` is a computer that already has WireOS 4 on it, for the first Advanced Duplicator. It was saved by dlb1 on 26-08-2009 and shared by ben1066.
+> GModCollection Comment: `cpuchip/wireos.txt` is the code of WireOS 4 for the Wire CPU. `wireos_1.txt` is a computer that already has WireOS 4 on it, for the first Advanced Duplicator. It was saved by dlb1 on 26-08-2009 and shared by ben1066. `cpuchip/beta/wireos.txt` is the code of WireOS 4 Beta, the version that is on this computer. It comes from Black Phoenix's [EmuFox emulator](https://gmod-creativity.github.io/GModCollection/creation/emufox-2f951f/).
 >
 > The other downloads (WireOS 4.2, WireOS 5 and the pre-built computer) and the pictures from the topic are missing, also the wiring scheme.
 

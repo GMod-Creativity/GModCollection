@@ -1,0 +1,438 @@
+//==============================================================================
+// VectorBall 2009
+//
+// (C) Black Phoenix
+//==============================================================================
+
+
+//==============================================================================
+//-- Definitions for GPU commands ----------------------------------------------
+//==============================================================================
+define Command.IsLogo,63488;
+define Command.Ball.X,63489;
+define Command.Ball.Y,63490;
+define Command.Ball.Z,63491;
+define Command.Ball.R,63492;
+
+define Command.Pad1.X,63493;
+define Command.Pad1.Y,63494;
+define Command.Pad1.S,63495;
+
+define Command.Pad2.X,63496;
+define Command.Pad2.Y,63497;
+define Command.Pad2.S,63498;
+
+define Command.Pad.WH,63499;
+
+define Command.Score1,63500;
+define Command.Score2,63501;
+define Command.ScoreS,63502;
+
+define Command.Hiscore,63503;
+define Command.DoFade,63504;
+define Command.DoFadeIntro,63505;
+
+define GPU.Halt,      65531;
+
+//= Cartridge header (BlackFOX format) =========================================
+db 2,0,8,programsize,4607832,1,programsize,0;
+//==============================================================================
+
+//==============================================================================
+//-- Cartridge loader ----------------------------------------------------------
+//==============================================================================
+Cartridge_Loader:
+  cmp ESP,131072; //Check if game console is BlackFox
+  jl Saturn_ErrorMessage;
+  mov #Cartridge_ESP,ESP; //Remember stack position
+  
+  lea EBX,#VIDEO_PROGRAM.START;
+  lea ECX,#VIDEO_PROGRAM.END;
+  mov EAX,3; int BIOS_SetVideoMode;//(3,datastart,dataend)
+  mov FS:#65535,1; //Turn on GPU
+
+Main_Loop:
+  call Game_Logo;
+  call Game_Main;
+jmp Main_Loop;
+
+Cartridge_Unload:
+  call Game_FadeInOut; //Fade out effect
+  mov ESP,#Cartridge_ESP;
+retf;
+
+alloc Cartridge_ESP;
+  
+//Error message if ran on older Saturn game console
+string Saturn_ErrorMessage.Text,'You need BlackFOX game consoleto run this game!';
+Saturn_ErrorMessage:
+  mov EAX,65536; mov ESI,Saturn_ErrorMessage.Text;
+  @WriteLoop:
+    mov #EAX,#ESI;   inc EAX; inc ESI;
+    mov #EAX,000911; inc EAX; cmp #ESI,0;
+  jne @WriteLoop;
+int 1; //This causes shutdown on old hardware
+
+//==============================================================================
+//-- Game code -----------------------------------------------------------------
+//==============================================================================
+GameID:   db 'VBLL'; //Unique game ID
+GameData: alloc Highscore;
+          alloc 11;
+
+//-- This routine displays logo and waits for START key to be pressed ----------
+Game_Logo:
+  //Show logo
+  //mov FS:#Command.DoFadeIntro,1;
+  mov FS:#Command.IsLogo,1;
+  mov FS:#0,FS:#0;
+  
+  //Load highscore
+  lea EAX,#GameID; lea EBX,#GameData;
+  int BIOS_LoadBlock;//(name,blockptr)
+
+  mov FS:#Command.Hiscore,#Highscore;
+  mov FS:#0,FS:#0;
+  
+  //Loop inside logo till B or START is pressed
+  Logo_Loop: 
+    bit KS:#4,2; jnz Cartridge_Unload;
+  bit KS:#4,3; jz Logo_Loop;
+  
+  call Game_FadeInOut;
+  
+  //Show game
+  mov FS:#Command.IsLogo,0;
+  mov FS:#0,FS:#0;
+ret
+
+//-- Fade out and back in (1+1 seconds) ----------------------------------------
+Game_FadeInOut: //Perform fadein/fadeout function
+  mov FS:#Command.DoFade,1; //Do a fadeout effect
+  mov FS:#0,FS:#0;
+  int BIOS_Idle;
+
+  timer EAX;
+  @WaitLoop: timer EBX; sub EBX,EAX; cmp EBX,0.8; jl @WaitLoop;
+ret
+
+//-- WireFI Gun support --------------------------------------------------------
+WireFI_Gun.Base:  db 0; //[ID]
+WireFI_Gun.Shoot: db 0; //[SHOOT]
+                  db 0;
+                  db 0;
+                  db 0;
+                  db 0;
+                  db 0;
+                  db 0;
+
+WireFI_Gun.CheckWireless:
+  mov EAX,3;
+  int WireFI_GetChannelByDevice;//(device)
+  
+  cmp EAX,0; je @NoGun;
+    push EAX;
+    
+    mov EAX,2;
+    pop EBX;
+    int WireFI_SetRadioMasterChannel;//(radioid,channel)
+
+    mov EAX,2;
+    lea EBX,#WireFI_Gun.Base;
+    mov ECX,0;
+    int WireFI_SetRadioMasterParams;//(radioid,sendblock,receiveblock)
+  ret;
+    
+  @NoGun:
+    //WireFI_SetRadioMaster(radioid,channel)
+    mov EAX,2;
+    mov EBX,0;
+    int 136;
+  ret;
+
+//==============================================================================
+Game_Main:
+  //Clear GPU variables to zero
+  mov FS:#Command.Ball.X,0;
+  mov FS:#Command.Ball.Y,0;
+  mov FS:#Command.Ball.Z,0;
+  mov FS:#Command.Ball.R,0.2; //Radius of ball
+
+  mov FS:#Command.Pad1.X,0;
+  mov FS:#Command.Pad1.Y,0;
+  mov FS:#Command.Pad1.S,0;
+  mov FS:#Command.Pad2.X,0;
+  mov FS:#Command.Pad2.Y,0;
+  mov FS:#Command.Pad2.S,0;
+
+  mov FS:#Command.Score1,0;
+  mov FS:#Command.Score2,0;
+  mov FS:#Command.ScoreS,0;
+  mov FS:#Command.Pad.WH,0.5; //Pad size
+  mov FS:#65535,1;
+  
+  mov #Score1,0; mov #Score2,0;
+  mov #AI.Speed,0.5;
+  
+  vmov Pos_Pad1,0;
+  vmov Pos_Pad2,0;
+  call ResetGame;
+  
+  mov EAX,7000;
+  int ACPI_SetCPU0Speed;//(speed)
+
+  call WireFI_Gun.CheckWireless;
+
+  Game_Loop:
+    //WireFI Gun support
+    rand #WireFI_Gun.Shoot;
+
+    //Set game speed
+    mov #dT,0.01; mov #dT2,0.07;
+    cmp KS:#272,0; je @DefSpeed;
+      mov #dT,0.015;
+    @DefSpeed:
+
+    //Check for second player
+    cmp KS:#272,0; jne Game.SecondUser_Input;
+
+    //Process AI
+    cmp #Pos_Ball.Z,0.5;
+    jl Game.No_AI;
+      cmp #Pos_Pad2.x,#Pos_Ball.x;
+      mov EAX, 1; cl _AI.X;
+      mov EAX,-1; cg _AI.X;
+    
+      cmp #Pos_Pad2.y,#Pos_Ball.y;
+      mov EAX, 1; cl _AI.Y;
+      mov EAX,-1; cg _AI.Y;
+    Game.No_AI:
+    
+    //Process ourselves
+    vmode 2;
+    //mov #Pos_Pad1.X,KS:#1;
+    //mov #Pos_Pad1.Y,KS:#2;
+    mov EAX,KS:#1;
+    mov EBX,KS:#2;
+    neg EBX;
+    
+    mul #Pos_Pad1.X,0.8; mul EAX,0.2; add #Pos_Pad1.X,EAX;
+    mul #Pos_Pad1.Y,0.8; mul EBX,0.2; add #Pos_Pad1.Y,EBX;
+    
+    //Process movement
+    vmov dPos_Pad1, Pos_Pad1;
+    vsub dPos_Pad1,pPos_Pad1;
+    vmov pPos_Pad1, Pos_Pad1;
+    
+    vmov dPos_Pad2, Pos_Pad2;
+    vsub dPos_Pad2,pPos_Pad2;
+    vmov pPos_Pad2, Pos_Pad2;
+    
+    //Process effects
+    sub #Shade.Pad1,#dT2;
+    sub #Shade.Pad2,#dT2;
+    sub #Shade.Score,#dT2;
+
+    //Clamp movement
+    max #Pos_Pad1.X,-0.75; max #Pos_Pad1.Y,-0.75;
+    min #Pos_Pad1.X, 0.75; min #Pos_Pad1.Y, 0.75;
+
+    max #Pos_Pad2.X,-0.75; max #Pos_Pad2.Y,-0.75;
+    min #Pos_Pad2.X, 0.75; min #Pos_Pad2.Y, 0.75;
+    
+    max #Shade.Pad1,0;
+    max #Shade.Pad2,0;
+    max #Shade.Score,0;
+    
+    //Process game
+    vmode 3;
+    vmov Temp_Vec,Vel_Ball;
+    vmul Temp_Vec,#dT;
+    vadd Pos_Ball,Temp_Vec;
+
+    //Bounce
+    vmode 2;
+    cmp #Pos_Ball.X,-0.8; cl _vBounce.X;
+    cmp #Pos_Ball.X, 0.8; cg _vBounce.X;
+    
+    cmp #Pos_Ball.Y,-0.8; cl _vBounce.Y;
+    cmp #Pos_Ball.Y, 0.8; cg _vBounce.Y;
+    
+    cmp #Pos_Ball.Z,0; cl _Check.1;
+    cmp #Pos_Ball.Z,1; cg _Check.2;
+    
+    //Update graphics
+    mov FS:#Command.Ball.X,#Pos_Ball.X;
+    mov FS:#Command.Ball.Y,#Pos_Ball.Y;
+    mov FS:#Command.Ball.Z,#Pos_Ball.Z;
+    mov FS:#Command.Ball.R,0.2; //Radius of ball
+
+    mov FS:#Command.Pad1.X,#Pos_Pad1.X;
+    mov FS:#Command.Pad1.Y,#Pos_Pad1.Y;
+    mov FS:#Command.Pad1.S,#Shade.Pad1;
+    mov FS:#Command.Pad2.X,#Pos_Pad2.X;
+    mov FS:#Command.Pad2.Y,#Pos_Pad2.Y;
+    mov FS:#Command.Pad2.S,#Shade.Pad2;
+    
+    mov FS:#Command.Score1,#Score1;
+    mov FS:#Command.Score2,#Score2;
+    mov FS:#Command.ScoreS,#Shade.Score;
+    mov FS:#Command.Pad.WH,0.5; //Pad size
+
+    mov FS:#GPU.Halt,0;
+    mov FS:#65535,1; //Use this to flush instead
+    
+    //Check if game is over (Score2 - Score1 > 3)
+    cmp KS:#272,0; jne @NoOverCheck;
+      mov EAX,#Score2; sub EAX,#Score1;
+      cmp EAX,3; jg Game_Over;
+    @NoOverCheck:
+  bit KS:#4,2; jz Game_Loop;
+  
+Game_Over:
+  call Game_FadeInOut;
+ret
+
+//= Game logic =================================================================
+_Check.1: //Check if player 1 got a miss
+  //X axis collision with pad
+  mov EAX,#Pos_Pad1.X; mov EBX,EAX;
+  sub EAX,0.40; add EBX,0.40;
+
+  cmp #Pos_Ball.X,EAX; jl _Reset.1;
+  cmp #Pos_Ball.X,EBX; jg _Reset.1;
+  
+  //Y axis collision with pad
+  mov EAX,#Pos_Pad1.Y; mov EBX,EAX;
+  sub EAX,0.40; add EBX,0.40; //Calculate bounds
+
+  cmp #Pos_Ball.Y,EAX; jl _Reset.1;
+  cmp #Pos_Ball.Y,EBX; jg _Reset.1;
+  
+  vmov TempVelVec,dPos_Pad1;
+  vmul TempVelVec,20;
+  vadd Vel_Ball,TempVelVec;
+  call _vBounce.Z;
+  mov #Shade.Pad1,0.5;
+ret
+  
+_Check.2: //Check if player 2 got a miss
+  //X axis collision with pad
+  mov EAX,#Pos_Pad2.X; mov EBX,EAX;
+  sub EAX,0.40; add EBX,0.40;
+
+  cmp #Pos_Ball.X,EAX; jl _Reset.2;
+  cmp #Pos_Ball.X,EBX; jg _Reset.2;
+
+  //Y axis collision with pad
+  mov EAX,#Pos_Pad2.Y; mov EBX,EAX;
+  sub EAX,0.40; add EBX,0.40; //Calculate bounds
+
+  cmp #Pos_Ball.Y,EAX; jl _Reset.2;
+  cmp #Pos_Ball.Y,EBX; jg _Reset.2;
+
+  vmov TempVelVec,dPos_Pad2;
+  vmul TempVelVec,20;
+  vadd Vel_Ball,TempVelVec;
+  call _vBounce.Z;
+  mov #Shade.Pad2,0.5;
+ret
+
+vec2f TempVelVec;
+
+_Reset.1:
+  call ResetGame;
+  inc #Score2;
+  mov #Shade.Score,1;
+ret
+
+_Reset.2:
+  call ResetGame;
+  inc #Score1;
+  mov #Shade.Score,1; //SFX
+  
+  cmp #Score1,#Highscore;
+  jl _NotHighscore;
+    mov #Highscore,#Score1;
+    //Save highscore
+    lea EAX,#GameID; lea EBX,#GameData;
+    int BIOS_SaveBlock;//(name,blockptr)
+  _NotHighscore:
+  
+  add #AI.Speed,0.1;
+ret
+
+//Process pad 2
+Game.SecondUser_Input:
+  vmode 2;
+  mov #Pos_Pad2.X,KS:#9; mul #Pos_Pad2.X,3.5;
+  mov #Pos_Pad2.Y,KS:#10; mul #Pos_Pad2.Y,3.5;
+  neg #Pos_Pad2.Y;
+jmp Game.No_AI;
+
+
+_vBounce.X:
+  neg #Vel_Ball.x;
+  min #Pos_Ball.x, 0.8;
+  max #Pos_Ball.x,-0.8;
+ret
+_vBounce.Y:
+  neg #Vel_Ball.y;
+  min #Pos_Ball.y, 0.8;
+  max #Pos_Ball.y,-0.8;
+ret
+_vBounce.Z:
+  neg #Vel_Ball.z;
+  min #Pos_Ball.z,1;
+  max #Pos_Ball.z,0;
+ret
+
+_AI.X:
+  mul EAX,#dT; mul EAX,#AI.Speed;
+  add #Pos_Pad2.X,EAX;
+ret
+_AI.Y:
+  mul EAX,#dT; mul EAX,#AI.Speed;
+  add #Pos_Pad2.Y,EAX;
+ret
+
+ResetGame:
+  vmov Pos_Ball,0;
+  mov #Pos_Ball.Z,0.9;
+  
+  mov EAX,#AI.Speed;
+  mul EAX,4;
+
+  rand #Vel_Ball.X; sub #Vel_Ball.X,0.5; mul #Vel_Ball.X,EAX;
+  rand #Vel_Ball.Y; sub #Vel_Ball.Y,0.5; mul #Vel_Ball.Y,EAX;
+  mov  #Vel_Ball.Z,-1.0;
+ret
+
+//= Command block ==============================================================
+vector2f Pos_Pad1; vector2f pPos_Pad1; vector2f dPos_Pad1;
+vector2f Pos_Pad2; vector2f pPos_Pad2; vector2f dPos_Pad2;
+
+vector3f Pos_Ball;
+vector3f Vel_Ball;
+
+vector3f Temp_Vec;
+
+//Shading visual effects
+alloc Shade.Pad1;
+alloc Shade.Pad2;
+alloc Shade.Score;
+
+//Scores and dT
+alloc Score1;
+alloc Score2;
+alloc dT; alloc dT2;
+alloc AI.Speed;
+
+
+//= FoxBIOS API ================================================================
+##include## ../bios/fbios_api.txt
+
+//= Video program ==============================================================
+VIDEO_PROGRAM.START:
+##include## vcart_dump.txt
+VIDEO_PROGRAM.END:

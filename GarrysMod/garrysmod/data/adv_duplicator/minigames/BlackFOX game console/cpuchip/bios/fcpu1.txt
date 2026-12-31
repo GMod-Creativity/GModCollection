@@ -1,0 +1,94 @@
+//------------------------------------------------------------------------------
+//
+// CPU1 Initialization Dummy
+//
+// Copyright (C) 2007-2009 by Black Phoenix
+//
+//------------------------------------------------------------------------------
+
+define BIOS_BASE,    311296; //BASE
+define BIOS_BASES0,  311295; //Stack offsets
+define BIOS_BASES1,  155647;
+define BIOS_BASEB1,  311296; //BASE + 0K
+define BIOS_BASEB2,  319488; //BASE + 8K
+define BIOS_BASEM0,  327552; //MEMORYTOP - 128 bytes
+define BIOS_BASEM1,  327552; //Magic values
+define BIOS_BASEM2,  327557;
+define BIOS_BASEM3,  327562;
+
+CPU1_Initialize:
+//  mov DS,131072;   //Proper DS
+  mov GS,851968;  //Cartridge
+  mov FS,327680;  //GPU
+  mov ES,1901568; //Sound
+  mov KS,1900544; //ACPIRAM
+  mov LS,1902592; //RAWIO
+  
+  //Setup stack
+  mov EAX,BIOS_BASES1;
+  mov    SS, 0;   //Stack offset is 0
+  cpuset 9,  EAX; //ESZ
+  mov    ESP,EAX; //
+  
+  //CPU1 philosophy:
+  //We use CPU0's memory mapping. So we only set permissions
+  //Why we use CPU0 memory mapping? BIOS is mapped from top 16K to
+  //CPU0's 16K. If we would map it ourselves, we would read from CPU0's
+  //low 16k bytes. Not a problem? Well, CPU0's low 16k bytes are mapped to
+  //RAM high 16k bytes... that means we are reading from low, getting directed
+  //to high area (PHYSICAL), which contains nothing. NOT GOOD
+
+  //Set approporiate runlevel for RAM
+  //CPU1 will have runlevel of 0 while going through CPU0, so we need to
+  //setup new permissions here too. Why? BIOS calls would write at runlevel 2,
+  //and CPU0 would disallow those.
+  mov EBP,8192;
+  @BIOSProtect.Write:
+    block EBP,8192; //Setup block
+    srl 0,2;        //Set RUNLEVEL to 2
+    add EBP,8192;   //Next block
+    cmp EBP,BIOS_BASE;
+    jl @BIOSProtect.Write;
+    
+  //Protect writing to cartridge
+  mov EBP,GS;
+  @CartridgeProtect.Write:
+    block EBP,8192; srl 0,2; //Set RUNLEVEL to 0
+    block EBP,8192; cpp 0,1; //Prevent writing
+
+    add EBP,8192;   //Next block
+    cmp EBP,KS;
+    jl @CartridgeProtect.Write;
+    
+  //Protect writing to ACPIRAM ACPI interface
+  block 1900672,896;
+  srl 0,0; //Set RUNLEVEL to 0
+  block 1900672,896;
+  cpp 0,1; //Prevent writing
+
+  //Protect writing to hardware interface RAWIO
+  block LS,2048;
+  srl 0,0; //Set RUNLEVEL to 0
+  block LS,2048;
+  cpp 0,1; //Prevent writing
+  
+  //Protect BIOS area from reading/writing
+  block BIOS_BASEB1,8192; srl 0,0; //Set RUNLEVEL to 0
+  block BIOS_BASEB2,8192; srl 0,0;
+  block BIOS_BASEB1,8192; cpp 0,0; //Prevent reading
+  block BIOS_BASEB2,8192; cpp 0,0;
+  block BIOS_BASEB1,8192; cpp 0,1; //Prevent writing
+  block BIOS_BASEB2,8192; cpp 0,1;
+
+  //Point to BIOS interrupt table (wait for CPU0 to create it first)
+  CPU1_Wait: cmp KS:#769,0; je CPU1_Wait;
+  lidtr KS:#769;
+  stef; //Enable extended mode
+  sti; //Enable interrupts
+
+  mov #0,0; //Prevent restart
+  
+  mov KS:#769,0; //Tell CPU0 we're done
+  block 0,8192; srl 0,2; //Leave this block as regular RAM
+
+jmp BIOS_BASEM2;

@@ -493,6 +493,7 @@ def parse_info(rel, files, warn):
         "date": date.isoformat() if date else None, "year": year, "pack": pack,
         "html": rendered.replace(NO_DESCRIPTION, '<span class="none">No description by the author</span>'), "plain": plain, "images": md.images, "files": [],
         "sites": find_sites(text), "pack_types": pack_types, "no_pack_link": "<!-- no pack link -->" in text,
+        "cover": re.findall(r"<!-- cover: (.+?) -->", text),
     }
 
 
@@ -859,6 +860,9 @@ def collect():
         pid = f"{name}-{hashlib.sha1(folder.encode()).hexdigest()[:6]}".lstrip("-")
         pictures = [p for v in [main] + versions for p in v["images"]]
         pictures += [f for v in [main] + versions for f, _ in v["files"] if IMAGE.search(f)]
+        # <!-- cover: image1.jpg --> in an info.md picks another picture for the card.
+        for cover in main["cover"]:
+            pictures.sort(key=lambda path: os.path.basename(path) != cover)
         authors = list(dict.fromkeys(aliases.get(split_author(a)[0], a) for v in versions for a in v["authors"] + edited_by(v)))
         entry = {
             "id": pid, "title": main["title"], "authors": authors, "type": kind,

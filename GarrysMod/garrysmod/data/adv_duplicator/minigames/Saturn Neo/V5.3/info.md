@@ -16,11 +16,12 @@
 - Source: https://web.archive.org/web/20100904160251/http://www.wiremod.com:80/forum/full-scale-projects/5687-saturn-neo-wired-game-console.html
 - Source: https://garrysmods.org/download/40725/saturn-game-consolezip
 - Source: https://web.archive.org/web/20130907165205/http://brain.wireos.com/?tag=saturn
+- Source: https://disk.yandex.ru/d/x2WU-YEuxfGZ6
 - Source Accessed (dd-mm-yyyy): 30-12-2026
 
 ## Description
 
-> GModCollection Comment: The dupe is for the first Advanced Duplicator and has the BIOS (version 5.3) inside. This copy was saved by assassin Master on 17-10-2008. Its case is blue, while the one in the pictures is green, so it may be changed or another version. The two other consoles from the post, Shaitan-box and Saturn Black, are lost, and so are the pictures of the post. The pictures here are from the blog of the author.
+> GModCollection Comment: The dupe is for the first Advanced Duplicator and has the BIOS (version 5.3) inside. This copy was saved by assassin Master on 17-10-2008. Its case is blue, while the one in the pictures from the blog is green, so it may be changed or another version. The two other consoles from the post, Shaitan-box and Saturn Black, are lost, and so are the pictures of the post. The pictures here are from the blog of the author, except the last one. The `cpuchip` folder has the source code of Saturn BIOS 6.0, a newer version than the one in the dupe, from Black Phoenix's [EmuFox emulator](https://gmod-creativity.github.io/GModCollection/creation/emufox-2f951f/).
 
 Saturn Neo is a wired game console. It runs games from cartridges. Right now several games are available, like [Wired Super Mario (WSM)](https://gmod-creativity.github.io/GModCollection/#/p/wired-super-mario-5e68c2).
 
@@ -173,3 +174,4 @@ Turn on by pressing numpad 0
 ![image5](./image5.jpg)
 ![image6](./image6.jpg)
 ![image7](./image7.jpg)
+![image8](./image8.png)

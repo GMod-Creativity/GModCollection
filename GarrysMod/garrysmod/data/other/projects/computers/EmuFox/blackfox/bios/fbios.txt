@@ -1,0 +1,681 @@
+//------------------------------------------------------------------------------
+//
+// FoxBIOS
+//
+// Copyright (C) 2007-2009 by Black Phoenix
+//
+//------------------------------------------------------------------------------
+
+define BIOS_BASE,    311296; //BASE
+define BIOS_BASES0,  311295; //Stack offsets
+define BIOS_BASES1,  155647;
+define BIOS_BASEB1,  311296; //BASE + 0K
+define BIOS_BASEB2,  319488; //BASE + 8K
+define BIOS_BASEM0,  327552; //MEMORYTOP - 128 bytes
+define BIOS_BASEM1,  327552; //Magic values
+define BIOS_BASEM2,  327557;
+define BIOS_BASEM3,  327562;
+
+define BIOS_MENU_NULL,    0;
+define BIOS_MENU_CUSTOM,  1;
+define BIOS_MENU_INIT,    2;
+define BIOS_MENU_TERMINAL,3;
+define BIOS_MENU_ERROR,   4;
+define BIOS_MENU_MAIN,    5;
+define BIOS_MENU_CONFIG,  6;
+define BIOS_MENU_HWCONFIG,7;
+define BIOS_MENU_HWTEST,  8;
+define BIOS_MENU_INFO,    9;
+define BIOS_MENU_LOAD,   10;
+
+define GPU.Screen,            32768;
+define GPU.WIFI_State,        32769;
+
+define GPU.Menu_Item,         32770;
+define GPU.Menu_ForceItem,    32771;
+define GPU.Error_Number,      32770;
+define GPU.Error_Code,        32771;
+define GPU.Config_NumDevices, 32770;
+define GPU.Joytest_Pos,       32771;
+define GPU.Joytest_Pos.X,     32771;
+define GPU.Joytest_Pos.Y,     32772;
+define GPU.Joytest_Button,    32773;
+define GPU.Joytest_Dist,      32774;
+
+
+
+//==============================================================================
+//== Copy BIOS into shadow area ================================================
+//==============================================================================
+BIOS_Shadow:
+  timer #BootTime;
+  
+  cpuset 56,0; //XTRL = 0 for CPU1
+  
+  mov DS,0;       //Data (initially bios located at low 16k)
+  mov GS,851968;  //Cartridge
+  mov FS,327680;  //GPU
+  mov ES,1901568; //Sound
+  mov KS,1900544; //ACPIRAM
+  mov LS,1902592; //RAWIO
+
+  call VideoBIOS_Init;
+
+  //Remap higher 16k to lower CPU0 16k
+  block BIOS_BASEB1,8192; smap  0,0;
+  block BIOS_BASEB2,8192; smap  0,64;
+
+  //Set approporiate runlevel for RAM
+  mov EBP,16384;
+  @BIOSProtect.Write:
+    block EBP,8192; //Setup block
+    srl 0,2;        //Set RUNLEVEL to 2
+    add EBP,8192;  //Next block
+    cmp EBP,BIOS_BASE;
+    jl @BIOSProtect.Write;
+    
+  //Protect writing to cartridge
+  mov EBP,GS;
+  @CartridgeProtect.Write:
+    block EBP,8192; srl 0,2; //Set RUNLEVEL to 0
+    block EBP,8192; cpp 0,1; //Prevent writing
+
+    add EBP,8192;   //Next block
+    cmp EBP,KS;
+    jl @CartridgeProtect.Write;
+    
+  //Protect writing to ACPIRAM ACPI interface
+  block 1900672,896;
+  srl 0,0; //Set RUNLEVEL to 0
+  block 1900672,896;
+  cpp 0,1; //Prevent writing
+  
+  //Protect writing to hardware interface RAWIO
+  block LS,2048;
+  srl 0,0; //Set RUNLEVEL to 0
+  block LS,2048;
+  cpp 0,1; //Prevent writing
+
+  //Protect BIOS area from reading/writing
+  block BIOS_BASEB1,8192; srl 0,0; //Set RUNLEVEL to 0
+  block BIOS_BASEB2,8192; srl 0,0;
+  block BIOS_BASEB1,8192; cpp 0,0; //Prevent reading
+  block BIOS_BASEB2,8192; cpp 0,0;
+  block BIOS_BASEB1,8192; cpp 0,1; //Prevent writing
+  block BIOS_BASEB2,8192; cpp 0,1;
+
+  mov DS,BIOS_BASE;
+  jmpf BIOS_Main,BIOS_BASE;
+alloc BootTime;
+
+
+
+
+
+//==============================================================================
+//== Setup execution environment ===============================================
+//==============================================================================
+BIOS_Main:
+  //Remap lower 16k to higher 16k, exchanging these areas places
+  mov EAX,2432;
+  mov EBX,2496;
+  
+  block 0,    8192; smap 0,EAX;
+  block 8192 ,8192; smap 0,EBX;
+//  block 65536,8192; smap 0,EAX;
+//  block 81920,8192; smap 0,EBX;
+  
+  //Initialize CPU1 monitor code
+  lea ESI,#CPU1_Monitor; mov EDI,BIOS_BASEM1; mcopy 25;
+  
+  //Setup stack
+  mov EAX,BIOS_BASE; dec EAX;
+  mov    SS, 0;   //Stack offset is 0
+  cpuset 9,  EAX; //ESZ
+  mov    ESP,EAX; //
+  //FIXME: stack must start from 65536..?
+  
+//== Initialize interrupt table ================================================
+  mov EDI,BIOS_InterruptTable.Errors;
+  @SetupInterrupts:
+    mov #EDI,BIOS_ErrorInterrupt; inc EDI; //IP
+    mov #EDI,BIOS_BASE;           inc EDI; //CS
+    mov #EDI,0;                   inc EDI; //<0>
+    mov #EDI,32;                  inc EDI; //FLAGS (ENABLED)
+    cmp EDI,BIOS_InterruptTable.DebugTrap;
+    jl @SetupInterrupts;
+
+  lea EAX,#BIOS_InterruptTable.CPUState;
+  lidtr EAX; //Load interrupt table
+  stef;      //Enable extended mode
+  sti;       //Enable interrupts
+  
+  //Signal interrupt table to CPU1
+  mov KS:#769,EAX;
+  timer EAX;
+  CPU1_Wait:
+    timer EBX; sub EBX,EAX; cmp EBX,2; cg BIOS_DebugTerminal_BootFailure;
+    idle;
+    cmp KS:#769,0;
+    jne CPU1_Wait;
+
+//== Register boot time ========================================================
+  timer EAX;
+  sub EAX,#BootTime;
+  mov KS:#768,EAX; //Save boot time in ACPIRAM
+  
+  cmp LS:#47,1;
+  je BIOS_DebugTerminal_Boot; //Show terminal console if power button is held
+
+//== Load video BIOS ===========================================================
+  mov FS:#GPU.Halt,1; //STOP GPU REFRESHING
+
+  bit KS:#4,2;
+  jnz @No_BIOS_LoadCheck;
+    call BIOS_LoadCheck; //skip check if someone is holding B button
+  @No_BIOS_LoadCheck:
+  
+BIOS_RestartGUI:
+  mov FS:#GPU.Screen,BIOS_MENU_MAIN; //Menu screen
+  mov FS:#GPU.Menu_Item,0;
+  mov FS:#GPU.Menu_ForceItem,0; //Reset BIOS menu position
+  mov FS:#GPU.Reset,1; //Reset GPU
+  mov FS:#0,FS:#0;     //Flush cache
+  mov FS:#GPU.State,1; //Turn it on
+  mov FS:#GPU.Halt,0;  //START GPU REFRESHING
+  
+//== Run BIOS menu screen ======================================================
+  call BIOS_Menu;
+int 1;
+
+
+
+
+
+//==============================================================================
+//= BIOS failure handler (also debug console) ==================================
+//==============================================================================
+CPU1_Monitor:
+  db 31,0,0,110,0; //CALL
+  db 111,0,102,0,-5; //Idle loop
+  db 14,1,155647,14,10,0,121,10000,9,14,10007,102,0,-19; //RESET
+  
+//THE MONITOR:
+//call 0; nmiret;
+//idle; jmpr -5;
+//mov EAX,BIOS_BASE; mov SS,0; cpuset 9,EAX; mov ESP,EAX; jmpr -19;
+
+Is_CPU1: //FIXME: use ports instead
+  push EAX;
+    cpuget EAX,9;
+    cmp EAX,BIOS_BASES1;
+  pop EAX;
+ret
+
+Force_CPU0_Only:
+  call Is_CPU1;
+  jne @cpu0exit;
+    int 29; //BIOS error
+  @cpu0exit:
+ret
+
+
+
+//== BIOS failure LED flash ====================================================
+BIOS_Failure:
+  @bios_fail:
+    mov EAX,200;
+    mov EBX,10;
+    mov ECX,0;
+    int ACPI_SetLED1;
+
+    timer EBX;
+    @bios_wait1: timer EAX; sub EAX,EBX; cmp EAX,EDX; jl @bios_wait1;
+
+    mov EAX,0;
+    mov EBX,0;
+    mov ECX,0;
+    int ACPI_SetLED1;
+
+    timer EBX;
+    @bios_wait2: timer EAX; sub EAX,EBX; cmp EAX,EDX; jl @bios_wait2;
+  jmp @bios_fail;
+ret
+
+Stop: idle; jmp Stop;
+
+
+
+//== Debug terminal ============================================================
+BIOS_DebugTerminal_Enter:
+  int BIOS_TerminalInit;
+  
+  mov EAX,programsize;        int BIOS_TerminalParam;
+  cpuid 0;                    int BIOS_TerminalParam;
+  cpuid 1;                    int BIOS_TerminalParam;
+  cpuid 2;                    int BIOS_TerminalParam;
+  mov EAX,__date_day__;       int BIOS_TerminalParam;
+  mov EAX,__date_month__;     int BIOS_TerminalParam;
+  mov EAX,__date_year__;      int BIOS_TerminalParam;
+  mov EAX,__date_hour__;      int BIOS_TerminalParam;
+  mov EAX,__date_minute__;    int BIOS_TerminalParam;
+  mov EAX,DebugTerminal_Msg1; int BIOS_TerminalWrite;
+ret
+
+//------------------------------------------------------------------------------
+BIOS_DebugTerminal_Boot:
+  call BIOS_DebugTerminal_Enter;
+  
+  mov EAX,KS:#768;            int BIOS_TerminalParam;
+  cpuget EAX,48;              int BIOS_TerminalParam; //CPU0 serial
+  mov EAX,KS:#524;            int BIOS_TerminalParam; //ACPI serial
+  mov EAX,DebugTerminal_Msg2; int BIOS_TerminalWrite;
+  mov EAX,DebugTerminal_Msg5; int BIOS_TerminalWrite; //Debug menu
+  
+  mov EAX,0.5; int BIOS_Delay;
+
+@BootMenu.InputLoop:
+  idle;
+  bit KS:#4,1; cnz @BootMenu.InputA;
+jmp @BootMenu.InputLoop;
+
+@BootMenu.InputA:
+  cmp KS:#1,0; cl BIOS_DebugTerminal_Boot.CopyCart;
+  cmp KS:#1,0; cg BIOS_DebugTerminal_Boot.ReadCDFS;
+  cmp KS:#2,0; cg BIOS_DebugTerminal_CartridgeInfo;
+  cmp KS:#2,0; jl BIOS_DebugTerminal_Boot;
+ret
+
+BIOS_DebugTerminal_BootFailure:
+  call BIOS_DebugTerminal_Enter;
+  mov EAX,DebugTerminal_Msg3; int BIOS_TerminalWrite;
+
+  mov EDX,1;
+call BIOS_Failure;
+
+
+
+//------------------------------------------------------------------------------
+BIOS_DebugTerminal_Boot.CopyCart:
+  mov EAX,DebugTerminal_Msg6; int BIOS_TerminalWrite;
+  
+  //GS register hack (we use GS for terminal too...)
+  push GS; mov GS,851968; call Load_Cartridge; pop GS;
+  cmp EAX,0; je BIOS_DebugTerminal_Boot.CopyCart.Error1;
+  mov EAX,DebugTerminal_Msg7; int BIOS_TerminalWrite; //"Success"
+  
+  //Write cartridge info to terminal
+  call BIOS_DebugTerminal_CartridgeInfo;
+  
+  //Write cartridge to CD
+  mov EAX,DebugTerminal_Msg9; int BIOS_TerminalWrite;
+  
+  //ESI = Target DS
+  //EDI = Target CS
+  //ECX = bytes
+  mov EAX,ESI; mov EBX,0;
+  int CD_WriteBlock;
+  
+  cmp EAX,0; je BIOS_DebugTerminal_Boot.CopyCart.Error2;
+  
+  mov EAX,DebugTerminal_Msg7; int BIOS_TerminalWrite; //"Success"
+ret
+
+BIOS_DebugTerminal_Boot.CopyCart.Error1:
+  mov EAX,DebugTerminal_Msg8; int BIOS_TerminalWrite;
+ret
+
+BIOS_DebugTerminal_Boot.CopyCart.Error2:
+  mov EAX,DebugTerminal_Msg10; int BIOS_TerminalWrite;
+ret
+
+
+
+//------------------------------------------------------------------------------
+BIOS_DebugTerminal_CartridgeInfo:
+  //Temp override
+  push LS;
+    mov LS,851968;
+    mov EAX,LS:#4;              int BIOS_TerminalParam;
+    mov EAX,LS:#5;              int BIOS_TerminalParam;
+    mov EAX,DebugTerminal_Msg4; int BIOS_TerminalWrite;
+  
+    cmp LS:#5,1; cne BIOS_DebugTerminal_CartridgeInfo.Flag1a;
+    cmp LS:#5,1;  ce BIOS_DebugTerminal_CartridgeInfo.Flag1b;
+    
+    mov EAX,LS:#3;               int BIOS_TerminalParam;
+    mov EAX,LS:#6;               int BIOS_TerminalParam;
+    mov EAX,LS:#7;               int BIOS_TerminalParam;
+    mov EAX,DebugTerminal_Msg4a; int BIOS_TerminalWrite;
+  pop LS;
+ret
+
+BIOS_DebugTerminal_CartridgeInfo.Flag1a:
+  mov EAX,DebugTerminal_Msg4c; int BIOS_TerminalWrite;
+ret
+
+BIOS_DebugTerminal_CartridgeInfo.Flag1b:
+  mov EAX,DebugTerminal_Msg4b; int BIOS_TerminalWrite;
+ret
+
+
+
+//------------------------------------------------------------------------------
+BIOS_DebugTerminal_Boot.ReadCDFS:
+  mov EAX,DebugTerminal_Msg13; int BIOS_TerminalWrite;
+  
+//  mov FS:#GPU.Screen,BIOS_MENU_LOAD;
+  int CD_ReadDisc;
+//  mov FS:#GPU.Screen,BIOS_MENU_TERMINAL;
+  
+  cmp EAX,0; je BIOS_DebugTerminal_Boot.ReadCDFS.Error;
+  
+  mov EBP,0; //File index
+  @ReadCDFS.FileList:
+    //Our buffer for filename (up to 12 chars)
+    mov EBX,BIOS_DebugTerminal.TempFilename;
+    mov EAX,EBP; int CD_GetFileName; //Read filename
+    
+    cmp #BIOS_DebugTerminal.TempFilename,0; je @ReadCDFS.Exit;
+    
+    //Write file offset
+    mov EAX,EBP; int CD_GetFileOffset; int BIOS_TerminalParam;
+    mov EAX,DebugTerminal_Msg11;       int BIOS_TerminalWrite;
+    
+    //Write file name
+    mov EAX,EBX; int BIOS_TerminalWrite;
+    
+    //Write file size
+    mov EAX,EBP; int CD_GetFileSize;   int BIOS_TerminalParam;
+    mov EAX,DebugTerminal_Msg12;       int BIOS_TerminalWrite;
+    
+    inc EBP; //Next file index
+    jmp @ReadCDFS.FileList;
+  @ReadCDFS.Exit:
+ret
+
+BIOS_DebugTerminal_Boot.ReadCDFS.Error:
+  mov EAX,DebugTerminal_Msg14; int BIOS_TerminalWrite;
+ret
+
+BIOS_DebugTerminal.TempFilename: alloc 13; //12 bytes and null terminator
+
+
+//------------------------------------------------------------------------------
+DebugTerminal_Msg1:
+  db 'FoxBIOS [256K BlackFOX, zASM2, zCPU7]\n';
+  db 'BIOS: %i bytes\n';
+  db 'CPUID: version %i [%i bytes] [%i]\n';
+  db 'Compile date: [%.2i.%.2i.%i %.2i:%.2i]\n';
+  db '(C) 2008-2009 Black Phoenix\n';
+  db '============================================\n',0;
+DebugTerminal_Msg2:
+  db '- Post-boot statistics: --------------------\n';
+  db 'Boot time (sec): %f\n';
+  db 'Serial number:   %.6i%.6i\n\n',0;
+DebugTerminal_Msg3:
+  db 'Boot failure: CPU1 exceeded timeout of 2\n';
+  db 'seconds\n',0;
+DebugTerminal_Msg4:
+  db '- Cartridge information: -------------------\n';
+  db 'Marker:      %i (must be 4607832)\n';//GS:#4
+  db 'Flags:       %i (',0;
+DebugTerminal_Msg4a:
+  db ')\n';
+  db 'Total size:  %i bytes\n';
+  db 'Loader size: %i bytes\n';
+  db 'Load offset: %i bytes\n\n',0;
+DebugTerminal_Msg4b:
+  db 'run from RAM',0;
+DebugTerminal_Msg4c:
+  db 'run from cartridge',0;
+DebugTerminal_Msg5:
+  db '- Debug menu -------------------------------\n';
+  db 'A+L Burn cartridge contents to CD\n';
+  db 'A+R Show list of files on CD\n';
+  db 'A+U Show information about current cart\n';
+  db 'A+D Reinitialize terminal\n\n',0;
+DebugTerminal_Msg6:
+  db 'Reading cartridge',0;
+DebugTerminal_Msg7:
+  db '...success!\n\n',0;
+DebugTerminal_Msg8:
+  db '...no cartridge!\n',0;
+DebugTerminal_Msg9:
+  db 'Writing to CD',0;
+DebugTerminal_Msg10:
+  db '..error!\n',0;
+DebugTerminal_Msg11:
+  db '[%i] ',0;
+DebugTerminal_Msg12:
+  db ' (%i bytes)\n',0;
+DebugTerminal_Msg13:
+  db 'Reading CD...\n',0;
+DebugTerminal_Msg14:
+  db 'Error: could not read filesystem or disc\n',0;
+
+
+//= CPU interrupt table ========================================================
+##include## fbios_interrupts.txt
+
+//-- BIOS_ERROR() --------------------------------------------------------------
+BIOS_ErrorInterrupt:
+  cli;           //Disable interrupts
+  cpuget EAX,28; //Get error number
+  cpuget EBX,27; //Get error code
+  
+  call Restore_Segments;
+  call Is_CPU1; je @cpu1error; //use diff handler for CPU1
+
+  mov FS:#GPU.Halt,1; //Stop GPU refreshing
+  call VideoBIOS_Reload; //Reload VBIOS entirely
+  mov FS:#GPU.Screen,BIOS_MENU_ERROR;
+  mov FS:#GPU.Error_Number,EAX;
+  mov FS:#GPU.Error_Code,EBX;
+  mov FS:#GPU.Halt,0;
+  mov FS:#0,FS:#0;
+  mov FS:#GPU.State,1;
+  
+  @stop: idle; jmp @stop;
+iret;
+
+//Separate handler for CPU1
+@cpu1error: mov KS:#770,EAX; mov KS:#771,EBX; jmp @stop;
+
+
+
+
+
+//==============================================================================
+// Reupload VideoBIOS & restore segments
+//==============================================================================
+VideoBIOS_Reload:
+  mov FS:#GPU.State,0; //Turn off GPU
+  mov FS:#GPU.RAMReset,1; //Reset RAM entirely
+
+  lea ESI,#VIDEO_BIOS.START; lea EBP,#VIDEO_BIOS.END;
+  mov EDI,FS;
+  @CopyLoop:
+    mcopy 16;
+    cmp ESI,EBP;
+  jl @CopyLoop;
+ret
+
+VideoBIOS_Init:
+  //Check for non-GPU screen
+  mov FS:#32768,999666;
+  cmp FS:#32768,999666;
+  mov EDX,0.5; cne BIOS_Failure;
+  mov FS:#32768,0;
+
+  mov FS:#GPU.State,0; //Turn off GPU
+  mov FS:#GPU.RAMReset,1; //Reset RAM entirely
+
+  lea ESI,CS:#VIDEO_BIOS.START; lea EBP,CS:#VIDEO_BIOS.END;
+  mov EDI,FS; mcopy 24; mcopy 24; //Read first 48 bytes
+
+  mov EAX,VIDEO_BIOS.START; add EAX,48; mov EAX,CS:#EAX; //Read size of rest of videobios
+  add EAX,ESI;
+  @CopyLoop1:
+    mcopy 16;
+    cmp ESI,EAX;
+  jl @CopyLoop1; //Read enough to display BlackFOX logo
+
+  mov FS:#GPU.Screen,BIOS_MENU_INIT; //Loader screen
+  mov FS:#0,FS:#0; //Flush cache
+  mov FS:#GPU.State,1; //Turn it on
+  
+  //Load the rest of VideoBIOS
+  @CopyLoop2:
+    mcopy 16;
+    cmp ESI,EBP;
+  jl @CopyLoop2;
+ret
+
+Restore_Segments:
+  mov DS,BIOS_BASE; //Data
+  mov GS,851968;    //Cartridge
+  mov FS,327680;    //GPU
+  mov ES,1901568;   //Sound
+  mov KS,1900544;   //ACPIRAM
+  mov LS,1902592;   //RAWIO
+ret
+
+
+
+
+
+//==============================================================================
+// BIOS game load routine
+//==============================================================================
+BIOS_LoadCheck: //Loads and runs cartridge which is currently inside
+  //FIXME: add check for SATURN architecture
+  
+  call Load_Cartridge; cmp EAX,0;
+  je LoadCheck_Fail;
+    //Run game
+    mov DS,ESI;
+    callf 0,EDI;
+    
+    //Restore state
+    call Restore_Segments;
+    mov KS:#40,5000;
+
+    //Restore stack
+    mov EAX,BIOS_BASE; dec EAX;
+    mov    SS, 0;   //Stack offset is 0
+    cpuset 9,  EAX; //ESZ
+    mov    ESP,EAX; //
+
+    call VideoBIOS_Reload;
+    jmp BIOS_RestartGUI;
+  LoadCheck_Fail:
+ret
+
+
+
+//EAX = 0 if cartridge couldnt be loaded
+//ESI = Target DS
+//EDI = Target CS
+//ECX = bytes
+Load_Cartridge: //Loads cartridge into RAM, sets up stuff
+  //1. Check loader presence (first bytes must be JMP)
+  cmp GS:#0,2;
+  jne LoadCart_FromCD; //Not a cart? Maybe CD?
+
+  //2. Check format
+  cmp GS:#4,4607832; //FOX
+  jne LoadCart_Exit;
+
+  //3. Cartridge flags
+  bit GS:#5,0;
+  jnz Load_RAMLoader;
+    //Run code directly off cartridge
+    mov EDI,GS:#7; add EDI,GS;
+    mov ESI,65536;
+    mov EAX,1;
+    mov ECX,0;
+    jmp LoadCart_Ret;
+  Load_RAMLoader:
+    //Load code into RAM first
+    mov ECX,GS:#6;
+    max ECX,0; //Non-zero size
+    min ECX,BIOS_BASE; //Cant overwrite BIOS
+    add ECX,65536;
+
+    //Copy into RAM
+    mov ESI,GS:#7; add ESI,GS;
+    mov EDI,65536;
+    Load_RAMCopy:
+      mcopy 32;
+      cmp EDI,ECX;
+      jl Load_RAMCopy;
+      
+    mov ECX,GS:#6;
+    mov ESI,65536;
+    mov EDI,65536;
+    mov EAX,1;
+  LoadCart_Ret:
+ret
+
+LoadCart_Exit:
+  mov EAX,0;
+ret
+
+LoadCart_FromCD:
+  //Is disc in drive?
+  int CD_IsDiskPresent; cmp EAX,0; je LoadCart_Exit;
+  
+  //Read the disc
+  int CD_ReadDisc; cmp EAX,0; je LoadCart_Exit;
+  
+  //Try reading loader binary
+  mov EAX,CD_LoaderFilename; int CD_FileExists;
+  cmp EAX,0; jl LoadCart_Exit;
+  mov EBP,EAX; //Remember file index
+
+  //Find out its filesize
+  int CD_GetFileSize;
+  cmp EAX,BIOS_BASE; jg LoadCart_Exit;
+  mov EBX,EAX; //Remember file size
+  
+  //Display CD loading message
+  mov FS:#GPU.Screen,BIOS_MENU_LOAD;
+  
+  //Read the file
+  push DS; mov DS,65536; //Read to beginning of  RAM
+    mov EAX,EBP; mov EBX,0; int CD_ReadFileByIndex;
+  pop DS;
+  
+  //Start the loader
+  mov ECX,EBX;
+  mov ESI,65536;
+  mov EDI,65536;
+  mov EAX,1; //Sucess
+ret
+
+
+CD_LoaderFilename: db 'loader.bin  ';
+
+
+
+
+
+//= BIOS Menu ==================================================================
+##include## fbios_menu.txt
+
+//= Drivers ====================================================================
+##include## fbios_drv_gpu.txt
+
+##include## fbios_drv_wirefi.txt
+
+##include## fbios_drv_cdd.txt
+
+//= FoxBIOS API ================================================================
+##include## fbios_api.txt
+
+//==============================================================================
+VIDEO_BIOS.START:
+##include## vbios_dump.txt
+VIDEO_BIOS.END:
+//org 16375; db "BlackFOX";

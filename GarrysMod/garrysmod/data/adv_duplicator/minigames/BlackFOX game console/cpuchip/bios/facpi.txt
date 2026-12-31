@@ -1,0 +1,461 @@
+//------------------------------------------------------------------------------
+//
+// FoxBIOS ACPI
+//
+// Copyright (C) 2007-2009 by Black Phoenix
+//
+//------------------------------------------------------------------------------
+
+//Create variables withing ACPIRAM
+define ACPI_Param_ScanDevices,     1901056; //512 Scan devices?  1 or 0
+define ACPI_Param_Frame,           1901057; //513 Current WIFI frame
+define ACPI_Param_ScanControllers, 1901058; //514 Scan controllers 1 or 2 (bits)
+//                                 1901059  //515
+define ACPI_Param_Version1,        1901060; //516 Version data
+define ACPI_Param_Version2,        1901061; //517
+define ACPI_Param_Version3,        1901062; //518
+define ACPI_Param_Version4,        1901063; //519
+define ACPI_Param_Version5,        1901064; //520
+define ACPI_Param_BlockName,       1901065; //521 Game block name (8 chars)
+define ACPI_Param_BlockPtr,        1901066; //522 Game block ptr
+define ACPI_Param_BlockControl,    1901067; //523 Store or restore (bits 0 or 1)
+define ACPI_Param_ACPISerial,      1901068; //524 ACPI SERIAL
+
+//----------------------------------------; //768 BIOS boot time
+
+define CONTROLLER_RANGE,           512;
+
+setvar localrange,96;
+
+mov GS,851968;  //Cartridge
+mov FS,327680;  //GPU
+mov ES,1901568; //Sound
+mov KS,1900544; //ACPIRAM
+mov LS,1902592; //RAWIO
+
+mov ESP,4095;  //Stack fix
+
+call ACPI_PowerDown;
+PowerCycle:
+  idle;
+  cmp LS:#47,1; //Check for power button pressed
+  ce ACPI_TurnOn;
+jmp PowerCycle;
+
+
+
+//==============================================================================
+//-- Main power cycle ----------------------------------------------------------
+//==============================================================================
+ACPI_TurnOn:
+  call ACPI_PowerUp;
+  call ACPI_AssertButtonReleased;
+
+  call ACPI_WIFI_Reset;
+
+  @MainCycle:
+    call ACPI_HandleEvents;
+  jmp @MainCycle;
+ret
+
+ACPI_TurnOff:
+  call ACPI_PowerDown;
+  call ACPI_AssertButtonReleased;
+  mov ESP,32767;  //Restore stack
+  jmp PowerCycle;
+ret
+
+ACPI_ForceRestart:
+  call ACPI_PowerDown;
+  idle;
+  call ACPI_PowerUp;
+  call ACPI_WIFI_Reset;
+  
+  mov KS:#525,0;
+ret
+
+
+
+//==============================================================================
+//-- Events handlers -----------------------------------------------------------
+//==============================================================================
+ACPI_HandleEvents_Critical:
+  //Check power button
+  cmp LS:#47,1;
+  ce ACPI_TurnOff;
+  //Check power state
+  cmp LS:#46,0;
+  ce ACPI_TurnOff;
+ret
+
+ACPI_HandleEvents:
+  //Check power button
+  cmp LS:#47,1;
+  ce ACPI_TurnOff;
+  //Check power state
+  cmp LS:#46,0;
+  ce ACPI_TurnOff;
+  //Check forced restart request
+  cmp KS:#525,1;
+  ce ACPI_ForceRestart;
+
+  //Process WIFI connections
+  mov KS:#ACPI_Param_Frame,#ACPI_WIFI_Frame;
+
+//====================================================================================
+  //FIXME: better code
+  mov EAX,#ACPI_WIFI_Frame; mul EAX,4; add EAX,256; mov LS:#0,KS:#EAX; //RADIO0 Channel
+  mov EAX,#ACPI_WIFI_Frame; mul EAX,4; add EAX,272; mov LS:#1,KS:#EAX; //RADIO1 Channel
+  mov EAX,#ACPI_WIFI_Frame; mul EAX,4; add EAX,288; mov LS:#2,KS:#EAX; //RADIO2 Channel
+  mov EAX,#ACPI_WIFI_Frame; mul EAX,4; add EAX,304; mov LS:#3,KS:#EAX; //RADIO3 Channel
+  idle;
+
+
+//== RADIO0 ====================================================================
+  mov EBP,8;   //Offset on radio bus
+  mov EAX,256; //Offset in ACPIRAM
+  call ACPI_WIFI_CopyChannel;
+
+//== RADIO1 ====================================================================
+  mov EBP,16;  //Offset on radio bus
+  mov EAX,272; //Offset in ACPIRAM
+  call ACPI_WIFI_CopyChannel;
+  
+//== RADIO2 ====================================================================
+  mov EBP,24;  //Offset on radio bus
+  mov EAX,288; //Offset in ACPIRAM
+  call ACPI_WIFI_CopyChannel;
+  
+//== RADIO3 ====================================================================
+  cmp #ACPI_Param_ScanDevices,0;
+  je Channel3_Used;
+    //cmp #ACPI_WIFI_Frame,2; cge ACPI_WIFI_DeviceScan;
+    //cmp #ACPI_WIFI_Frame,2; jge Channel3_NotUsed;
+    call ACPI_WIFI_DeviceScan;
+    jmp Channel3_NotUsed;
+  Channel3_Used:
+    mov EBP,32;  //Offset on radio bus
+    mov EAX,304; //Offset in ACPIRAM
+    call ACPI_WIFI_CopyChannel;
+  Channel3_NotUsed:
+
+//== Frame step ================================================================
+  inc #ACPI_WIFI_Frame;
+  mod #ACPI_WIFI_Frame,4;
+//==============================================================================
+
+  //Check for missing controllers
+  cmp KS:#256,0;
+  jne @Present1;
+    sbit #ACPI_Param_ScanControllers,0;
+    mov #ACPI_WIFI_Controller1_Range,CONTROLLER_RANGE;
+  @Present1:
+
+  cmp KS:#272,0;
+  jne @Present2;
+    sbit #ACPI_Param_ScanControllers,1;
+    mov #ACPI_WIFI_Controller2_Range,CONTROLLER_RANGE;
+  @Present2:
+  
+  call ACPI_BlockStorage_Check;
+ret
+
+ACPI_AssertButtonReleased:
+  @ButtonRelease: idle; cmp LS:#47,0; jne @ButtonRelease;
+ret
+
+//==============================================================================
+//-- Save storage --------------------------------------------------------------
+//==============================================================================
+ACPI_BlockStorage_Check:
+  //Check for block read/write FIXME: make system neater
+  cmp #ACPI_Param_BlockControl,0;
+  je No_BlockControl;
+//-- Store ---------------------------------------------------------------------
+    bit #ACPI_Param_BlockControl,0;
+    jz BlockControl_NotStore;
+      call ACPI_BlockStorage_Find;
+
+      //EDI = pointer to block
+      mov ESI,#ACPI_Param_BlockName; mcopy 4;
+      mov ESI,#ACPI_Param_BlockPtr;  mcopy 12;
+      
+      sub EDI,16; div EDI,128; fint EDI; //Get page address
+      wrpg EDI; //write page to ROM
+      
+      jmp No_BlockControl;
+    BlockControl_NotStore:
+//-- Restore -------------------------------------------------------------------
+    bit #ACPI_Param_BlockControl,1;
+    jz No_BlockControl;
+      call ACPI_BlockStorage_Find;
+
+      //EDI = pointer to block
+      mov ESI,EDI; add EDI,4; add ESI,4; //Skip copying name
+      mov EDI,#ACPI_Param_BlockPtr;  mcopy 12; //Copy save block
+  No_BlockControl:
+ret
+
+//Search for BlockName
+//Returns pointer in EDI
+ACPI_BlockStorage_Find:
+  mov EDI,4096;
+  
+  Block_FindLoop:
+    call ACPI_HandleEvents_Critical;
+    
+    cmp #EDI,0; je Block_NotFound; //If theres empty space, it'll return it
+  
+    mov EBP,#ACPI_Param_BlockName;
+    mov ECX,4; mov EAX,1;
+    Block_CompareLoop:
+      cmp #EBP,#EDI; inc EBP; inc EDI;
+      je @Block_Success;
+        mov EAX,0;
+      @Block_Success:
+    loop Block_CompareLoop;
+    add EDI,12; //Skip data
+    
+    cmp EDI,65520; jge Block_NotFound;
+    cmp EAX,1; //If there is match, it'll return current block
+    jne Block_FindLoop;
+  sub EDI,16; //EDI now holds pointer of found block
+  Block_NotFound:
+ret
+
+
+//==============================================================================
+//-- WIFI functions ------------------------------------------------------------
+//==============================================================================
+ACPI_WIFI_Reset:
+  mov #ACPI_WIFI_Frame,0;
+
+  mov #ACPI_WIFI_Controller1_Range,CONTROLLER_RANGE;
+  mov #ACPI_WIFI_Controller2_Range,CONTROLLER_RANGE;
+
+  mov #ACPI_Param_ScanControllers,3; //Scan controllers #1 & #2
+  mov #ACPI_Param_ScanDevices,1;     //Keep scanning new devices
+
+  //Reset all subchannels
+  mov KS:#256,0; mov KS:#260,0; mov KS:#264,0; mov KS:#268,0;
+  mov KS:#272,0; mov KS:#276,0; mov KS:#280,0; mov KS:#284,0;
+  mov KS:#288,0; mov KS:#292,0; mov KS:#294,0; mov KS:#298,0;
+  mov KS:#304,0; mov KS:#308,0; mov KS:#312,0; mov KS:#316,0;
+ret
+
+alloc ACPI_WIFI_Frame;
+alloc ACPI_WIFI_Controller1_Range;
+alloc ACPI_WIFI_Controller2_Range;
+
+
+
+//-- Device scanning -----------------------------------------------------------
+ACPI_WIFI_DeviceScan: //uses RADIO3
+  mov EBP,KS:#304;                       //Current tuned in channel
+  add EBP,128; min EBP,256; max EBP,128; //Security clamping
+  mov KS:#EBP,LS:#32;                    //Recieve device ID
+  band KS:#EBP,262143;                   //Mask out the randomizer mask + unused bits
+
+  cmp #ACPI_Param_ScanControllers,0; //Need to scan any controller?
+  je DeviceScan_NoControllers;
+//==============================================================================
+    bit #ACPI_Param_ScanControllers,0; //Need to find controller 1? (nearest controller)
+    jz DeviceScan_DontNeed_C1;
+
+      cmp KS:#EBP,1;     //Primary controller
+      jne DeviceScan_DontNeed_C1;
+        call ACPI_WIFI_ControllerDistance;
+
+        cmp EAX,#ACPI_WIFI_Controller1_Range;
+        jg @Out_Of_Range_C1;
+          mov #ACPI_WIFI_Controller1_Range,EAX;
+
+          mov EDI,KS:#304; //Get current channel ID
+          mov KS:#256,EDI; mov KS:#257,2; mov KS:#259,KS; //Tune RADIO0 to controller channel
+          mov KS:#260,EDI; mov KS:#261,2; mov KS:#263,KS; //NETWORK to CONSOLE mode
+          mov KS:#264,EDI; mov KS:#265,2; mov KS:#267,KS;
+          mov KS:#268,EDI; mov KS:#267,2; mov KS:#270,KS;
+          
+          cbit #ACPI_Param_ScanControllers,0;
+        @Out_Of_Range_C1:
+    DeviceScan_DontNeed_C1:
+//==============================================================================
+    bit #ACPI_Param_ScanControllers,1; //Need to find controller 2? (nearest and not 1)
+    jz DeviceScan_DontNeed_C2;
+
+      cmp KS:#EBP,65537; //Secondary controller
+      jne DeviceScan_DontNeed_C2;
+        call ACPI_WIFI_ControllerDistance;
+
+        cmp EAX,#ACPI_WIFI_Controller2_Range;
+        jg Out_Of_Range_C2;
+          mov #ACPI_WIFI_Controller2_Range,EAX;
+
+          mov EDI,KS:#304; //Get current channel ID
+          mov KS:#272,EDI; mov KS:#273,2; mov KS:#275,KS; add KS:#275,8; //Tune RADIO1 to controller channel
+          mov KS:#276,EDI; mov KS:#277,2; mov KS:#279,KS; add KS:#279,8; //FIXME: make less code KS:8
+          mov KS:#280,EDI; mov KS:#281,2; mov KS:#283,KS; add KS:#283,8;
+          mov KS:#284,EDI; mov KS:#285,2; mov KS:#287,KS; add KS:#287,8;
+          
+          cbit #ACPI_Param_ScanControllers,1;
+        Out_Of_Range_C2:
+    DeviceScan_DontNeed_C2:
+//==============================================================================
+  DeviceScan_NoControllers:
+
+  inc KS:#304;
+  mov KS:#308,KS:#304;
+  mov KS:#312,KS:#304;
+  mov KS:#316,KS:#304;
+
+  cmp KS:#304,128;
+  jl DeviceScan_NoReset;
+    mov KS:#304,0;
+  DeviceScan_NoReset:
+ret
+
+
+//-- Misc functions ------------------------------------------------------------
+ACPI_WIFI_CopyChannel: //Check for type
+  mov ESI,#ACPI_WIFI_Frame; mul ESI,4; add ESI,EAX;
+  
+  //Read radio info
+           mov EAX,KS:#ESI;  //Device channel
+  inc ESI; mov EBX,KS:#ESI;  //Flags
+  inc ESI; mov ECX,KS:#ESI;  //CONSOLE to NETWORK RAM offset
+  inc ESI; mov EDX,KS:#ESI;  //NETWORK to CONSOLE RAM offset
+  
+  //Radio signal loss check
+  cmp EAX,0;      je Channel_DontNC;     //Check if radio is not used
+  cmp LS:#EBP,0; jne Channel_NotMissing; //Check if device is no longer valid
+//    mov #ECX,0;
+//    sub ESI,3; mov KS:#ESI,0; ret;
+    ret;
+  Channel_NotMissing:
+  
+  //Do CONSOLE to NETWORK connection
+  bit EBX,0; //Check the flag
+  jz Channel_DontCN;
+    mov ESI,ECX;
+    mov EDI,LS; add EDI,EBP;
+    mcopy 8;
+  Channel_DontCN:
+
+  //Radio NETWORK to CONSOLE check
+  bit EBX,1; //Check the WRITE flag
+  jz Channel_DontNC;
+    mov ESI,LS; add ESI,EBP;
+    mov EDI,EDX;
+    mcopy 8;
+  Channel_DontNC:
+ret
+
+ACPI_WIFI_ControllerDistance:
+  lea EAX,LS:#37; vmov ACPI_WIFI_Temp,EAX;
+  lea EAX,LS:#56; vsub ACPI_WIFI_Temp,EAX;
+  vlen EAX,ACPI_WIFI_Temp;
+ret
+
+vector3f ACPI_WIFI_Temp;
+
+
+//==============================================================================
+//-- Power management ----------------------------------------------------------
+//==============================================================================
+ACPI_PowerUp:
+  //Set default CPU frequency
+  mov LS:#40,5000;
+  mov LS:#41,5000;
+
+  //Power up GPU
+  mov FS:#65535,0;
+  mov FS:#65530,1; //reset RAM
+  mov FS:#65534,1;
+  mov FS:#0,214;
+  mov FS:#1,0;
+  mov FS:#2,5;
+  mov FS:#3,201;
+  mov FS:#4,0;
+  mov FS:#5,255;
+  mov FS:#6,255;
+  mov FS:#7,255;
+  mov FS:#8,255;
+  mov FS:#65531,0;
+  mov FS:#65534,1;
+  mov FS:#0,FS:#0;
+  mov FS:#65535,1;
+
+  //Show power LED
+  mov LS:#50,32;
+  mov LS:#51,200;
+  mov LS:#52,0;
+  
+  //Show activity LED
+  mov LS:#53,0;
+  mov LS:#54,0;
+  mov LS:#55,0;
+
+  //Reset ACPIRAM and RAM
+  mov LS:#61,1; mov LS:#62,1; idle;
+  mov LS:#61,0; mov LS:#62,0; idle;
+
+  //Set some variables in ACPIRAM
+  mov #ACPI_Param_Version1, __date_day__;
+  mov #ACPI_Param_Version2,__date_month__;
+  mov #ACPI_Param_Version3,__date_year__;
+  mov #ACPI_Param_Version4,__date_hour__;
+  mov #ACPI_Param_Version5,__date_minute__;
+  cpuget #ACPI_Param_ACPISerial,48;
+
+  //Reset radio channels
+  mov LS:#0,0;
+  mov LS:#1,0;
+  mov LS:#2,0;
+  mov LS:#3,0;
+  
+  //Reset CPU1 NMI
+  mov LS:#45,0;
+
+  //Give power to CPUs
+  mov LS:#46,1;
+ret
+
+ACPI_PowerDown:
+  //Power down the CPUs
+  mov LS:#46,0;
+  
+  //Lights go out
+  mov LS:#50,0;
+  mov LS:#51,0;
+  mov LS:#52,0;
+  mov LS:#53,0;
+  mov LS:#54,0;
+  mov LS:#55,0;
+  
+  //Reset radio channels
+  mov LS:#0,0;
+  mov LS:#1,0;
+  mov LS:#2,0;
+  mov LS:#3,0;
+
+  //Power down GPU
+  mov FS:#65533,1;
+  mov FS:#65535,0;
+  mov FS:#65534,1;
+  mov FS:#0,201;
+  mov FS:#1,0;
+  mov FS:#65531,0;
+  mov FS:#65534,1;
+  mov FS:#10000,FS:#10000;
+  mov FS:#65535,0;
+
+  //Turn off the sound
+  mov ES:#0 ,0;
+  mov ES:#8 ,0;
+  mov ES:#16,0;
+  mov ES:#24,0;
+  mov ES:#32,0;
+  mov ES:#40,0;
+  mov ES:#48,0;
+  mov ES:#56,0;
+ret

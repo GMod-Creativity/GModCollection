@@ -1,0 +1,227 @@
+//==============================================================================
+//  BIOS menu screen
+//==============================================================================
+BIOS_Menu:
+  call BIOS_Menu_Restore;
+  mov #BIOS_MenuItem,0;
+
+  BIOS_Menu_Loop:
+    mov FS:#GPU.WIFI_State,KS:#256;
+  
+    mov EAX,KS:#2; neg EAX; div EAX,15;
+    add #BIOS_MenuItem,EAX;
+    max #BIOS_MenuItem,0;
+    min #BIOS_MenuItem,4;
+
+    mov EAX,#BIOS_MenuItem; frnd EAX;
+    mov FS:#GPU.Menu_Item,EAX;
+    mov FS:#0,FS:#0; //Flush cache
+    
+    //Check button presses
+    bit KS:#4,1; cnz BIOS_Menu_Enter; //A
+    
+    idle;
+  jmp BIOS_Menu_Loop;
+ret //Restore_Segments
+
+BIOS_Menu_Enter:
+  mov EAX,#BIOS_MenuItem; frnd EAX;
+  cmp EAX,0; ce BIOS_Load;
+  cmp EAX,1; ce BIOS_Config;
+  cmp EAX,2; ce BIOS_HWConfig;
+  cmp EAX,3; ce BIOS_HWTest;
+  cmp EAX,4; ce BIOS_Info;
+ret
+
+BIOS_Menu_Restore:
+  mov FS:#GPU.Halt,1;
+  mov FS:#GPU.Screen,BIOS_MENU_MAIN; //BIOS main menu
+  
+  mov EAX,#BIOS_MenuItem; frnd EAX; //force old menu position
+  mov FS:#GPU.Menu_ForceItem,EAX;
+  mov FS:#GPU.Menu_Item,EAX;
+  
+  //mov FS:#GPU.Menu_ForceItem,#BIOS_MenuItem;
+  mov FS:#GPU.Halt,0;
+  mov FS:#0,FS:#0; //Flush cache
+  mov FS:#GPU.State,1;
+ret
+
+alloc BIOS_MenuItem;
+
+
+
+//==============================================================================
+//  Console information screen
+//==============================================================================
+BIOS_Info:
+  mov FS:#GPU.Halt,1;
+  mov FS:#GPU.Screen,BIOS_MENU_INFO;
+  
+  mov FS:#32770,__date_day__;
+  mov FS:#32771,__date_month__;
+  mov FS:#32772,__date_year__;
+  mov FS:#32773,__date_hour__;
+  mov FS:#32774,__date_minute__;
+  
+  mov FS:#32780,KS:#516;
+  mov FS:#32781,KS:#517;
+  mov FS:#32782,KS:#518;
+  mov FS:#32783,KS:#519;
+  mov FS:#32784,KS:#520;
+  
+  mov FS:#GPU.Halt,0;
+  mov FS:#0,FS:#0;  //Flush cache
+
+  Info_Loop: bit KS:#4,2; jz Info_Loop;
+  call BIOS_Menu_Restore;
+ret
+
+
+
+//==============================================================================
+//  Fox information screen
+//==============================================================================
+BIOS_HWConfig:
+  mov EDX,30;
+  
+  mov FS:#GPU.Halt,1;
+  mov FS:#GPU.Menu_ForceItem,EDX;
+  mov FS:#GPU.Screen,BIOS_MENU_HWCONFIG;
+  mov FS:#0,FS:#0;  //Flush cache
+  mov FS:#GPU.Halt,0;
+
+  BIOS_FoxFacts_Loop:
+    mov EAX,KS:#2; mul EAX,3; //Y axis
+    add EDX,EAX;
+    max EDX,-500;
+    min EDX,30;
+
+    mov FS:#GPU.Menu_ForceItem,EDX;
+    mov FS:#0,FS:#0; //Flush cache
+
+    idle;
+
+  //Button "B"
+  bit KS:#4,2; jz BIOS_FoxFacts_Loop;
+  call BIOS_Menu_Restore;
+ret
+
+
+
+//==============================================================================
+//  WIFI configuration screen
+//==============================================================================
+BIOS_Config_Events:
+  //Check for keypress
+  bit KS:#4,2; jz Config_DontExit;
+    mov #BIOS_ConfigExit,1;
+  Config_DontExit:
+ret
+
+BIOS_Config:
+  mov FS:#GPU.Halt,1;
+  mov FS:#GPU.Screen,BIOS_MENU_CONFIG;
+  mov FS:#GPU.WIFI_State,0; //Show the nice spinny thing
+  mov FS:#GPU.Config_NumDevices,0; //Hide devices if any present
+  mov FS:#GPU.Halt,0;
+  mov FS:#0,FS:#0; //Flush cache
+  
+  mov LS:#40,8000; //Speed up CPU
+
+  mov #BIOS_ConfigExit,0;
+
+  Config_Loop:
+    //Generate list of devices
+    mov ECX,0; mov EAX,0;
+    Config_ListUpdate:
+      call BIOS_Config_Events;
+      cmp #BIOS_ConfigExit,1; je Config_Exit; //Exit if button is pressed
+
+      mov EDI,EAX; add EDI,128;
+      mov EBX,KS:#EDI;
+
+      band EBX,262143; //Mask out noise and reserved bits
+      
+      mov EDI,0;                                                                     //Unknown device
+      cmp EBX,1;     jne Config_Not1; mov EDI,1; jmp Config_SkipCheck; Config_Not1:  //Joystick (PRIMARY)
+      cmp EBX,65537; jne Config_Not2; mov EDI,2; jmp Config_SkipCheck; Config_Not2:  //Joystick (SECONDARY)
+      cmp EBX,2;     jne Config_Not3; mov EDI,3; jmp Config_SkipCheck; Config_Not3:  //Fox game console
+      cmp EBX,65538; jne Config_Not3a;mov EDI,3; jmp Config_SkipCheck; Config_Not3a: //Fox game console
+      cmp EBX,3;     jne Config_Not4; mov EDI,4; jmp Config_SkipCheck; Config_Not4:  //WireFI gun
+      cmp EBX,4;     jne Config_Not5; mov EDI,5; jmp Config_SkipCheck; Config_Not5:  //WireFI compatible device
+      
+      Config_SkipCheck:
+      
+      cmp EBX,0;
+      je Config_NoDevice;
+        mov EBX,EDI;
+        mov EDI,32772; add EDI,ECX; mov FS:#EDI,EBX; //Write device type
+        mov EDI,32792; add EDI,ECX; mov FS:#EDI,EAX; //Write device channel
+        inc ECX;
+      Config_NoDevice:
+
+      inc EAX;
+      cmp EAX,128;
+      jl Config_ListUpdate;
+
+    mov FS:#GPU.Config_NumDevices,ECX;
+    mov FS:#0,FS:#0;
+    idle;
+
+    cmp #BIOS_ConfigExit,1;
+    jne Config_Loop;
+  Config_Exit:
+
+  mov KS:#40,5000; //Slow down CPU to normal speed
+  call BIOS_Menu_Restore;
+ret
+
+alloc BIOS_ConfigExit;
+
+
+
+//==============================================================================
+//  Joystick test screen
+//==============================================================================
+BIOS_HWTest:
+  mov FS:#GPU.Halt,1;
+  mov FS:#GPU.Screen,BIOS_MENU_HWTEST;
+  mov FS:#0,FS:#0; //Flush cache
+
+  HWTest_Loop:
+    mov FS:#GPU.WIFI_State,KS:#0;
+    mov FS:#GPU.Joytest_Pos.X,KS:#1;
+    mov EAX,KS:#2;
+    neg EAX;
+    mov FS:#GPU.Joytest_Pos.Y,EAX;
+    mov FS:#GPU.Joytest_Button,KS:#4;
+
+    call _Joystick_CalcDist;
+    mov FS:#GPU.Joytest_Dist,EAX;
+
+    mov FS:#GPU.Halt,0;
+    mov FS:#0,FS:#0;
+    idle;
+    
+    bit KS:#4,2;
+  jz HWTest_Loop;
+  call BIOS_Menu_Restore;
+ret
+
+_Joystick_CalcDist:
+  lea EAX,KS:#5;  vmov _WIFI_Temp,EAX;
+  lea EAX,LS:#56; vsub _WIFI_Temp,EAX;
+  vlen EAX,_WIFI_Temp;
+ret
+vector3f _WIFI_Temp;
+
+
+
+//==============================================================================
+//  BIOS loading routine
+//==============================================================================
+BIOS_Load:
+  call BIOS_LoadCheck;
+  call BIOS_Menu_Restore;
+ret

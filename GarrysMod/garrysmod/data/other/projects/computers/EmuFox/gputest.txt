@@ -1,0 +1,496 @@
+//==============================================================================
+// FSIM Airplane Editor & Rendering code (also 3d engine test)
+//==============================================================================
+inc #Frame; cmp #Frame,3; jg Render.Start; dexit; alloc Frame;    //Decrease FPS
+//------------------------------------------------------------------------------
+
+Render.Start:
+  mov #Frame,0;
+  mov #regHWClear,0;
+
+
+
+
+//- Initialize resources (projection matrix, etc) ------------------------------
+  //Apply aspect ratio correction
+  mov #vPerspective.Y,1.6;
+
+  //Initialize perspective transform matrix
+  mperspective mProjectionMatrix,vPerspective;
+  
+
+
+//- Initialize output mode -----------------------------------------------------
+  dcvxpipe 3; //Set -1..1 coordinate system
+  dvxpipe  5; //Use matrix projection routine
+  dclrscr cBackgroundColor;
+
+  denable 0; //Vertex buffer
+  denable 1; //ZSorting
+  denable 2; //Lighting
+  denable 3; //Face culling
+  
+  dsetlight 0,lSun;//vPerspective
+
+
+
+//- Reset object transform state -----------------------------------------------
+  mloadproj mProjectionMatrix;
+  vmode 3;
+  vmov vScale,vNoScale;
+  vmov vTranslate,0;
+  vmov vRotate,0;
+
+
+  
+//- Compute view from position -------------------------------------------------
+  cmp #Plane_ViewMode,1; je ViewMode1;
+  cmp #Plane_ViewMode,2; je ViewMode2;
+
+  ViewMode0: //View from cockpit
+      //Camera direction
+      fcos #vLookAt_Direction.X,#Plane_Angles.Z; //Yaw
+      fsin #vLookAt_Direction.Y,#Plane_Angles.Z;
+      fsin #vLookAt_Direction.Z,#Plane_Angles.Y; //Pitch
+      fcos EAX,                 #Plane_Angles.Y;
+
+      mul #vLookAt_Direction.X,EAX;
+      mul #vLookAt_Direction.Y,EAX;
+
+      //Camera up vector (for roll)
+      fcos #vLookAt_Up.Z,#Plane_Angles.X; //Roll
+      fsin #vLookAt_Up.Y,#Plane_Angles.X;
+
+      fcos EAX,#Plane_Angles.Y;
+      fsgn EAX,EAX; neg EAX;
+      mul #vLookAt_Up.Z,EAX;
+
+      //Compute camera position and center
+      vmov vLookAt_Eye,Plane_Position;
+      //neg  #vLookAt_Eye.Z;
+      vmov vLookAt_Center,vLookAt_Eye;
+      vadd vLookAt_Center,vLookAt_Direction;
+    jmp ViewMode_End;
+    
+    
+  ViewMode1: //External view from behind
+      //Camera direction
+      fcos #vLookAt_Direction.X,#Plane_Angles.Z; //Yaw
+      fsin #vLookAt_Direction.Y,#Plane_Angles.Z;
+      fsin #vLookAt_Direction.Z,#Plane_Angles.Y; //Pitch
+      fcos EAX,                 #Plane_Angles.Y;
+
+      mul #vLookAt_Direction.X,EAX;
+      mul #vLookAt_Direction.Y,EAX;
+
+      //Camera up vector (for roll)
+      fcos #vLookAt_Up.Z,#Plane_Angles.X; //Roll
+      fsin #vLookAt_Up.Y,#Plane_Angles.X;
+      
+      fcos EAX,#Plane_Angles.Y;
+      fsgn EAX,EAX; neg EAX;
+      mul #vLookAt_Up.Z,EAX;
+
+      //Compute camera position and center
+      vmov vLookAt_Eye,Plane_Position;
+      //neg  #vLookAt_Eye.Z;
+      vmov vLookAt_Center,vLookAt_Eye;
+      vadd vLookAt_Center,vLookAt_Direction;
+
+
+      mov EAX,#Plane_Angles.Y;
+      add EAX,-0.3;
+      fsin #vLookAt_Direction.Z,EAX; //Pitch
+      
+      vmul vLookAt_Direction,200;
+      vsub vLookAt_Eye,vLookAt_Direction;
+    jmp ViewMode_End;
+    
+    
+    
+  ViewMode2: //External view from spot
+      mov #vLookAt_Up.Z,-1;
+      mov #vLookAt_Up.Y,0;
+      mov #vLookAt_Up.X,0;
+
+      //Compute camera position and center
+      vmov vLookAt_Eye,vZeroCameraPos;
+      vmov vLookAt_Center,Plane_Position;
+    jmp ViewMode_End;
+    
+    
+  ViewMode_End:
+
+
+//- Compute terrain position & offset ------------------------------------------
+  //DRAW STARS N COSMIC JUNK
+  
+  //ddisable 1;
+  ddisable 2;
+  ddisable 3;
+
+  mov EBP,StarData;
+  mov #regCircleQuality,16;
+  @DrawStars:
+    vmov vTranslate,EBP; add EBP,3;
+    vsub vTranslate,Plane_Position;
+    
+    dcolor EBP; add EBP,3;
+    
+    mov #vPRotateX.W,0;
+    mov #vPRotateY.W,-1.57;
+    mov #vPRotateZ.W,0;
+    call ApplyTransformStar;
+    dcircle 0,#EBP;
+    dvxflush;
+    //mov #vPRotateX.W,0;
+    //mov #vPRotateY.W,1.57;
+    //mov #vPRotateZ.W,0;
+    //call ApplyTransformStar;
+    //dcircle 0,#EBP;
+    
+    mov #vPRotateY.W,-1.57;
+    mov #vPRotateX.W,1.57;
+    mov #vPRotateZ.W,0;
+    call ApplyTransformStar;
+    dcircle 0,#EBP;
+    dvxflush;
+    //mov #vPRotateY.W,1.57;
+    //mov #vPRotateX.W,-1.57;
+    //mov #vPRotateZ.W,0;
+    //call ApplyTransformStar;
+    //dcircle 0,#EBP;
+    
+//    mov #vPRotateY.W,-1.57;
+//    mov #vPRotateX.W,1.57;
+//    mov #vPRotateX.W,0;
+//    mov #vPRotateY.W,-0.3;
+//    mov #vPRotateZ.W,0;
+//    call ApplyTransformStar;
+//    dcircle 0,#EBP;
+
+
+    inc EBP;
+    cmp #EBP,0;
+    jne @DrawStars;
+  dvxflush;
+  //denable 1;
+  denable 2;
+  denable 3;
+
+
+  
+//- Draw plane if we are in 3d view --------------------------------------------
+  cmp #Plane_ViewMode,0; je @NoExtModel;
+    vmov vPTranslate,Plane_Position;
+
+    mov #vPRotateX.W,#Plane_Angles.X;
+    mov #vPRotateY.W,#Plane_Angles.Y;
+    mov #vPRotateZ.W,#Plane_Angles.Z;
+    
+    mov EBP,Plane_Geometry;
+    call DrawPlane;
+  @NoExtModel:
+
+  
+
+//- Return to 2D mode for HUD --------------------------------------------------
+  dcvxpipe 0;
+  dvxpipe 0;
+  ddisable 0;
+  ddisable 1;
+  ddisable 2;
+  ddisable 3;
+
+  vlen #Text.AltM,Plane_Position; sub #Text.AltM,6000;
+  mov #Text.AltFt,#Text.AltM; mul #Text.AltFt,0.308
+  mul #Text.AltFt,1000;
+  
+  dcolor cDefaultColor;
+  dwritefmt Text.Pos,Text.Str;
+dexit;
+
+
+vector2f Text.Pos,32,32;
+string   Text.Str,'Distance from earth: %i km (%i ft)';
+float    Text.AltM;
+float    Text.AltFt;
+
+
+
+  
+
+
+//= Apply transformations ======================================================
+ApplyTransform:
+  //Compute look-at matrix (for camera)
+  mlookat mViewMatrix,vLookAt;
+
+  //Rotate & translate target model
+  mrotate mRotateMatrix,vRotate;
+  mtranslate mTranslateMatrix,vTranslate;
+  mscale mScaleMatrix,vScale;
+
+  //Create Model matrix
+  mmov mModelMatrix,mRotateMatrix;
+  mmul mModelMatrix,mTranslateMatrix;
+  mmul mModelMatrix,mScaleMatrix;
+
+  //Compute and load ModelView matrix
+  mmov mModelViewMatrix,mViewMatrix;
+  mmul mModelViewMatrix,mModelMatrix;
+  mload mModelViewMatrix;
+ret
+
+ApplyTransformPlane:
+  //Compute look-at matrix (for camera)
+  mlookat mViewMatrix,vLookAt;
+
+  //Rotate & translate target model
+  mrotate mRotateMatrix,vRotate;
+  mtranslate mTranslateMatrix,vTranslate;
+  mscale mScaleMatrix,vScale;
+  mtranslate mPTranslateMatrix,vPTranslate;
+
+  //Create Model matrix
+  mmov mModelMatrix,mPTranslateMatrix;
+  
+  mrotate mPRotateMatrix,vPRotateY; mmul mModelMatrix,mPRotateMatrix;
+  mrotate mPRotateMatrix,vPRotateX; mmul mModelMatrix,mPRotateMatrix;
+  mrotate mPRotateMatrix,vPRotateZ; mmul mModelMatrix,mPRotateMatrix;
+  
+  mmul mModelMatrix,mRotateMatrix;
+  mmul mModelMatrix,mTranslateMatrix;
+  mmul mModelMatrix,mScaleMatrix;
+
+  //Compute and load ModelView matrix
+  mmov mModelViewMatrix,mViewMatrix;
+  mmul mModelViewMatrix,mModelMatrix;
+  mload mModelViewMatrix;
+ret
+
+ApplyTransformStar:
+  //Compute look-at matrix (for camera)
+  mlookat mViewMatrix,vLookAt;
+
+  //Rotate & translate target model
+  mrotate mRotateMatrix,vRotate;
+  mtranslate mTranslateMatrix,vTranslate;
+  mscale mScaleMatrix,vScale;
+  mtranslate mPTranslateMatrix,vPTranslate;
+
+  //Create Model matrix
+  mmov mModelMatrix,mPTranslateMatrix;
+  mmul mModelMatrix,mRotateMatrix;
+  mmul mModelMatrix,mTranslateMatrix;
+  mmul mModelMatrix,mScaleMatrix;
+  
+  mrotate mPRotateMatrix,vPRotateY; mmul mModelMatrix,mPRotateMatrix;
+  mrotate mPRotateMatrix,vPRotateX; mmul mModelMatrix,mPRotateMatrix;
+  mrotate mPRotateMatrix,vPRotateZ; mmul mModelMatrix,mPRotateMatrix;
+
+  //Compute and load ModelView matrix
+  mmov mModelViewMatrix,mViewMatrix;
+  mmul mModelViewMatrix,mModelMatrix;
+  mload mModelViewMatrix;
+ret
+
+
+
+
+
+
+//= Render plane (visdata pointed by EBP) ======================================
+DrawPlane:
+  mov EAX,#EBP; inc EBP; //Num WINGS
+  mov EBX,#EBP; inc EBP; //Num VSTABS
+                inc EBP; //Num ENGINES
+                inc EBP; //Plane MASS
+
+//-- FUSELAGE ------------------------------------------------------------------
+  mov #vRotate.X,0.0; //Fuselage does not rotate
+  mov #vRotate.Y,0.0;
+  mov #vRotate.Z,0.0;
+
+  vmov vTranslate,0;
+
+  mov #vScale.X,#EBP; inc EBP;
+  mov #vScale.Y,#EBP; inc EBP;
+  mov #vScale.Z,#EBP; inc EBP;
+  call ApplyTransformPlane; dvxdata_3f Cube,12;
+
+//-- WINGS ---------------------------------------------------------------------
+  mov #vRotate.X,0.0; //Wings are horizontal
+  mov #vRotate.Y,0.0;
+  mov #vRotate.Z,1.0;
+
+  mov ECX,EAX; //Num WINGS
+  @RenderPlane_Wings:
+    vmov vScale,EBP; add EBP,3;
+    mov #vRotate.W,#EBP; add EBP,2;
+    vmov vTranslate,EBP; add EBP,3;
+
+    call ApplyTransformPlane; dvxdata_3f Cube,12;
+    neg #vRotate.W; neg #vTranslate.Y; //Mirror wing (symmetric)
+    call ApplyTransformPlane; dvxdata_3f Cube,12;
+  loop @RenderPlane_Wings;
+
+//-- VSTABS --------------------------------------------------------------------
+  mov #vRotate.X,0.0; //Vertical stabilizers are vertical
+  mov #vRotate.Y,1.0;
+  mov #vRotate.Z,0.0;
+
+  mov ECX,EBX; //Num VSTABS
+  @RenderPlane_VStabs:
+    vmov vScale,EBP; add EBP,3;
+    mov #vRotate.W,#EBP; add EBP,2;
+    vmov vTranslate,EBP; add EBP,3;
+
+    call ApplyTransformPlane; dvxdata_3f Cube,12;
+  loop @RenderPlane_VStabs;
+
+  dvxflush; //Draw plane straight away
+ret;
+
+
+
+
+
+
+  
+//= Rendering settings and parameters ==========================================
+matrix mRotateMatrix;       matrix mTranslateMatrix;    matrix mScaleMatrix;
+matrix mProjectionMatrix;   matrix mViewMatrix;         matrix mModelMatrix;
+matrix mPRotateMatrix;      matrix mPTranslateMatrix;   matrix mModelViewMatrix;
+//------------------------------------------------------------------------------
+
+vector4f vRotate,         0,    0,    1,    0; //<AXIS X Y Z> <ANGLE W>
+vector4f vTranslate,      0,    0,    0,    0; //<TRANLSATION X Y Z> <0>
+vector4f vScale,          1,    1,    1,    0; //<SCALE X Y Z> <0>
+vector4f vPerspective,   30,  1.6,    1,   20; //<FOV> <ASPECT RATIO> <ZNEAR> <ZFAR>
+
+vector4f vNoScale,        1,    1,    1,    0;
+vector4f vShadowScale,    1,    1,    0,    0;
+vector4f vShadowTranslate,0,    0,    0,    0;
+vector4f vPRotateX,      -1,    0,    0,    0; //Plane rotation
+vector4f vPRotateY,       0,    1,    0,    0; //Plane rotation
+vector4f vPRotateZ,       0,    0,   -1,    0; //Plane rotation
+vector4f vPTranslate,     0,    0,    0,    0; //Plane translation
+vector4f vTemp,           0,    0,    0,    0;
+
+vLookAt: vector3f vLookAt_Eye,      0,   0,   0; //Where our camera is
+         vector3f vLookAt_Center,   1,   0,   0; //What we look at
+         vector3f vLookAt_Up,       0,   0,   0; //Where our head points
+         vector3f vLookAt_Direction,0,   0,   0; //Used in computations
+         
+vector3f vZeroCameraPos,   50,  70,   70;
+
+color cBackgroundColor,     0,   0,   0;
+color cDefaultColor,      255, 255, 255;
+color cBlackColor,          0,   0,   0;
+
+lSun: vector4f Sun.Pos, 100, 100, 100,   0; //x y z <unused, will be falloff>
+      color    Sun.Col, 255, 255, 255, 0.5; //R G B Brightness
+//==============================================================================
+
+Cube: //1x1x1 cube (centered)
+  db -0.5,-0.5,-0.5; db  0.5,-0.5,-0.5; db  0.5, 0.5,-0.5; //Face 0
+  db -0.5,-0.5,-0.5; db  0.5, 0.5,-0.5; db -0.5, 0.5,-0.5; //
+  db  0.5,-0.5, 0.5; db -0.5,-0.5, 0.5; db  0.5, 0.5, 0.5; //Face 1
+  db -0.5,-0.5, 0.5; db -0.5, 0.5, 0.5; db  0.5, 0.5, 0.5; //
+  db  0.5,-0.5,-0.5; db -0.5,-0.5,-0.5; db  0.5,-0.5, 0.5; //Face 2
+  db -0.5,-0.5,-0.5; db -0.5,-0.5, 0.5; db  0.5,-0.5, 0.5; //
+  db -0.5, 0.5,-0.5; db  0.5, 0.5,-0.5; db  0.5, 0.5, 0.5; //Face 3
+  db -0.5, 0.5, 0.5; db -0.5, 0.5,-0.5; db  0.5, 0.5, 0.5; //
+  db -0.5,-0.5,-0.5; db -0.5, 0.5,-0.5; db -0.5, 0.5, 0.5; //Face 4
+  db -0.5,-0.5, 0.5; db -0.5,-0.5,-0.5; db -0.5, 0.5, 0.5; //
+  db  0.5, 0.5,-0.5; db  0.5,-0.5,-0.5; db  0.5, 0.5, 0.5; //Face 5
+  db  0.5,-0.5,-0.5; db  0.5,-0.5, 0.5; db  0.5, 0.5, 0.5; //
+  
+Plane: //1x1 plane
+  db  0.5,-0.5, 0; db -0.5,-0.5, 0; db  0.5, 0.5, 0; //Face 0
+  db -0.5,-0.5, 0; db -0.5, 0.5, 0; db  0.5, 0.5, 0; //Face 0
+
+
+
+
+
+
+
+
+//= Plane state ================================================================
+//org 32768;
+
+vector3f Plane_Position,    -7000,-20000,     0; //X Y Z (KM!!!!)
+vector3f Plane_Angles,          0,     0,     1.6; //Roll Pitch Yaw
+float    Plane_ViewMode,        1;
+
+
+
+//= Plane model ================================================================
+Plane_Geometry:
+//- General parameters ---------------------------------------------------------
+  db 1; //Number of horizontal wings
+  db 2; //Number of vertical stabilizers
+  db 0; //Number of engines
+
+  db 15500; //Plane weight (lbs)
+
+//- Fuselage -------------------------------------------------------------------
+  db 120.0;  //X size (length)
+  db 30.0;  //Y size (width)
+  db 20.0;   //Z size (height)
+
+//- Wings ----------------------------------------------------------------------
+  //WING 1 (main wing)
+    db 100.0; //X size (length)
+    db  20.0; //Y size (width)
+    db  10.0; //Z size (thickness)
+
+    db     0; //Wing sweep (angle in radians)
+    db   0.1; //Airfoil constant (percent)
+
+    db   -30; //X position (long)
+    db   -50; //Y position (lat)
+    db   -10; //Z position (vert)
+
+//- Vertical stabilizers -------------------------------------------------------
+  //VSTAB 1 (cockpit)
+    db  70.0; //X size (length)
+    db  30.0; //Y size (thickness)
+    db  15.0; //Z size (height)
+
+    db  -0.3; //Wing sweep (angle in radians)
+    db    -1; //Airfoil constant (percent) [-1 MEANS IGNORE WING PHYSICS]
+
+    db -30.0; //X position (long)
+    db  30.0; //Y position (lat)
+    db   0.0; //Z position (vert)
+
+  //VSTAB 2
+    db  70.0; //X size (length)
+    db  30.0; //Y size (thickness)
+    db  15.0; //Z size (height)
+
+    db  -0.3; //Wing sweep (angle in radians)
+    db    -1; //Airfoil constant (percent)
+
+    db -30.0; //X position (long)
+    db -30.0; //Y position (lat)
+    db   0.0; //Z position (vert)
+    
+    
+StarData: //In KM!!
+  db 0,0,0; //Earth
+  db 32,32,64;
+  db 6000; //km
+  
+  db 1,384399,0; //Moon
+  db 200,200,200;
+  db 2000; //km
+  
+  db -60000000,400000000,0; //Distant star
+  db 255,255,255;
+  db 1000000; //km
+  
+  db 0;

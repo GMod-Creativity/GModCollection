@@ -1,0 +1,461 @@
+FSIM.Initialize:
+  mov FS,65536;  //Output GPU
+  mov ES,131072; //Console screen
+  
+  call ConIO.InitScreen;
+  
+  mov ESI,sFSIM_0;
+  mov EDX,000888;
+  call ConIO.Write;
+  
+  vmode 3;
+  
+//------------------------------------------------------------------------------
+//  call FSIM.InitializeGPU;
+  call FSIM.InitializePlane;
+  //call FSIM.SimulationStep;
+  //call FSIM.FindStability;
+  
+  call FSIM.SpeedTest;
+  
+stop: idle; jmp stop;
+  
+  
+FSIM.MainLoop:
+  call FSIM.SimulationStep;
+//  call FSIM.UpdateGPU;
+jmp FSIM.MainLoop;
+
+
+
+//==============================================================================
+sFSIM_0:   db 'FSIM Research Flight Simulator';
+           db '(C) 2009 Black Phoenix\n';
+           db '==============================',0;
+sFSIM_1:   db 'Plane physics model report\n';
+           db ' Simulated parts: ',0;
+sFSIM_2:   db ' Parts:\n',0;
+sFSIM_3:   db '  #',0;
+sFSIM_3a:  db ' (',0;
+sFSIM_3b:  db ')',0;
+sFSIM_4:   db '\n   Surface area: ',0;
+sFSIM_5:   db ' (sqft)\n   Front area: ',0;
+sFSIM_6:   db ' (sqft)\n',0;
+sFSIM_7:   db 'fuselage',0;
+sFSIM_8:   db 'symmetric wing',0;
+sFSIM_9:   db 'vertical stabilizer',0;
+
+
+sFSIM_PartTypes: db sFSIM_7,sFSIM_8,sFSIM_9;
+
+//==============================================================================
+
+
+
+FSIM.InitializeGPU:
+  mov ESI,Plane_Geometry;
+  mov EDI,GPU.Plane_Geometry; add EDI,FS;
+  
+  mcopy 1024;
+  mov FS:#0,FS:#0;
+ret
+
+
+
+FSIM.InitializePlane:
+  //Count number of plane parts
+  mov #NumParts,1;
+  
+  mov EBP,Plane_Geometry;
+  add #NumParts,#EBP; inc EBP;
+  add #NumParts,#EBP; inc EBP;
+  
+  mov ESI,sFSIM_1;   mov EDX,000666; call ConIO.Write;
+  mov EBX,#NumParts; mov EDX,000999; call ConIO.WriteInt;
+  call ConIO.NewLine;
+  call ConIO.NewLine;
+  
+  
+  //Calculate surface and front areas for fuselage
+  mov EBP,Part_Forces; add EBP,6; //Surface area
+  mov ESI,Plane_Geometry; add ESI,4; //Fuselage
+  call FSIM.InitializePlane.ComputeSurfaceArea.WING;
+  add EBP,6; mov #EBP,0; //Set part type to fuselage
+  
+  //Calculate surface and front areas for wings and vstabs
+  mov ECX,0;
+  mov ESI,Plane_Geometry; mov ECX,#ESI; inc ESI; //Num wings
+                          mov EDI,#ESI; inc ESI; //Num vstabs
+  add ESI,5; //Skip to WING1
+  add EBP,8; //Skip to next part
+                          
+  @ComputeSurface1: //Compute surface areas for wings
+    call FSIM.InitializePlane.ComputeSurfaceArea.WING;
+    add EBP,6; mov #EBP,1; //Set part type to wing
+    
+    add ESI,2; //Skip to wing position
+    sub EBP,5; //Go back to part XYZ position
+    vmov EBP,ESI;
+    
+    add ESI,3; //Skip to next wing
+    add EBP,13; //Skip to next part
+    loop @ComputeSurface1;
+  
+  mov ECX,EDI;
+  @ComputeSurface2: //Compute surface areas for vstabs
+    call FSIM.InitializePlane.ComputeSurfaceArea.VSTAB;
+    add EBP,6; mov #EBP,2; //Set part type to vstab
+    
+    add ESI,2; //Skip to wing position
+    sub EBP,5; //Go back to part XYZ position
+    vmov EBP,ESI;
+    
+    add ESI,3; //Skip to next vstab
+    add EBP,13; //Skip to next part
+    loop @ComputeSurface2;
+  
+
+  
+  
+  
+  //Output this
+  mov ESI,sFSIM_2; mov EDX,000666; call ConIO.Write;
+  mov ECX,0; mov EBP,Part_Forces; add EBP,6;
+  @OutputParts:
+    //Part number
+    mov ESI,sFSIM_3; mov EDX,000666; call ConIO.Write;
+    mov EBX,ECX;     mov EDX,000999; call ConIO.WriteInt;
+    
+    //Part type
+    mov ESI,sFSIM_3a;mov EDX,000666; call ConIO.Write;
+    
+    add EBP,8; mov ESI,sFSIM_PartTypes; add ESI,#EBP; sub EBP,8;
+    mov ESI,#ESI; //Get pointer to string with name for this part
+    mov EDX,000999; call ConIO.Write;
+    
+    mov ESI,sFSIM_3b;mov EDX,000666; call ConIO.Write;
+    
+    //Surface & front area
+    mov ESI,sFSIM_4; mov EDX,000666; call ConIO.Write;
+    mov EBX,#EBP;    mov EDX,000999; call ConIO.WriteInt; inc EBP;
+    mov ESI,sFSIM_5; mov EDX,000666; call ConIO.Write;
+    mov EBX,#EBP;    mov EDX,000999; call ConIO.WriteInt; inc EBP;
+    mov ESI,sFSIM_6; mov EDX,000666; call ConIO.Write;
+    
+    inc ECX; add EBP,14;
+    cmp ECX,#NumParts;
+    jl @OutputParts;
+    
+  call ConIO.NewLine;
+  call ConIO.NewLine;
+ret
+
+//ESI - pointer to plane geometry (X Y Z size part)
+//EBP - pointer to forces entry (surface area part)
+FSIM.InitializePlane.ComputeSurfaceArea.WING:
+  push ESI;
+    mov EAX,#ESI; inc ESI; //X   Surface area = X * Y
+    mul EAX,#ESI; inc ESI; //Y
+  pop ESI;
+                  inc ESI; //X   Front area = Y * Z
+    mov EBX,#ESI; inc ESI; //Y
+    mul EBX,#ESI; inc ESI; //Z
+
+  mov #EBP,EAX; inc EBP; //Store surface area
+  mov #EBP,EBX; inc EBP; //Store front area
+ret
+
+FSIM.InitializePlane.ComputeSurfaceArea.VSTAB:
+  push ESI;
+    mov EAX,#ESI; inc ESI; //X   Surface area = X * Z
+                  inc ESI;
+    mul EAX,#ESI; inc ESI; //Z
+  pop ESI;
+                  inc ESI; //X   Front area = Y * Z
+    mov EBX,#ESI; inc ESI; //Y
+    mul EBX,#ESI; inc ESI; //Z
+
+  mov #EBP,EAX; inc EBP; //Store surface area
+  mov #EBP,EBX; inc EBP; //Store front area
+ret
+
+
+sFSIM_10:  db 'Trying to find stab angle',10,0;
+sFSIM_11:  db 'Pitch = ',0;
+sFSIM_12:  db '  LIFT = ',0;
+sFSIM_13:  db '  DRAG = ',0;
+
+FSIM.FindStability:
+  mov ESI,sFSIM_10; mov EDX,000666; call ConIO.Write;
+
+  @StabLoop:
+    mov ESI,sFSIM_11; mov EDX,000666; call ConIO.Write;
+    mov EBX,#Plane_Angles.Y; mov EDX,000999; call ConIO.WriteExp; call ConIO.NewLine;
+    mov ESI,sFSIM_12; mov EDX,000666; call ConIO.Write;
+    vlen EBX,LIFT; mov EDX,000999; call ConIO.WriteExp; call ConIO.NewLine;
+    mov ESI,sFSIM_13; mov EDX,000666; call ConIO.Write;
+    vlen EBX,DRAG; mov EDX,000999; call ConIO.WriteExp; call ConIO.NewLine;
+      
+    call FSIM.SimulationStep;
+    
+    mov ECX,32;
+    @temp:
+      idle;
+      loop @temp;
+    
+    add #Plane_Angles.Y,0.02;
+    jmp @StabLoop;
+ret
+
+sFSIM_14:  db 'Testing simulation speed...\n',0;
+sFSIM_15:  db 'Result: ',0;
+sFSIM_16:  db ' FPS\n',0;
+sFSIM_17:  db 'Testing idle sim speed...\n',0;
+sFSIM_18:  db ' FPS\n',0;
+sFSIM_19:  db 'Testing CPU speed...\n',0;
+sFSIM_20:  db ' ops/sec\n',0;
+//             ==============================
+sFSIM_21:  db '\n';
+           db '  Simulation is certified if\n';
+           db '  you get more FPS than idle\n';
+           db ' sim speed. In case you will\n';
+           db 'be using data logging/dumping\n';
+           db '  your CPU speed must be over\n';
+           db '        25000 ops/sec!',0;
+
+FSIM.SpeedTest:
+  //Test simulation FPS
+  mov ESI,sFSIM_14; mov EDX,000666; call ConIO.Write;
+
+  timer #Speed.StartTime;
+  mov #Speed.Counter,0;
+  @SpeedTestLoop1:
+    call FSIM.SimulationStep;
+    inc #Speed.Counter; //one more frame
+
+    timer EBX;
+    sub EBX,#Speed.StartTime;
+    cmp EBX,10; //10 seconds limit
+    jl @SpeedTestLoop1;
+
+  mov ESI,sFSIM_15; mov EDX,000666; call ConIO.Write;
+  
+  mov EBX,#Speed.Counter; div EBX,10; //10 seconds time
+  div EBX,5; //FIXME HAX
+  mov EDX,000999; call ConIO.WriteExp;
+  
+  mov ESI,sFSIM_16; mov EDX,000666; call ConIO.Write;
+  
+  
+  
+  //Test idle FPS
+  mov ESI,sFSIM_17; mov EDX,000666; call ConIO.Write;
+
+  timer #Speed.StartTime;
+  mov #Speed.Counter,0;
+  @SpeedTestLoop2:
+    idle;
+    inc #Speed.Counter;
+
+    timer EBX;
+    sub EBX,#Speed.StartTime;
+    cmp EBX,10; //10 seconds limit
+    jl @SpeedTestLoop2;
+
+  mov ESI,sFSIM_15; mov EDX,000666; call ConIO.Write;
+
+  mov EBX,#Speed.Counter; div EBX,10; //10 seconds time
+  mov EDX,000999; call ConIO.WriteExp;
+
+  mov ESI,sFSIM_18; mov EDX,000666; call ConIO.Write;
+  
+  
+  
+  //Test CPU frequency
+  mov ESI,sFSIM_19; mov EDX,000666; call ConIO.Write;
+  
+  timer #Speed.StartTime;
+  mov #Speed.Counter,155; //First run through cycle will take 160 cycles...
+  @SpeedTestLoop3:
+    add #Speed.Counter,5;
+
+    timer EBX;
+    sub EBX,#Speed.StartTime;
+    cmp EBX,10; //10 seconds limit
+    jl @SpeedTestLoop3;
+    
+  mov ESI,sFSIM_15; mov EDX,000666; call ConIO.Write;
+  
+  mov EBX,#Speed.Counter; div EBX,10; //10 seconds time
+  mov EDX,000999; call ConIO.WriteExp;
+  
+  mov ESI,sFSIM_20; mov EDX,000666; call ConIO.Write;
+  
+//  mov ESI,sFSIM_21; mov EDX,000888; call ConIO.Write;
+ret
+
+alloc Speed.StartTime;
+alloc Speed.Counter;
+
+
+
+
+
+##include## fsim_physics.txt
+
+
+
+
+
+
+
+
+////////////////////////////////////////////////////////////////////////////////
+vector3f Plane_Position,      0,     0, 10000; //X Y Alt                [ft]
+vector3f Plane_Velocity,    350,     0,     0; //X Y Z                  [ft/sec]
+vector3f Plane_Torque,        0,     0,     0; //dR dP dY
+vector3f Plane_Angles,        0,     0,     0; //Roll Pitch Yaw         [rad]
+float    Plane_ViewMode,      0;
+////////////////////////////////////////////////////////////////////////////////
+
+
+alloc NumParts;
+Part_Forces: //Forces which act upon fuselage, and each wing of the plane
+  alloc 256; //Max 16 parts
+
+//    Force          Position
+//[FX] [FY] [FZ]   [X]  [Y]  [Z]  [SurfaceArea] [FrontArea] (16 bytes)
+//[NX] [NX] [NZ]  [DX] [DY] [DZ]  [Type]        [-]
+//    Normal        Direction
+//Type: 0 fuselage 1 wing 2 vstab
+
+
+Engine_Forces:
+  alloc 16; //Max 2 engines
+//[N1] [Thrust] (2 bytes)
+
+
+
+float PrevTime;
+float DeltaTime;
+
+
+define GPU.Plane_Position,32768;
+define GPU.Plane_Angles,32771;
+define GPU.Plane_ViewMode,32774;
+
+define GPU.Plane_Geometry,33024;
+define GPU.Landscape_Geometry,49152;
+
+Plane_Geometry:
+//- General parameters ---------------------------------------------------------
+  db 1; //Number of horizontal wings
+  db 3; //Number of vertical stabilizers
+  db 2; //Number of engines
+  
+  db 15500; //Plane weight (lbs)
+
+//- Fuselage -------------------------------------------------------------------
+  db 35.0;  //X size (length)
+  db 15.0;  //Y size (width)
+  db 6.0;   //Z size (height)
+
+//- Wings ----------------------------------------------------------------------
+  //WING 1 (main wing)
+    db  35.0; //X size (length)
+    db  15.0; //Y size (width)
+    db   1.0; //Z size (thickness)
+
+    db  0.41; //Wing sweep (angle in radians)
+    db   0.1; //Airfoil constant (percent)
+
+    db   -10; //X position (long)
+    db   5.0; //Y position (lat)
+    db   0.0; //Z position (vert)
+
+//- Vertical stabilizers -------------------------------------------------------
+  //VSTAB 1 (cockpit)
+    db  20.0; //X size (length)
+    db   7.0; //Y size (thickness)
+    db   6.0; //Z size (height)
+
+    db  -0.3; //Wing sweep (angle in radians)
+    db    -1; //Airfoil constant (percent) [-1 MEANS IGNORE WING PHYSICS]
+
+    db  25.0; //X position (long)
+    db   0.0; //Y position (lat)
+    db   3.5; //Z position (vert)
+
+  //VSTAB 2
+    db  10.0; //X size (length)
+    db   1.0; //Y size (thickness)
+    db  10.0; //Z size (height)
+
+    db   0.3; //Wing sweep (angle in radians)
+    db   0.1; //Airfoil constant (percent)
+
+    db -12.0; //X position (long)
+    db   5.0; //Y position (lat)
+    db  11.0; //Z position (vert)
+
+  //VSTAB 3
+    db  10.0; //X size (length)
+    db   1.0; //Y size (thickness)
+    db  10.0; //Z size (height)
+
+    db   0.3; //Wing sweep (angle in radians)
+    db   0.1; //Airfoil constant (percent)
+
+    db -12.0; //X position (long)
+    db  -5.0; //Y position (lat)
+    db  11.0; //Z position (vert)
+    
+//- Engines --------------------------------------------------------------------
+  //ENGINE 1
+    db -35.0; //X position (long)
+    db  -5.0; //Y position (lat)
+    db   0.0; //Z position (vert)
+    
+    db 10000; //Thrust (pounds)
+    db   0.3; //Reaction speed (percent per second)
+    
+  //ENGINE 2
+    db -35.0; //X position (long)
+    db   5.0; //Y position (lat)
+    db   0.0; //Z position (vert)
+
+    db 10000; //Thrust (pounds)
+    db   0.3; //Reaction speed (percent per second)
+    
+
+////////////////////////////////////////////////////////////////////////////////
+// Data channels
+//         OUTPUT             INPUT
+// [0]  -  Pitch              Pitch [-1..1]
+// [1]  -  Yaw                Rudder [-1..1]
+// [2]  -  Roll               Roll [-1..1]
+// [3]  -  Heading            View change
+// [4]  -  Altitude [ftmsl]
+// [5]  -  Airspeed [kts]
+// [6]  -
+// [7]  -
+// [8]  -  Engine 1 N1         Engine 1 throttle
+// [9]  -  Engine 2 N2         Engine 2 throttle
+// [10] -
+// [11] -
+// [12] -
+// [13] -
+// [14] -
+// [15] -
+
+// Hydraulics control (ports)
+//
+//  4 -- 5    ^
+//            ^
+//  2 -- 3    ^
+//            ^
+//  0 -- 1    ^
+//
+
+##include## fsim_conio.txt
+

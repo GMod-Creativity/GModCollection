@@ -1,0 +1,201 @@
+define VertScale,2029;
+define HorizScale,2030;
+
+define LowShiftCol,2031;
+define HighShiftCol,2032;
+define LowShiftRow,2033;
+define HighShiftRow,2034;
+
+define Charset,2035;
+define Brightness,2036;
+
+define ShiftCells,2037;
+define ShiftRows,2038;
+
+define ClearRow,2039;
+define ClearCol,2040;
+define ClrScr,2041;
+define ScrBGColor,2042;
+
+define CurRate,2043;
+define CurSize,2044;
+define CurPos,2045;
+define CurVis,2046;
+
+define ScrClk,2047;
+  
+
+alloc CharPos;
+  
+  
+  
+//------------------------------------------------------------------------------
+//  Initialize console
+//------------------------------------------------------------------------------
+ConIO.InitScreen:
+  mov ES:#CurRate,0.50;
+  mov ES:#CurSize,0.25;
+  mov ES:#CurPos,0;
+  mov ES:#CurVis,1;
+  mov ES:#ScrClk,1;
+  mov ES:#ScrBGColor,000;
+
+  //Clear screen
+  mov #CharPos,0;
+  call ConIO.ClearScreen;
+ret
+
+
+//------------------------------------------------------------------------------
+//  Write line (30x15) ESI holds 0-terminated string; EDX holds color
+//------------------------------------------------------------------------------
+ConIO.Write: //0051
+    push EAX;
+    A0051_WriteLoop:
+      //The actual work:
+      cmp #ESI,0;
+      je A0051_End;
+      cmp #ESI,13; //Caret return
+      je A0051_NewLine;
+      cmp #ESI,10; //Actual enter
+      je A0051_NewLine;
+      mov EAX,#CharPos;
+      mov ES:#EAX,#ESI; //Output char
+      inc EAX;
+      mov ES:#EAX,EDX; //Output char param
+      inc EAX;
+      mov #CharPos,EAX;
+      inc ESI;
+      //Check if we need scroll
+      cmp #CharPos,1080; //Size of screen
+      jl A0051_NoScroll;
+        call ConIO.ScrollScreen;
+      A0051_NoScroll:
+    jmp A0051_WriteLoop;
+    A0051_NewLine:
+      inc ESI;
+      call ConIO.NewLine;
+      jmp A0051_WriteLoop;
+    A0051_End:
+    mov ES:#CurPos,#CharPos;
+    pop EAX;
+  ret
+  
+  
+  
+//------------------------------------------------------------------------------
+//  New Line
+//------------------------------------------------------------------------------
+ConIO.NewLine: //0316
+    div #CharPos,60;
+    fint #CharPos;
+    inc #CharPos;
+    mul #CharPos,60;
+    mov ES:#CurPos,#CharPos; //FIXME - Do i need this
+
+    cmp #CharPos,1080; //Size of screen
+    jl A0316_NoScroll;
+      call ConIO.ScrollScreen;
+    A0316_NoScroll:
+  ret
+  
+  
+  
+//------------------------------------------------------------------------------
+//  Write Integer (EBX - Integer; EDX - Color)
+//------------------------------------------------------------------------------
+ConIO.WriteExp: //0125
+  push EAX;
+  push EBX;
+  push ECX;
+
+  //1.234567
+  
+  mov EAX,EBX; fint EAX;
+  mov ECX,EBX; sub ECX,EAX; mul ECX,100000; fint ECX;
+  
+  mov EBX,EAX; call ConIO.WriteInt;
+  mov ESI,A0125_Dot; call ConIO.Write;
+  mov EBX,ECX; call ConIO.WriteInt;
+
+  
+  pop ECX;
+  pop EBX;
+  pop EAX;
+ret
+  
+  
+  
+  
+//------------------------------------------------------------------------------
+//  Write Integer (EBX - Integer; EDX - Color)
+//------------------------------------------------------------------------------
+ConIO.WriteInt: //0125
+    push ESI;
+    push EAX;
+    push EBX;
+    frnd EBX;
+
+    cmp EBX,0;
+    jge A0125_NotMinus;
+      neg EBX;
+      mov ESI,A0125_Minus;
+      call ConIO.Write;
+    A0125_NotMinus:
+    //Count number of digits
+    mov ESI,A0125_TempBuf;
+    mov EAX,EBX;
+    A0125_CountDigits:
+      div EAX,10;
+      fint EAX;
+      inc ESI;
+      cmp EAX,0;
+      jg A0125_CountDigits;
+    mov #ESI,0;
+    dec ESI;
+    //inc ESI;
+    //Get last digit
+    //mov ESI,A0125_TempBuf;
+    A0125_FetchDigit:
+      mov EAX,EBX;
+      mod EAX,10; //Get last digit
+      div EBX,10; //Remove last digit
+      fint EBX; //Integer the result
+      add EAX,48; //Convert 0..10 into ASCII digit
+      mov #ESI,EAX; //Store the digit
+      dec ESI; //Go to next char
+      cmp EBX,0; //If we still have digits
+      jg A0125_FetchDigit;
+    //mov #ESI,0; //Null-terminate
+    mov ESI,A0125_TempBuf; //Restore pointer
+    call ConIO.Write; //Write
+    pop EBX;
+    pop EAX;
+    pop ESI;
+  ret
+
+A0125_TempBuf:; alloc 16;
+alloc A0125_NumSize;
+
+A0125_Minus:; db '-',0;
+A0125_Dot:; db '.',0;
+
+
+
+//------------------------------------------------------------------------------
+//  Clear Screen
+//------------------------------------------------------------------------------
+ConIO.ClearScreen: //0150
+    mov ES:#ClrScr,1;
+  ret
+  
+  
+  
+//------------------------------------------------------------------------------
+//  Scroll screen one line down
+//------------------------------------------------------------------------------
+ConIO.ScrollScreen: //0389
+    sub #CharPos,60;
+    sub ES:#CurPos,60;
+    mov ES:#ShiftRows,1;
+  ret

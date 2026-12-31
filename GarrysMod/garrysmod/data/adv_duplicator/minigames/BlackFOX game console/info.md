@@ -19,6 +19,7 @@
 - Source: https://web.archive.org/web/20110502052600/http://www.wiremod.com:80/forum/finished-contraptions/23268-uh-everything.html
 - Source: https://git.riftpixel.com/isaacntk/gmod-data
 - Source: https://web.archive.org/web/20210720191727/https://www.youtube.com/watch?v=A9vHZx2iF8w
+- Source: https://disk.yandex.ru/d/x2WU-YEuxfGZ6
 - Source Accessed (dd-mm-yyyy): 31-12-2026
 
 ## Description
@@ -28,6 +29,8 @@
 > GModCollection Comment: The dupes are for the first Advanced Duplicator. `BlackFOX Release 1.txt` is the console, and the games are cartridges. Connect the console to a Wire GPU, not to a digital screen. Pong only works with two players.
 >
 > The download links in the topic are dead, but ben1066 had saved the dupes. The files in the `expression2` folder were found in a pack by Tze Ken. The other pictures from the topic and three pictures from the blog are lost.
+>
+> The `cpuchip` folder has the source code of FoxBIOS and the games, from Black Phoenix's [EmuFox emulator](https://gmod-creativity.github.io/GModCollection/creation/emufox-2f951f/). This is the BIOS of release 2 BETA, while the dupe has release 1. Minesweeper is compiled code, and the game Space Vixen only has a text.
 
 ![BlackFOX game console](image1.jpg)
 

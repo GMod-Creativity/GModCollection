@@ -1,0 +1,245 @@
+//==============================================================================
+// Pong for BlackFOX
+//
+// (C) Black Phoenix
+//==============================================================================
+
+//= Cartridge header (BlackFOX format) =========================================
+db 2,0,8,programsize,4607832,1,programsize,0;
+
+//= Cartridge loader ===========================================================
+Cartridge_Loader:
+  cmp ESP,131072; //Check if game console is BlackFox
+  jl Saturn_ErrorMessage;
+  mov #Cartridge_ESP,ESP; //Remember stack position
+  
+  mov EAX,1; int BIOS_SetVideoMode; //Set FoxFX videomode
+  jmp Main;
+  
+Cartridge_ReturnToBIOS:
+  mov ESP,#Cartridge_ESP;
+retf;
+
+alloc Cartridge_ESP;
+  
+//Error message if ran on older Saturn game console
+string Saturn_ErrorMessage.Text,'You need BlackFOX game consoleto run this game!';
+Saturn_ErrorMessage:
+  mov EAX,65536; mov ESI,Saturn_ErrorMessage.Text;
+  @WriteLoop:
+    mov #EAX,#ESI;   inc EAX; inc ESI;
+    mov #EAX,000911; inc EAX; cmp #ESI,0;
+  jne @WriteLoop;
+int 1; //This causes shutdown on old hardware
+
+
+
+
+//== Main game loop ============================================================
+Main:
+  //mov EAX,1024; mov EBX,512; int Render_SetVideoMode; //Set videomode
+
+Main_Loop:
+  call Draw_Logo; //Draw logo
+
+  @Logo_Loop:
+    bit KS:#4,2; jnz Cartridge_ReturnToBIOS; //B exits logo
+  bit KS:#4,3; jz @Logo_Loop; //START starts game
+
+  call Game_Main;
+jmp Main_Loop;
+
+
+
+
+//= Game rendering =============================================================
+Draw_Logo:
+  int Render_Begin;
+    mov EAX,1; int Render_SetAlign; //Make text centered
+    mov EAX,Logo.TextColor; int Render_SetColor;
+    mov EAX,Logo.Text1Size; int Render_SetSize;
+    mov EAX,Logo.Text1Pos; mov EBX,Logo.Text1; int Render_Text;
+    mov EAX,Logo.Text2Size; int Render_SetSize;
+    mov EAX,Logo.Text2Pos; mov EBX,Logo.Text2; int Render_Text;
+    
+    mov EAX,1; int Render_SetFlash; //Make text flash
+    mov EAX,Logo.Text3Pos; mov EBX,Logo.Text3; int Render_Text;
+  int Render_End;
+ret
+
+float  Logo.TextShade,1;
+float  Logo.Text1Size,32;
+float  Logo.Text2Size,24;
+
+string Logo.Text1,'Pong';
+string Logo.Text2,'(C) Black Phoenix';
+string Logo.Text3,'Press START';
+
+vec2f  Logo.Text1Pos,256,32;
+vec2f  Logo.Text2Pos,256,96;
+vec2f  Logo.Text3Pos,256,400;
+color  Logo.TextColor,255,255,255;
+
+
+
+
+Draw_Game:
+  int Render_Begin;
+    mov EAX,Game.BGColor; int Render_Clear;
+    
+    mov EAX,Logo.TextColor; int Render_SetColor;
+    mov EAX,Game.Pad1Pos; mov EBX,Game.PadSize;  int Render_Rectangle;
+    mov #Game.Pad1PosPtr,EAX; //Remember pointer to change this later
+    mov EAX,Game.Pad2Pos; mov EBX,Game.PadSize;  int Render_Rectangle;
+    mov #Game.Pad2PosPtr,EAX;
+    mov EAX,Game.BallPos; mov EBX,Game.BallSize; int Render_Rectangle;
+    mov #Game.BallPosPtr,EAX;
+    
+    //Draw score text
+    mov EAX,1; int Render_SetAlign; //Make text centered
+    mov EAX,Logo.TextColor; int Render_SetColor;
+    mov EAX,Logo.Text1Size; int Render_SetSize;
+    mov EAX,Game.Text1Pos; mov EBX,Game.Text1; int Render_Text;
+    
+    //Setup data to be shown
+    mov EAX,#Score1; mov EBX,1; int Render_CreateResource; mov #Game.Score1Ptr,EAX;
+    mov EAX,#Score2; mov EBX,1; int Render_CreateResource; mov #Game.Score2Ptr,EAX;
+  int Render_End;
+ret
+
+string Game.Text1,'%.2i | %.2i';
+vec2f  Game.Text1Pos,256,32;
+
+color Game.BGColor,0,0,0;
+vec2f Game.Pad1Pos,8,32;
+vec2f Game.Pad2Pos,496,64;
+vec2f Game.PadSize,8,64;
+
+vec2f Game.BallPos,256,256;
+vec2f Game.BallSize,8,8;
+
+vec2f Game.BallVel,4,4;
+
+//Pointer to GPU memory
+alloc Game.Pad1PosPtr;
+alloc Game.Pad2PosPtr;
+alloc Game.BallPosPtr;
+
+alloc Game.Score1Ptr;
+alloc Game.Score2Ptr;
+
+
+
+//= Game logic =================================================================
+Game_Main:
+  //Draw the game
+  call Draw_Game;
+
+  //Set higher CPU speed
+  mov EAX,7000; int ACPI_SetCPU0Speed;
+  
+  //Reset game
+  call Reset_Game;
+
+  Game_Loop:
+    int BIOS_Idle;
+    //Perform input
+    mov #Game.Pad1Pos.Y,KS:#2; neg #Game.Pad1Pos.Y; //Player 1
+    mul #Game.Pad1Pos.Y,256; add #Game.Pad1Pos.Y,256;
+    max #Game.Pad1Pos.Y,0; min #Game.Pad1Pos.Y,448;
+    
+    mov #Game.Pad2Pos.Y,KS:#10; neg #Game.Pad2Pos.Y; //Player 2
+    mul #Game.Pad2Pos.Y,256; add #Game.Pad2Pos.Y,256;
+    max #Game.Pad2Pos.Y,0; min #Game.Pad2Pos.Y,448;
+    
+    //Perform game movement
+    vadd Game.BallPos,Game.BallVel;
+    cmp #Game.BallPos.Y,0;   cl Bounce.Y;
+    cmp #Game.BallPos.Y,506; cg Bounce.Y;
+    
+    cmp #Game.BallPos.X,16;  cl Check.P1;
+    cmp #Game.BallPos.X,488; cg Check.P2;
+    
+    //Update GPU
+    mov EAX,#Game.Pad1PosPtr; mov EBX,Game.Pad1Pos; mov ECX,2; int Render_SetResource;
+    mov EAX,#Game.Pad2PosPtr; mov EBX,Game.Pad2Pos; mov ECX,2; int Render_SetResource;
+    mov EAX,#Game.BallPosPtr; mov EBX,Game.BallPos; mov ECX,2; int Render_SetResource;
+    mov EAX,#Game.Score1Ptr;  mov EBX,Score1; mov ECX,1; int Render_SetResource;
+    mov EAX,#Game.Score2Ptr;  mov EBX,Score2; mov ECX,1; int Render_SetResource;
+  bit KS:#4,2; jz Game_Loop;
+ret
+
+Reset_Game:
+  @random_velx:
+    rand #Game.BallVel.X; mul #Game.BallVel.X,3; fint #Game.BallVel.X;
+    sub #Game.BallVel.X,1;
+    cmp #Game.BallVel.X,0;
+    
+    mul #Game.BallVel.X,4;
+    
+    rand #Game.BallVel.Y;
+    mul #Game.BallVel.Y,8;
+    sub #Game.BallVel.Y,4;
+  je @random_velx;
+
+  mov #Game.Pad1Pos.Y,256;
+  mov #Game.Pad2Pos.Y,256;
+
+  mov #Game.BallPos.X,256;
+  mov #Game.BallPos.Y,256;
+ret
+
+Bounce.X:
+  neg #Game.BallVel.X;
+  max #Game.BallPos.X,16;
+  min #Game.BallPos.X,488;
+ret
+
+Bounce.Y:
+  neg #Game.BallVel.Y;
+  max #Game.BallPos.Y,0;
+  min #Game.BallPos.Y,506;
+ret
+
+Check.P1:
+  mov EAX,#Game.Pad1Pos.Y; sub EAX,0;
+  mov EBX,#Game.Pad1Pos.Y; add EBX,64;
+  cmp #Game.BallPos.Y,EAX; jl @P1Fail;
+  cmp #Game.BallPos.Y,EBX; jg @P1Fail;
+
+  call Bounce.X;
+ret
+
+@P1Fail:
+  call Loose.P1;
+ret
+
+Check.P2:
+  mov EAX,#Game.Pad2Pos.Y; sub EAX,0;
+  mov EBX,#Game.Pad2Pos.Y; add EBX,64;
+  cmp #Game.BallPos.Y,EAX; jl @P2Fail;
+  cmp #Game.BallPos.Y,EBX; jg @P2Fail;
+
+  call Bounce.X;
+ret
+
+@P2Fail:
+  call Loose.P2;
+ret
+
+Loose.P1:
+  inc #Score2;
+  call Reset_Game;
+ret
+
+Loose.P2:
+  inc #Score1;
+  call Reset_Game;
+ret
+
+alloc Score1;
+alloc Score2;
+
+
+//= FoxBIOS API ================================================================
+##include## ../bios/fbios_api.txt

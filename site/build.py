@@ -864,10 +864,12 @@ def collect():
         for cover in main["cover"]:
             pictures.sort(key=lambda path: os.path.basename(path) != cover)
         authors = list(dict.fromkeys(aliases.get(split_author(a)[0], a) for v in versions for a in v["authors"] + edited_by(v)))
+        # a later version, such as a rebuild, does not make the creation newer
+        oldest = min(versions, key=lambda v: v["date"] or f"{v['year'] or 9999}-12-31")
         entry = {
             "id": pid, "title": main["title"], "authors": authors, "type": kind,
             "category": category, "sites": list(dict.fromkeys(s for v in versions for s in v["sites"])),
-            "year": versions[0]["year"], "date": versions[0]["date"],
+            "year": oldest["year"], "date": oldest["date"],
             "text": " ".join(dict.fromkeys(v["plain"] for v in versions))[:1800],
             "folder": os.path.basename(folder), "versions": len(versions),
             "files": sum(len(v["files"]) for v in versions),

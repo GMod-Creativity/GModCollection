@@ -423,9 +423,9 @@ def parse_info(rel, files, warn):
         low = key.lower()
         if low in ("alias", "aliases"):
             # from here on these are part of the name: "Name (alias) (alias)"
-            person = meta[-1] if meta and re.search(r"(author|publisher)$", meta[-1][1], re.I) else None
+            person = meta[-1] if meta and re.search(r"(author|publisher|edited by)$", meta[-1][1], re.I) else None
             if not person:
-                warn(rel, "has an 'Aliases' line that is not right below an author or publisher")
+                warn(rel, "has an 'Aliases' line that is not right below an author, publisher or editor")
                 continue
             full = person[2] + "".join(f" ({alias.strip()})" for alias in value.split(",") if alias.strip())
             if authors and person[1].lower().endswith("author"):
@@ -492,12 +492,17 @@ def parse_info(rel, files, warn):
         "dir": folder, "title": title.strip(), "authors": authors, "meta": meta,
         "date": date.isoformat() if date else None, "year": year, "pack": pack,
         "html": rendered.replace(NO_DESCRIPTION, '<span class="none">No description by the author</span>'), "plain": plain, "images": md.images, "files": [],
-        "sites": find_sites(text), "pack_types": pack_types,
+        "sites": find_sites(text), "pack_types": pack_types, "no_pack_link": "<!-- no pack link -->" in text,
     }
 
 
+def edited_by(version):
+    return [value for _, key, value in version["meta"] if key.lower() == "edited by"]
+
+
 def find_editors(versions):
-    """Who changed somebody else's work: the author of a version that also names an original author."""
+    """Who changed somebody else's work: the author of a version that also names an original author,
+    and everyone in an 'Edited by' line."""
     makers, editors = set(), {}
     for v in versions:
         found = [(section, value) for section, key, value in v["meta"] if key.lower().endswith("author")]
@@ -507,6 +512,7 @@ def find_editors(versions):
                 editors[value] = True
             else:
                 makers.add(value.split(" (")[0])
+        editors.update((value, True) for value in edited_by(v))
     return [] if versions[0]["pack"] else [e for e in editors if e.split(" (")[0] not in makers]
 
 
@@ -525,7 +531,7 @@ def combine_aliases(infos, warn):
     for info in infos.values():
         rel = info["dir"] + "/info.md"
         for section, key, value in info["meta"]:
-            if not key.lower().endswith("author"):
+            if not key.lower().endswith(("author", "edited by")):
                 continue
             name, found = split_author(value)
             where.setdefault(name, rel)
@@ -715,7 +721,8 @@ def name_projects(groups, projects):
 
 def link_packs(groups, projects, details):
     """Links the notes that say 'Part of a pack' to that pack, or to the rest of the same post.
-    Other projects get a list of the packs that hold the same script or dupe."""
+    Other projects get a list of the packs that hold the same script or dupe, unless their info.md has
+    <!-- no pack link --> in it."""
     entries = dict(zip(sorted(groups), projects))
     noted = [(folder, v) for folder, versions in groups.items() for v in versions if not v["pack"] and PACK_NOTE.search(v["html"])]
     packs = {folder: versions[0] for folder, versions in groups.items() if versions[0]["pack"]}
@@ -748,7 +755,7 @@ def link_packs(groups, projects, details):
     done = {id(info) for _, info in noted}
     for folder in others:
         for info, page in zip(groups[folder], details[entries[folder]["id"]]["versions"]):
-            if id(info) not in done:
+            if id(info) not in done and not info["no_pack_link"]:
                 found = set().union(*(holders.get(item, ()) for item in fingerprints(info)))
                 page["packs"] = [[entries[p]["id"], entries[p]["title"]] for p in sorted(found) if not any(q.startswith(p + "/") for q in found)]
 
@@ -852,7 +859,7 @@ def collect():
         pid = f"{name}-{hashlib.sha1(folder.encode()).hexdigest()[:6]}".lstrip("-")
         pictures = [p for v in [main] + versions for p in v["images"]]
         pictures += [f for v in [main] + versions for f, _ in v["files"] if IMAGE.search(f)]
-        authors = list(dict.fromkeys(aliases.get(split_author(a)[0], a) for v in versions for a in v["authors"]))
+        authors = list(dict.fromkeys(aliases.get(split_author(a)[0], a) for v in versions for a in v["authors"] + edited_by(v)))
         entry = {
             "id": pid, "title": main["title"], "authors": authors, "type": kind,
             "category": category, "sites": list(dict.fromkeys(s for v in versions for s in v["sites"])),
@@ -1029,7 +1036,8 @@ def write_pages(projects, details):
     for project in projects:
         detail, address = details[project["id"]], f"creation/{project['id']}/"
         name = project.get("name") or project["title"]
-        makers = ", ".join(a.split(" (")[0] for a in project["authors"])
+        editors = {split_author(e)[0] for e in project.get("editors", [])}
+        makers = ", ".join(name for name in (split_author(a)[0] for a in project["authors"]) if name not in editors)
         kind = f"{project['type']} for Garry's Mod" + (f" by {makers}" if makers else "")
         versions = detail["versions"]
         main = versions[detail["main"]]

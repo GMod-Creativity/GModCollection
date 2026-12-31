@@ -7,6 +7,7 @@
 - Author: Black Phoenix
 - YouTube: https://www.youtube.com/@cvant
 - Github: https://github.com/PhoenixBlack
+- Moddb: https://www.moddb.com/members/blackphoenix1
 
 ### Publication Info
 

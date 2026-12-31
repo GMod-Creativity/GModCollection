@@ -7,10 +7,12 @@
 - Author: Black Phoenix
 - YouTube: https://www.youtube.com/@cvant
 - Github: https://github.com/PhoenixBlack
+- Moddb: https://www.moddb.com/members/blackphoenix1
 
 ### Edited
 
-- Edited by: team2fed (федя)
+- Edited by: team2fed
+- Aliases: федя
 - Steam Profile: https://steamcommunity.com/profiles/76561199387328180
 
 ### Publication Info

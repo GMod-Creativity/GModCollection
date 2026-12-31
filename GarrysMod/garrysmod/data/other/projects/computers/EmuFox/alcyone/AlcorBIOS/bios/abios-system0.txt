@@ -1,0 +1,615 @@
+int_32: //system
+  cmp eax,1
+  je system_get_int_addr	//eax=1 -> return: es:eax = int ebx
+  cmp eax,2
+  je system_set_int_addr	//eax=2 -> int ebx = es:edi
+  cmp eax,3
+  je system_get_variable
+  cmp eax,4
+  je system_delay           //ecx = seconds
+ 
+//I/O functions
+  cmp eax,8
+  je system_readln		//ds:esi=buffer, ecx = max char count
+  cmp eax,9
+  je system_write
+  cmp eax,10
+  je system_write_num	//eax=10 -> print edx on screen
+  
+//MMU functions
+  cmp eax,20
+  je system_malloc		//ecx = desired block size, return: eax = block address or -1 if failed
+  cmp eax,21
+  je system_realloc		//ebx = address to be resized, ecx = desired size, return: eax - address of resized block or -1 if failed
+  cmp eax,22
+  je system_free		//ebx = address to be freed
+  cmp eax,23
+  je system_mcopy		//esi,edi,ecx - as in mcopy, only it's without 8192 bytes limit
+
+//string functions  
+  cmp eax,24
+  je system_strcmp 
+  cmp eax,25  
+  je system_strexplode
+  cmp eax,26
+  je system_substr
+  cmp eax,27
+  je system_strfind
+  cmp eax,28
+  je system_ftoa			//convert float to string, es:edi - buffer, esi - decimal precision, edx - number
+  
+jmp end_int_32
+
+system_get_int_addr:
+jmp end_int_32
+
+system_set_int_addr:
+  push esi
+  push ebx
+  mov esi,idt
+  mul ebx,4
+  add esi,ebx
+  mov cs:#esi,edi
+  inc esi
+  mov cs:#esi,es
+  inc esi
+  inc esi
+  mov cs:#esi,32
+  pop ebx
+  pop esi
+jmp end_int_32
+
+system_get_variable:
+  cmp ebx,0
+  je sys_get_ram
+  cmp ebx,1
+  je sys_get_hdd
+  jmp end_int_32
+
+sys_get_ram:
+  mov eax,cs:#avail_mem
+jmp end_int_32
+
+sys_get_hdd:
+jmp end_int_32
+
+system_delay:
+  push eax
+  push ebx
+  timer eax
+  sys_delay_loop:
+    idle
+    timer ebx
+    sub ebx,eax
+    cmp ebx,ecx
+  jl sys_delay_loop
+  pop ebx
+  pop eax
+  jmp end_int_32
+
+system_readln:		//ds:esi - buffer, ecx = max char count
+  push esi
+  push ebx
+  mov ebx,0
+  
+  system_readln_loop_001:
+    mov eax,0
+    int 34		//eax = returned key
+    mov edx,eax
+  
+    cmp edx,127
+    je system_readln_backspace
+    cmp edx,154
+    je system_readln_loop_001
+    cmp edx,13
+    je system_readln_crlf
+
+    mov eax,2
+    int 33			//display the character
+    mov eax,255
+    int 33
+    mov #esi,edx
+    inc esi
+    inc ebx
+    cmp ebx,ecx		//if char count > ecx, end
+    jge system_readln_end
+  jmp system_readln_loop_001
+
+system_readln_backspace:
+  cmp ebx,0
+  jle system_readln_loop_001
+  mov #esi,0
+  dec esi
+  dec ebx
+  push eax
+  push ecx
+  push edx
+  mov eax,1
+  mov ecx,cs:#screen_x
+  mov edx,cs:#screen_y
+  dec ecx
+  cmp ecx,0
+  jge sys_readln_back_next
+  mov ecx,29
+  dec edx
+sys_readln_back_next:
+  int 33
+  mov eax,2
+  mov edx,32
+  int 33
+  mov eax,1
+  mov ecx,cs:#screen_x
+  mov edx,cs:#screen_y
+  dec ecx
+  cmp ecx,0
+  jge sys_readln_back_next_2
+  mov ecx,29
+  dec edx
+sys_readln_back_next_2:
+  int 33
+  mov eax,255
+  int 33
+  pop edx
+  pop ecx
+  pop eax
+jmp system_readln_loop_001
+
+txt_crlf:
+db 10,0
+
+system_readln_crlf:
+  push eax
+  push ds
+  push esi
+  mov eax,9
+  mov ds,0
+  mov esi,txt_crlf
+  int 32
+  pop esi
+  pop ds
+  pop eax
+
+system_readln_end:
+  pop ebx
+  mov #esi,0
+  pop esi
+jmp end_int_32
+
+system_write:		//ds:esi = text, written at current position
+  push esi
+  push edx
+  push ebx
+  push ecx
+  push eax
+  
+  system_write_loop_001:
+    cmp ds:#esi,0
+    je system_write_next_001
+    cmp ds:#esi,10
+    je system_write_crlf
+    mov eax,2
+    mov edx,ds:#esi
+    int 33
+    inc esi
+  jmp system_write_loop_001
+  
+system_write_next_001:
+  mov eax,255
+  int 33
+  pop eax
+  pop ecx
+  pop ebx
+  pop edx
+  pop esi
+jmp end_int_32
+
+system_write_crlf:
+  push ecx
+  push edx
+  push eax
+  mov ecx,0
+  mov edx,cs:#screen_y
+  inc edx
+  cmp edx,18
+  jl system_wrcr_next	
+  dec edx		//if edx>18, scroll screen up by 1 row
+  push edi
+  push es
+  mov es,screen
+  mov edi,2038
+  mov es:#edi,1
+  pop es
+  pop edi
+system_wrcr_next:
+  mov eax,1	//gotoxy
+  int 33
+  mov eax,255
+  int 33
+  pop eax
+  pop edx
+  pop ecx
+  inc esi
+jmp system_write_loop_001
+
+system_write_num:	//edx = number, esi = decimal precision
+  push edx
+  push ecx
+  push ebx
+  push eax
+  push edi
+  cmp edx,0
+  jge system_write_num_plus
+  push edx
+  mov edx,45
+  mov eax,2
+  int 33
+  pop edx
+  neg edx
+system_write_num_plus:
+  flog10 ebx,edx
+  fint ebx
+  mov edi,ebx
+  mov eax,10
+  fpwr eax,ebx
+  
+  writenum_loop_1:
+    mov ecx,edx
+    div ecx,eax
+    fint ecx
+    push edx
+    push eax
+    mov edx,ecx
+    add edx,48
+    mov eax,2
+    int 33
+    pop eax
+    pop edx
+    mul ecx,eax
+    sub edx,ecx
+    div eax,10
+    dec edi
+    cmp edi,esi
+    jge writenum_loop_1
+	
+  mov eax,255
+  int 33
+  pop edi
+  pop eax
+  pop ebx
+  pop ecx
+  pop edx
+jmp end_int_32
+
+system_malloc:	//ecx - number of bytes
+  push edi
+  push edx
+  add ecx,2	//we will need a bigger block for additional MCB
+  mov edi,cs:#first_free_page	//edi = first MCB block
+  
+  sys_malloc_find_free_mcb:
+    mov edx,cs:#edi
+    inc edi
+    cmp cs:#edi,0
+    je sys_malloc_found
+    dec edi
+  continue_search:
+    add edi,edx
+    add edi,2			//point to next MCB
+    cmp edi,cs:#avail_mem
+    jge sys_malloc_not_found
+  jmp sys_malloc_find_free_mcb
+  
+sys_malloc_found:
+  dec edi
+  cmp cs:#edi,ecx
+  jl continue_search
+  sub ecx,2		//ok, we have a big enough block, we can forget about these 2 bytes
+  mov edx,cs:#edi
+  mov cs:#edi,ecx
+  inc edi
+  mov cs:#edi,1
+  inc edi
+  mov eax,edi		//eax = address of allocated block
+  add edi,ecx		//create new MCB
+  mov cs:#edi,edx
+  sub cs:#edi,ecx
+  sub cs:#edi,2
+  inc edi
+  mov cs:#edi,0
+  pop edx
+  pop edi
+  jmp end_int_32
+
+sys_malloc_not_found:
+  pop edx
+  pop edi
+  mov eax,-1
+  jmp end_int_32
+
+system_realloc:
+  push edi
+  mov edi,cs:#first_free_page	//edi -> first MCB
+  
+  realloc_check_mcb_validity:
+    add edi,2
+    cmp edi,ebx
+    je realloc_mcb_valid
+    sub edi,2
+    add edi,cs:#edi 	//edi -> next MCB
+    add edi,2			//compensate for previous MCB
+    cmp edi,cs:#avail_mem
+    jge mcb_invalid
+  jmp realloc_check_mcb_validity
+  
+realloc_mcb_valid:
+  push ebx
+  mov edi,ebx
+  sub edi,2
+  add edi,cs:#edi
+  add edi,2     //edi -> next MCB
+  sub ebx,2
+  cmp cs:#ebx,ecx
+  jge realloc_shrink
+
+realloc_expand:
+  push edx
+  mov edx,ecx
+  sub edx,cs:#ebx
+  inc edi
+  cmp cs:#edi,0
+  jne do_free_and_malloc
+  dec edi
+  cmp cs:#edi,edx
+  jl do_free_and_malloc
+  
+  push cs:#edi
+  mov cs:#ebx,ecx
+  add edi,edx
+  pop cs:#edi
+  sub cs:#edi,edx	//shrink next block
+  inc edi
+  mov cs:#edi,0
+  
+  mov eax,ebx
+  add eax,2
+  pop edx
+  pop ebx
+  pop edi
+  jmp end_int_32
+  
+do_free_and_malloc:		//next block isn't free or big enough, we need to allocate another one
+  mov eax,20
+  int 32
+  
+  cmp eax,-1
+  je realloc_pop_and_exit
+  
+  push eax			//save return value - address of new block
+  mov edi,eax
+  push esi
+  mov esi,ebx
+  add esi,2
+  mov ecx,cs:#ebx
+  mov eax,23		//system_mcopy
+  int 32
+  pop esi
+  
+  add ebx,2
+  mov eax,22		//system_free
+  int 32
+  pop eax			//restore return value
+  
+realloc_pop_and_exit:
+  pop edx
+  pop ebx
+  pop edi
+  jmp end_int_32
+  
+realloc_shrink:
+  push edx
+  mov edx,cs:#ebx
+  sub edx,ecx
+  mov eax,ebx
+  add eax,2			//prepare return value - address of current block
+  cmp edx,2
+  jle rshrink_end	//if shrinking by 2 bytes or less, just do nothing
+  sub edx,2			//for additional MCB struct
+  mov cs:#ebx,ecx
+  add ebx,ecx
+  add ebx,2
+  inc edi
+  cmp cs:#edi,0		//is next block free
+  jne realloc_next1
+  dec edi			//if it is, expand next block
+  add edx,cs:#edi
+  add edx,2			//there won't be additional MCB struct
+realloc_next1:
+  mov cs:#ebx,edx
+  inc ebx
+  mov cs:#ebx,0
+rshrink_end:
+  pop edx
+  pop ebx
+  pop edi
+  jmp end_int_32
+
+system_free:	//ebx = address of block to be freed
+  push edi
+  mov edi,cs:#first_free_page	//edi -> first MCB
+  
+  check_mcb_validity:
+    add edi,2
+    cmp edi,ebx
+    je mcb_valid
+    sub edi,2
+    add edi,cs:#edi 	//edi -> next MCB
+    add edi,2			//compensate for the previous MCB
+    cmp edi,cs:#avail_mem
+    jge mcb_invalid
+  jmp check_mcb_validity
+  
+mcb_valid:
+  pop edi
+  dec ebx
+  mov cs:#ebx,0
+  dec ebx
+  
+  push edi
+check_memory_integrity:
+  mov edi,ebx
+  add edi,cs:#ebx
+  add edi,2
+  inc edi
+  cmp cs:#edi,0
+  jne check_memory_integrity_2
+  dec edi
+  add cs:#ebx,cs:#edi
+  add cs:#ebx,2			//integrate freed block with next block, because it was also free
+check_memory_integrity_2:
+  mov edi,cs:#first_free_page
+  push eax
+  
+  find_previous_block_loop:
+    mov eax,edi
+    add eax,cs:#edi
+    add eax,2
+    cmp eax,ebx
+    je found
+    mov edi,eax
+    cmp edi,cs:#avail_mem
+    jge system_free_error
+  jmp find_previous_block_loop
+
+found:
+  pop eax
+  inc edi
+  cmp cs:#edi,0
+  jne integrity_check_end
+  dec edi
+  add cs:#edi,cs:#ebx
+  add cs:#edi,2
+integrity_check_end:
+  pop edi
+  mov eax,0
+  jmp end_int_32
+  
+system_free_error:
+  pop eax
+  pop edi
+  mov eax,-2
+  jmp end_int_32
+
+mcb_invalid:
+  pop edi
+  mov eax,-1
+  jmp end_int_32
+  
+system_mcopy:		//esi - source, edi - destination, ecx - count
+  push ecx
+  push ebx
+  mov ebx,ecx
+  mod ebx,8192
+  div ecx,8192
+  fint ecx			//ecx = ecx div 8192, ebx = ecx mod 8192
+  cmp ecx,0
+  je final_mcopy
+  
+  mcopy_loop:
+    mcopy 8192
+  loop mcopy_loop
+
+final_mcopy:
+  mcopy ebx
+  pop ebx
+  pop ecx
+  jmp end_int_32
+  
+system_strcmp:   //compare strings in ds:esi and es:edi
+  push esi
+  push edi
+  
+  system_strcmp_loop:
+    cmp #esi,0
+    je system_strcmp_first_0
+    cmp es:#edi,0
+    je system_strcmp_second_0
+    mov eax,#esi
+    sub eax,es:#edi
+    cmp eax,0
+    jne system_strcmp_end
+    inc esi
+    inc edi
+  jmp system_strcmp_loop
+  
+system_strcmp_first_0:
+  mov eax,es:#edi
+  jmp system_strcmp_end
+system_strcmp_second_0:
+  mov eax,#esi
+system_strcmp_end:
+  pop edi
+  pop esi
+  jmp end_int_32
+  
+system_strexplode:
+  jmp end_int_32
+  
+system_substr:
+  jmp end_int_32
+  
+system_strfind:
+  jmp end_int_32
+  
+system_ftoa:
+  push edx
+  push ecx
+  push ebx
+  push eax
+  push ebp
+  
+  cmp edx,0
+  jge system_ftoa_plus
+ 
+  mov es:#edi,45
+  inc edi
+  
+  neg edx
+  
+system_ftoa_plus:
+  flog10 ebx,edx
+  fint ebx
+  mov ebp,ebx
+  mov eax,10
+  fpwr eax,ebx
+  
+  ftoa_loop_1:
+    mov ecx,edx
+    div ecx,eax
+    fint ecx
+    push edx
+    push eax
+    mov edx,ecx
+  
+    add edx,48
+    mov es:#edi,edx
+    inc edi
+  
+    pop eax
+    pop edx
+    mul ecx,eax
+    sub edx,ecx
+    div eax,10
+    dec ebp
+    cmp ebp,esi
+    jge ftoa_loop_1
+
+  mov es:#edi,0
+  pop ebp
+  pop eax
+  pop ebx
+  pop ecx
+  pop edx
+jmp end_int_32
+
+end_int_32:
+  iret

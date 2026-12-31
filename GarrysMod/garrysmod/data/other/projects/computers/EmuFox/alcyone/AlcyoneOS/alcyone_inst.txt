@@ -1,0 +1,301 @@
+db programsize
+jmp codestart
+
+alloc memory
+alloc sectors
+
+define hdd,1182080
+
+text:
+db 'Starting Alcyone Install',10
+db 'Installer version 1.0',10,0
+query:
+db 'A:',92,62,32,0
+
+alloc n_com,3
+commands:
+db format,c_format,help,c_help,info,c_info
+
+format:
+db 'format',0
+help:
+db 'help',0
+info:
+db 'info',0
+
+buffer:
+alloc 512
+
+strcmp:   //compare strings in esi and edi
+push esi
+push edi
+strcmp_loop:
+cmp #esi,0
+je first_0
+cmp #edi,0
+je second_0
+mov eax,#esi
+sub eax,#edi
+cmp eax,0
+jne strcmp_end
+inc esi
+inc edi
+jmp strcmp_loop
+first_0:
+mov eax,#edi
+jmp strcmp_end
+second_0:
+mov eax,#esi
+strcmp_end:
+pop edi
+pop esi
+ret
+
+codestart:
+mov eax,3
+mov ebx,0
+int 32
+mov #memory,eax
+mov eax,3
+mov ebx,1
+int 32
+mov #sectors,eax
+mov eax,0
+mov ebx,0
+int 33
+mov eax,9
+mov esi,text
+int 32
+petla_readln:
+mov esi,query
+mov eax,9
+int 32
+mov esi,buffer
+mov eax,8
+mov ecx,512
+int 32
+mov ebp,commands
+mov ecx,#n_com
+mov esi,buffer
+petla_check_comm:
+mov edi,#ebp
+call strcmp
+add ebp,2
+cmp eax,0
+je wypad_z_petli
+loop petla_check_comm
+jmp bad_command
+wypad_z_petli:
+dec ebp
+call #ebp
+jmp petla_readln
+
+txt_bad_com:
+db 'Bad command or file name.',10,0
+
+bad_command:
+mov eax,9
+mov esi,txt_bad_com
+int 32
+jmp petla_readln
+
+txt_help:
+db 'Available commands:',10
+db '-info: information about',10
+db '       your PC',10
+db '-format: format the HDD',10,0
+
+c_help:
+mov esi,txt_help
+mov eax,9
+int 32
+ret
+
+txt_info1:
+db 'Available RAM: ',0
+txt_info2:
+db 'Available HDD: ',0
+txt_info3:
+db ' kB',10,0
+
+c_info:
+push eax
+push esi
+push edx
+mov eax,9
+mov esi,txt_info1
+int 32
+mov eax,10
+mov esi,0
+mov edx,#memory
+div edx,1024
+fint edx
+int 32
+mov eax,9
+mov esi,txt_info3
+int 32
+mov esi,txt_info2
+int 32
+mov eax,10
+mov esi,0
+mov edx,#sectors
+div edx,8
+fint edx
+int 32
+mov eax,9
+mov esi,txt_info3
+int 32
+pop edx
+pop esi
+pop eax
+ret
+
+txt_format1:
+db 'Formatting...',10,0
+txt_format2:
+db 'Writing the bootloader...',10,0
+txt_format25:
+db 'Copying kernel.bin...',10,0
+txt_format3:
+db 'Done.',10,0
+crlf:
+db 10,0
+text_format_err:
+db 'Disk error.',10,0
+
+kern_name:
+  db '/kernel.bin',0
+
+c_format:
+
+mov eax,9
+mov esi,txt_format1
+int 32
+
+mov eax,0
+int 35	//format the drive clean
+
+mov eax,9
+mov esi,txt_format2
+int 32
+
+mov fs,hdd
+mov edi,4
+mov #fat_sectors,fs:#edi
+inc edi
+mov #root_size,fs:#edi
+
+mov edi,hdd
+lea esi,#boot_start
+mov ecx,boot_end
+sub ecx,boot_start
+mcopy ecx
+
+mov eax,9
+mov esi,txt_format25
+int 32
+
+mov esi,kern_name
+mov eax,1
+mov edx,0
+int 35  //create file
+
+cmp eax,0
+jl format_error
+
+mov ebx,eax
+mov eax,5
+mov esi,kernel_start
+mov ecx,kernel_end
+sub ecx,kernel_start
+mov edx,0
+int 35  //write kernel
+
+mov eax,3
+int 35  //close file
+
+mov eax,9
+mov esi,txt_format3
+int 32
+ret
+
+format_error:
+mov esi,text_format_err
+mov eax,9
+int 32
+ret
+
+//******************** boot sector *******************
+
+offset -1222
+
+boot_start:
+db 12345
+jmp bootloader
+
+alloc fat_sectors
+alloc root_size
+
+bootloader:
+  mov eax,2
+  mov esi,kernel
+  int 35    //open kernel.bin
+  cmp eax,0
+  jl boot_error
+  mov ebx,eax
+  mov gs,0
+  mov ecx,gs:#ebx
+  add ecx,12
+  mov ecx,fs:#ecx
+  mov eax,20
+  int 32    //malloc
+  cmp eax,0
+  jl boot_error
+  mov edi,eax
+  mov ds,eax
+  mov es,0
+  mov edx,0
+  mov eax,4
+  int 35    //read whole file to boot_end
+  mov eax,3
+  int 35    //close file
+  jmpf 0,ds
+
+kernel:
+db '/kernel.bin',0
+
+boot_error:
+  int 2
+
+boot_end:
+
+//****************** kernel.bin ******************
+
+offset -1309
+
+kernel_start:
+
+##include## kernel.txt
+
+kernel_end:
+ker_data:
+
+//****************** checking sequence ***********
+
+offset 0
+
+check:
+mov edx,boot_start
+mov eax,10
+mov esi,0
+int 32
+mov eax,9
+mov esi,crlf
+int 32
+mov eax,10
+mov esi,0
+mov edx,kernel_start
+int 32
+brgr:
+idle
+jmp brgr

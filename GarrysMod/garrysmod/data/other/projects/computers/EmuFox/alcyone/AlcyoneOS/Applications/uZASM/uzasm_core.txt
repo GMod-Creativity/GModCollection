@@ -1,0 +1,493 @@
+ZASM.Initialize:
+  mov #SavedStack,ESP;
+
+  //Initialize output
+  call ZASM.InitScreen;
+
+  //Print welcome
+  mov ESI,sZASM_0;
+  call ZASM.Print;
+  
+  //Compile sourcecode (EBP: pointer)
+  call ZASM.Compile;
+
+  mov ESI,sZASM_7; call ZASM.Print;
+  mov EBX,#ZASM.WritePointer; sub EBX,#ZASM.CodePointer; call ZASM.PrintInt;
+  mov ESI,sZASM_13; call ZASM.Print;
+  mov EBX,#ZParser.CurrentLine; call ZASM.PrintInt;
+  mov ESI,sZASM_14; call ZASM.Print;
+
+  //Try run this bastard
+  mov EAX,0;
+  
+  mov ESI,#ZASM.CodePointer;
+  cmp #ESI,0;
+  je Stop;
+  
+//  mov EAX,1;
+//  jmp Stop;
+  
+//====== TEMP FIXME
+  
+  call ZASM.PrintNewLine;
+  mov ESI,sZASM_8;
+  call ZASM.Print;
+  
+  call #ZASM.CodePointer;
+
+  push EBX;
+    mov ESI,sZASM_9;
+    call ZASM.Print; mov EBX,EAX;
+    call ZASM.PrintFloat; call ZASM.PrintNewLine;
+  pop EBX;
+
+  mov ESI,sZASM_10;
+  call ZASM.Print;
+  call ZASM.PrintFloat; call ZASM.PrintNewLine;
+
+  mov ESI,sZASM_11;
+  call ZASM.Print; mov EBX,ECX;
+  call ZASM.PrintFloat; call ZASM.PrintNewLine;
+
+  mov ESI,sZASM_12;
+  call ZASM.Print; mov EBX,EDX;
+  call ZASM.PrintFloat; call ZASM.PrintNewLine;
+
+Stop: mov ESP,#SavedStack; ret//idle; jmp Stop;
+
+alloc SavedStack;
+
+
+
+//= Main compile routine =======================================================
+ZASM.Compile:
+  mov #ZParser.CurrentSym,0;
+  mov #ZParser.CurrentLine,1;
+  mov #ZASM.WritePointer,#ZASM.CodePointer;
+
+  //mov ESI,EBP;
+  //call ZASM.Print;
+  //call ZASM.PrintNewLine;
+  //call ZASM.PrintNewLine;
+
+  ZASM.CompileLoop:
+    //Check if we reached end of sourcecode
+    cmp #EBP,0; je ZASM.CompileEnd;
+      call ZParser.IsEOF;
+      cmp EAX,1;
+      je ZASM.CompileEnd;
+    
+      call ZParser.Next;
+      cmp EAX,1; je ZASM.Compile.Opcode;
+        cmp EAX,2; mov ESI,sZASM_3; cne ZASM.Error;
+        //Compile label
+        mov EAX,#ZParser.SymPointer;
+        mov #EAX,#ZASM.WritePointer;
+        sub #EAX,#ZASM.CodePointer;
+        inc #EAX;
+        
+        //mov EAX,3;
+        //call ZParser.Expect;
+        //call ZParser.Next;
+        jmp ZASM.CompileLoop;
+        
+      ZASM.Compile.Opcode:
+
+      //"unexpected keyword"
+      cmp #ZParser.SymValue,0; mov ESI,sZASM_4; cl ZASM.Error;
+
+      //Opcode: ####
+      //mov ESI,sZASM_2;
+      //call ZASM.Print;
+      //mov EBX,#ZParser.SymValue;
+      //call ZASM.PrintInt;
+      //call ZASM.PrintNewLine;
+
+      //Write opcode
+      mov EDI,#ZASM.WritePointer;
+      mov #EDI,#ZParser.SymValue;
+      inc #ZASM.WritePointer;
+
+      //Read operand count
+      mov ECX,#ZParser.SymValue;
+      add ECX,sZASM_OperandCount;
+      mov #ZASM.OperandCount,#ECX;
+
+      //Reset displacement write flags
+      mov #ZASM.WriteDisp1,0;
+      mov #ZASM.WriteDisp2,0;
+
+      //No RM
+      mov EDX,0;
+
+      cmp #ZASM.OperandCount,1;
+      jl ZASM.Compile.NoOperand1;
+        call ZASM.CompileOperand;
+        mov #ZASM.WriteDisp1,ECX;
+        mov #ZASM.Disp1,EBX;
+
+        //Remember RM for operand 1
+        add EDX,EAX;
+
+        cmp #ZASM.OperandCount,2;
+        jl ZASM.Compile.NoOperand2;
+          call ZASM.CompileOperand;
+          mov #ZASM.WriteDisp2,ECX;
+          mov #ZASM.Disp2,EBX;
+
+          //Remember RM for operand 2
+          mul EAX,10000; add EDX,EAX;
+
+        ZASM.Compile.NoOperand2:
+      ZASM.Compile.NoOperand1:
+
+
+      //Write RM
+      mov EDI,#ZASM.WritePointer;
+      mov #EDI,EDX;
+      inc #ZASM.WritePointer;
+
+      //Write displacement 1
+      cmp #ZASM.WriteDisp1,0;
+      je ZASM.Compile.DontWrite1;
+        mov EDI,#ZASM.WritePointer;
+        mov #EDI,#ZASM.Disp1;
+        inc #ZASM.WritePointer;
+      ZASM.Compile.DontWrite1:
+
+      //Write displacement 2
+      cmp #ZASM.WriteDisp2,0;
+      je ZASM.Compile.DontWrite2;
+        mov EDI,#ZASM.WritePointer;
+        mov #EDI,#ZASM.Disp2;
+        inc #ZASM.WritePointer;
+      ZASM.Compile.DontWrite2:
+
+  jmp ZASM.CompileLoop; //Loop until all sourcecode is compiled
+
+ZASM.CompileEnd:
+ret
+
+alloc ZASM.WriteDisp1;
+alloc ZASM.Disp1;
+alloc ZASM.WriteDisp2;
+alloc ZASM.Disp2;
+
+alloc ZASM.OperandCount;
+alloc ZASM.WritePointer;
+alloc ZASM.CodePointer;
+
+
+
+//= Operand compile routine ====================================================
+
+//EAX: RM for operand
+//EBX: displacement to write
+//ECX: write displacement? (1/0)
+ZASM.CompileOperand:
+  //Read next keyword
+  call ZParser.Next;
+  mov ECX,0; //additional offset, if memory access is requested
+
+  cmp EAX,4; jne ZASM.CompileOperand.Not_RAM_PREFIX;
+    call ZParser.Next;
+    mov ECX,1;
+  ZASM.CompileOperand.Not_RAM_PREFIX:
+
+  cmp EAX,1; jne ZASM.CompileOperand.Not_REGISTER;
+  cmp #ZParser.SymValue,0; mov ESI,sZASM_4; cge ZASM.Error;
+    cmp ECX,1; jne @REGISTER.NotRAM;
+      //#REGISTER
+      //RM = Reg + 17
+      mov EAX,#ZParser.SymValue;
+      neg EAX; sub EAX,10;
+      add EAX,17;
+
+    jmp @REGISTER.Exit;
+    @REGISTER.NotRAM:
+      //REGISTER
+      //RM = Reg + 1
+      mov EAX,#ZParser.SymValue;
+      neg EAX; sub EAX,10;
+      inc EAX;
+    @REGISTER.Exit:
+
+    mov ECX,0;
+    ret;
+
+  ZASM.CompileOperand.Not_REGISTER:
+  cmp EAX,2; jne ZASM.CompileOperand.Not_CONSTANT;
+    cmp ECX,1; jne @CONSTANT.NotRAM;
+      //#CONSTANT
+      //RM = 25
+      mov EAX,25;
+      mov EBX,#ZParser.SymValue;
+    jmp @CONSTANT.Exit;
+    @CONSTANT.NotRAM:
+      //CONSTANT
+      //RM = 0
+      mov EAX,0;
+      mov EBX,#ZParser.SymValue;
+    @CONSTANT.Exit:
+
+    mov ECX,1;
+    ret
+
+  ZASM.CompileOperand.Not_CONSTANT:
+
+  //ERROR
+ret
+
+
+
+ZASM.Error:
+  push ESI;
+    mov ESI,sZASM_5;
+    call ZASM.Print;
+
+    mov EBX,#ZParser.CurrentLine;
+    call ZASM.PrintInt;
+
+    mov ESI,sZASM_6;
+    call ZASM.Print;
+    
+    call ZASM.PrintNewLine;
+  pop ESI;
+  call ZASM.Print;
+  jmp Stop;
+ret
+
+//==============================================================================
+ZParser.Expect:
+  push EBX;
+    mov EBX,EAX;
+    call ZParser.Next;
+
+    cmp EAX,EBX; je ZParser.ExpectSuccess;
+      //call ZASM.PrintInt;
+      //mov EBX,EAX;
+      //call ZASM.PrintInt;
+
+      mov ESI,sZASM_3; //unknown symbol
+      call ZASM.Error;
+
+    ZParser.ExpectSuccess:
+  pop EBX;
+ret
+
+ZParser.SkipWhitespace:
+  @SkipWhitespace:
+    cmp #EBP,32; je @DoSkipWhitespace; //space
+    cmp #EBP,59; je @DoSkipWhitespace; //;
+    cmp #EBP,10; je @DoSkipLineBreak;  //line break
+    cmp #EBP,44; je @DoSkipWhitespace; //,
+    cmp #EBP,43; je @DoSkipWhitespace; //+
+
+    jmp @ExitSkipWhitespace;
+  @DoSkipWhitespace:
+    inc EBP;
+    jmp @SkipWhitespace;
+  @DoSkipLineBreak:
+    inc #ZParser.CurrentLine;
+    inc EBP;
+    jmp @SkipWhitespace;
+  @ExitSkipWhitespace:
+ret
+
+ZParser.IsEOF:
+  call ZParser.SkipWhitespace;
+  
+  mov EAX,0;
+  cmp #EBP,0;
+  jne @NotEOF;
+    mov EAX,1;
+  @NotEOF:
+ret
+
+//Types:
+//0: None
+//1: Keyword
+//2: Number/identifier
+//3: ":"
+//4: "#"
+ZParser.Next:
+  call ZParser.SkipWhitespace;
+
+  cmp #EBP,58; je ZParser.Sym3; //:
+  cmp #EBP,35; je ZParser.Sym4; //#
+
+  //Check if it's a number (minus sign is a dead giveaway)
+  cmp #EBP,45; je ZParser.Number;
+  cmp #EBP,64; je ZParser.Number; //@ is a label
+  cmp #EBP,58; jg ZParser.NotNumber;
+  cmp #EBP,48; jl ZParser.NotNumber;
+  ZParser.Number:
+    push ECX; //store ECX for restore before final RET
+
+    mov ECX,1;
+    cmp #EBP,45; jne ZParser.NotMinusSign;
+      inc EBP;
+      mov ECX,-1;
+    ZParser.NotMinusSign:
+    
+    cmp #EBP,64; jne ZParser.NotLabel;
+      inc EBP;
+      mov ECX,2;
+    ZParser.NotLabel:
+
+    mov #ZParser.SymPointer,0;
+    mov #ZParser.SymValue,0;
+    ZParser.ReadNumber:
+      mov EAX,#EBP; sub EAX,48;
+      mul #ZParser.SymValue,10;
+      add #ZParser.SymValue,EAX;
+
+      inc EBP;
+      cmp #EBP,58; jg ZParser.ExitNumber;
+      cmp #EBP,48; jl ZParser.ExitNumber;
+    jmp ZParser.ReadNumber;
+
+    ZParser.ExitNumber:
+    cmp ECX,2; jne ZParser.NotLabel2;
+    
+      //Write label value from the table
+      mov ECX,ZParser.Labels; add ECX,#ZParser.SymValue;
+      mov #ZParser.SymValue,#ECX;
+      mov #ZParser.SymPointer,ECX;
+      mov ECX,1;
+      
+    ZParser.NotLabel2:
+    mul #ZParser.SymValue,ECX; pop ECX; //restore ECX
+    mov EAX,2;
+    ret
+  ZParser.NotNumber:
+
+  //Check if it's an opcode
+  mov ESI,sZASM_Opcodes;
+  @CheckOpcode:
+    mov EDI,EBP;
+
+    //Is our string matching opcode?
+    call fastStrMatch;
+    cmp EAX,1; je @OpcodeFound;
+
+    //If not, skip the opcode number and proceed
+    add ESI,2;
+    cmp #ESI,0;
+    jne @CheckOpcode;
+
+  mov EAX,0; //Unknown/error
+  jmp @NextExit;
+
+  @OpcodeFound:
+    add ESI,1;
+    mov #ZParser.SymValue,#ESI;
+    mov EAX,1;
+
+    mov EBP,EDI;
+  @NextExit:
+ret
+
+ZParser.Sym3:
+  inc EBP;
+  mov #ZParser.CurrentSym,3;
+  mov #ZParser.SymValue,0;
+  mov EAX,3;
+ret
+
+ZParser.Sym4:
+  inc EBP;
+  mov #ZParser.CurrentSym,4;
+  mov #ZParser.SymValue,0;
+  mov EAX,4;
+ret
+
+alloc ZParser.CurrentSym;
+alloc ZParser.SymValue;
+alloc ZParser.SymPointer;
+alloc ZParser.CurrentLine;
+
+ZParser.Labels: alloc 128;
+
+
+fastStrMatch:
+  mov EAX,1;
+  strMatch_NextChar:
+    cmp #ESI,0; je strMatch_Exit;
+    cmp #EDI,0; je strMatch_Exit;
+    cmp #ESI,#EDI; jne strMatch_Error;
+
+    inc ESI; inc EDI;
+  jmp strMatch_NextChar;
+
+  strMatch_Error:
+    strMatch_ReachEOL: inc ESI; cmp #ESI,0; jne strMatch_ReachEOL;
+    mov EAX,0;
+  strMatch_Exit:
+
+    //Check if the opcode is fully terminated
+    cmp #EDI,32; je strMatch_NoError; //space
+    cmp #EDI,59; je strMatch_NoError; //;
+    cmp #EDI,10; je strMatch_NoError; //line break
+    cmp #EDI,44; je strMatch_NoError; //,
+    cmp #EDI,43; je strMatch_NoError; //+
+
+    cmp #EDI,0;  je strMatch_NoError; //null
+
+    mov EAX,0;
+  strMatch_NoError:
+ret
+
+//0 if strings are equal
+fastStrCmp:
+  strCmp_NextChar:
+    cmp #ESI,0; //ESI string ended?
+    jne strCmp_ESI;
+
+    mov EAX,-1; //ESI shorter
+    cmp #ESI,#EDI;
+    je strCmp_SameSize;
+    jne strCmp_Exit;
+
+  strCmp_ESI:
+    cmp #EDI,0; //EDI string ended?
+    jne strCmp_EDI;
+
+    mov EAX,1; //EDI shorter
+    cmp #ESI,#EDI;
+    je strCmp_SameSize;
+    jne strCmp_Exit;
+
+  strCmp_EDI:
+    mov EAX,-1; //Generic non-zero
+    cmp #ESI,#EDI;
+    jne strCmp_Exit;
+
+    inc ESI;
+    inc EDI;
+  jmp strCmp_NextChar;
+
+  strCmp_SameSize:
+    mov EAX,0;
+  strCmp_Exit:
+ret
+
+
+
+//==============================================================================
+sZASM_0:   db 'uZyeliosASM (version 1)',10;
+           db '(C) 2009 Black Phoenix',10,10,0;
+sZASM_1:   db '==============================',0;
+sZASM_2:   db 'Opcode: ',0;
+sZASM_5:   db 'Error at line ',0;
+sZASM_6:   db ':',10,0;
+sZASM_3:   db 'Unknown symbol',0;
+sZASM_4:   db 'Unexpected keyword',0;
+sZASM_7:   db 'Success! ',0;
+sZASM_13:  db ' bytes, ',0;
+sZASM_14:  db ' lines',10,0;
+sZASM_8:   db 'Running...',10,0;
+sZASM_9:   db 'EAX: ',0;
+sZASM_10:  db 'EBX: ',0;
+sZASM_11:  db 'ECX: ',0;
+sZASM_12:  db 'EDX: ',0;

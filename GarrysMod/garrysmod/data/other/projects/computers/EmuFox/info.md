@@ -24,9 +24,13 @@
 
 <!-- cover: image1.jpg -->
 
-> GModCollection Comment: EmuFox is a Windows program that runs Wire CPU and GPU code outside of Garry's Mod. These are the source files of the version from 18-01-2010. The programs (`.exe` and `.dll`) are not included for safety, and neither is AlcyoneOS by Fizyk. The `fsim` folder is the FSIM Research Flight Simulator. The download links are dead, and the pictures from both topics are missing.
+> GModCollection Comment: EmuFox is a Windows program that runs Wire CPU and GPU code outside of Garry's Mod. These are the source files of the version from 18-01-2010. The programs (`.exe` and `.dll`) are not included for safety. The `fsim` folder is the FSIM Research Flight Simulator. The download links are dead, and the pictures from both topics are missing.
 >
 > The code of the consoles is included too. The consoles themselves are on their own pages: [BlackFOX](https://gmod-creativity.github.io/GModCollection/creation/blackfox-game-console-7aca34/), [Saturn Neo](https://gmod-creativity.github.io/GModCollection/creation/saturn-neo-c81e82/), [Wired Super Mario](https://gmod-creativity.github.io/GModCollection/creation/wired-super-mario-5e68c2/) and [WireOS](https://gmod-creativity.github.io/GModCollection/creation/wireos-wirepc-dccf92/).
+>
+> The `alcyone` folder is AlcyoneOS, an operating system for the Wire CPU by Fizyk, with parts by Black Phoenix. Its compiler `zc32.exe` is not included, so it does not start right away.
+>
+> The `hge17` folder is the source code of Haaf's Game Engine 1.7 by Relish Games, which you need to build EmuFox. It is not part of the original EmuFox. You also need Lua 5.1, and the BASS sound library to build HGE itself. The [complete HGE 1.7](https://web.archive.org/web/20120301052920/http://hge.relishgames.com/files/hge17.zip) is in the web archive.
 
 **Beta version!**  
 **EmuFox** is a complete emulation environment for emulating any contraption that includes ZCPU, ZGPU, or Console screen. It is a **full** emulator, which means it supports every feature that component should support. It also uses **Wire SVN LUA**, which means it is very easy to update and use.

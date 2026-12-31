@@ -1,0 +1,460 @@
+jmp start
+
+define screen,1114112
+define keyboard,1116160
+define floppy,1116448
+define clock,1181984 //1 byte for system time&date
+define hdd,1182080
+
+idt:
+  alloc 8
+  db int_2,0,0,32
+  alloc 16
+  db int_7,0,0,32
+  alloc 4
+  db int_9,0,0,32
+  alloc 4
+  db int_11,0,0,32
+  db int_12,0,0,32
+  alloc 4
+  db int_14,0,0,32
+  alloc 68
+  db int_32,0,0,32
+  db int_33,0,0,32
+  db int_34,0,0,32
+  db int_35,0,0,32
+  alloc 880
+
+//Memory:
+//65536 - 1114111 : place for 1 MB RAM
+//1114112 - 1116159 : screen (2048)
+//1116160 - 1116447 : keyboard (288)
+//1116448 - 1181983 : cartridge
+//1182080 - 5376383 : HDD (4 MB max)
+
+  alloc floppy_present
+  alloc avail_mem
+  alloc sectors_hdd
+  alloc first_free_page
+
+text_floppy_not_present: 
+  db 'Floppy not present, trying HDD',10,0
+text_hdd_not_bootable:
+  db 'HDD is not bootable.',10,0
+text_biosbyfizyk:
+  db 'Alcor BIOS v0.86',10,0
+text_onboardram:
+  db 'Available memory: ',0
+text_onboardhdd:
+  db 'Available HDD: ',0
+text_kb:
+  db ' kB',10,0
+
+start:
+  mov eax,free_mem
+  div eax,128
+  fceil eax
+  mul eax,128
+  mov #first_free_page,eax
+
+//initialise IDT
+  lidtr idt
+  sti
+  stef
+
+//clear screen
+  mov eax,0
+  mov ebx,0
+  int 33
+
+  mov eax,0
+  mov ebx,2 //select cursor function
+  mov ecx,1 //enable cursor
+  mov edx,0.5 //blink rate
+  mov esi,0.25 //cursor height
+  int 33
+
+//cartridge test
+  mov #floppy_present,1
+  mov eax,floppy
+  mov ebx,#eax
+  cmp ebx,0
+  jne next_001
+  mov #floppy_present,0
+  
+  next_001:	//variables initialisation
+  mov #screen_x,0
+  mov #screen_y,0
+  mov #screen_addr,0
+  mov #screen_param,999
+  
+//display start info
+  mov eax,1
+  mov ecx,0
+  mov edx,0
+  int 33
+  
+  mov eax,9
+  mov esi,text_biosbyfizyk
+  int 32				//BIOS for zCPU vxxx by Fizyk
+  
+  call check_available_memory
+  mov ss,#avail_mem
+  sub ss,65536
+  call init_mcb_blocks
+  call check_available_hdd
+  call set_secured_pages
+  
+  mov eax,9
+  mov esi,text_onboardram
+  int 32				//Available memory: xxxxx kB
+  
+  mov edx,#avail_mem
+  div edx,1024
+  fint edx
+  mov esi,0
+  mov eax,10
+  int 32
+  
+  mov eax,9
+  mov esi,text_kb
+  int 32
+  
+  mov eax,9		//print "Available HDD: xxxxx kB"
+  mov esi,text_onboardhdd
+  int 32
+  
+  mov edx,#sectors_hdd
+  div edx,8
+  fint edx
+  mov esi,0
+  mov eax,10
+  int 32
+  
+  mov eax,9
+  mov esi,text_kb
+  int 32		//end printing avail. HDD
+  
+//display "Floppy not present" or boot
+  boot: //booting from floppy
+    mov esi,floppy
+    mov ecx,#esi	//set ecx and esi for boot sequence
+    cmp #floppy_present,1
+    je next_002
+	
+    mov esi,text_floppy_not_present
+    mov eax,9
+    int 32
+	
+//try hdd
+    mov esi,hdd
+    mov ecx,128		//set ecx and esi for boot sequence
+    cmp #esi,12345
+    je next_002	//if first byte=12345, then it's a boot sector
+	
+    mov esi,text_hdd_not_bootable	//else say that it's not bootable
+    mov eax,9
+    int 32
+	
+jmp end_loop
+
+//booting
+  next_002:	
+    mov eax,20
+    int 32	//malloc
+	
+    cmp eax,-1
+    je malloc_failed
+	
+    mov edi,eax
+    inc esi
+    inc edi
+    dec ecx
+    push eax
+    mov eax,23
+    int 32		//system_mcopy
+    pop eax
+ 
+    mov ds,eax
+    mov es,screen
+    mov fs,hdd
+  jmpf 1,eax
+
+end_loop:
+  idle
+jmp end_loop
+
+txt_malloc_failed:
+  db 'malloc() failed, system halted.',10,0
+  
+malloc_failed:
+  mov eax,9
+  mov esi,txt_malloc_failed
+  int 32
+  int 2
+
+//********************** end of exec int **************
+
+txt_eoe:
+db 'End of execution.',10,0
+
+int_2:
+  mov ds,0
+  mov esi,txt_eoe
+  mov eax,9
+  int 32
+int_2_loop:
+  idle
+loop int_2_loop
+
+//********************** memory error intr - not used atm *********************
+
+int_7: //memory error
+  mov eax,-1
+iret
+
+//int 9 - write violation
+//int 11 - page access violation
+//int 12 - read violation
+//int 14 - execute violation
+
+txt_wviol:
+  db 'Write access violation',10,0
+txt_rviol:
+  db 'Read access violation',10,0
+txt_eviol:
+  db 'Execution access violation',10,0
+txt_pviol:
+  db 'Page access violation',10,0
+
+int_9:
+  push ds
+  push eax
+  push ebx
+  push esi
+  mov ds,cs
+  mov eax,0
+  mov ebx,0
+  int 33
+  
+  mov eax,9
+  mov esi,txt_wviol
+  int 32
+  
+  pop esi
+  pop ebx
+  pop eax
+  pop ds
+int 2
+
+int_11:
+  push ds
+  push eax
+  push ebx
+  push esi
+  mov ds,cs
+  mov eax,0
+  mov ebx,0
+  int 33
+  
+  mov eax,9
+  mov esi,txt_pviol
+  int 32
+  
+  pop esi
+  pop ebx
+  pop eax
+  pop ds
+int 2
+
+int_12:
+  push ds
+  push eax
+  push ebx
+  push esi
+  mov ds,cs
+  mov eax,0
+  mov ebx,0
+  int 33
+  
+  mov eax,9
+  mov esi,txt_rviol
+  int 32
+  
+  pop esi
+  pop ebx
+  pop eax
+  pop ds
+int 2
+
+int_14:
+  push ds
+  push eax
+  push ebx
+  push esi
+  mov ds,cs
+  mov eax,0
+  mov ebx,0
+  int 33
+  
+  mov eax,9
+  mov esi,txt_eviol
+  int 32
+  
+  pop esi
+  pop ebx
+  pop eax
+  pop ds
+int 2
+
+//********************** system intr ***********************************
+
+##include## bios/abios-system.txt
+
+//************************ screen interrupt **************************
+
+##include## bios/abios-screen.txt
+
+//************************ keyboard interrupt **************************
+
+##include## bios/abios-keyboard.txt
+
+//************************ HDD interrupt ********************************
+
+##include## bios/abios-hdd.txt
+
+//************************ Functions ************************************
+
+alloc skok
+
+check_available_memory:
+  push edi
+  push eax
+  push ebx
+  mov edi,0
+  mov #skok,65536
+  
+  c_a_m_loop_1:
+    mov ebx,#edi
+    mov #edi,5
+    mov eax,#edi
+    cmp eax,5
+    jne c_a_m_next_1
+    mov #edi,ebx
+    add edi,#skok
+    cmp edi,1114112
+    jge c_a_m_next_1
+  jmp c_a_m_loop_1
+  
+c_a_m_next_1:
+  sub edi,#skok
+  div #skok,2
+  cmp #skok,1
+  jge c_a_m_loop_1
+c_a_m_end:
+  inc edi
+  mov #avail_mem,edi
+  pop ebx
+  pop eax
+  pop edi
+  ret
+
+alloc skok_hdd
+
+check_available_hdd:
+  push edi
+  push eax
+  push ebx
+  mov edi,1182080
+  mov #skok_hdd,131072
+  
+  c_a_h_loop_1:
+    mov ebx,#edi
+    mov #edi,5
+    mov eax,#edi
+    cmp eax,5
+    jne c_a_h_next_1
+    mov #edi,ebx
+    add edi,#skok_hdd
+    cmp edi,5376384
+    jge c_a_h_next_1
+  jmp c_a_h_loop_1
+  
+c_a_h_next_1:
+  cmp #edi,1182080
+  jle c_a_h_end
+  sub edi,#skok_hdd
+  div #skok_hdd,2
+  cmp #skok_hdd,1
+  jge c_a_h_loop_1
+c_a_h_end:
+  sub edi,1182079
+  div edi,128
+  fint edi
+  cmp edi,0
+  jg c_a_h_next2
+  mov edi,0
+c_a_h_next2:
+  mov #sectors_hdd,edi
+  pop ebx
+  pop eax
+  pop edi
+  ret
+
+txt_pageprot:
+  db 'Setting page protection',10,0
+
+set_secured_pages:
+  push eax
+  push ecx
+
+  mov esi,txt_pageprot
+  mov eax,9
+  int 32
+
+  mov eax,32768
+  sub eax,#sectors_hdd
+  div eax,64
+  mov ecx,521
+  sub ecx,eax
+  mov eax,screen
+
+  pages_loop:
+    block eax,8192 //setup a 8192-byte block starting from eax
+    cpp 0,2   //clear execution privileges for entire block
+    add eax,8192
+  loop pages_loop
+
+  mov eax,#first_free_page
+  mov ecx,#avail_mem
+  sub ecx,#first_free_page
+  div ecx,8192
+  fceil ecx
+
+  set_runlevel_1:
+    block eax,8192
+    srl 0,1
+    add eax,8192
+  loop set_runlevel_1
+
+  pop ecx
+  pop eax
+  ret
+  
+init_mcb_blocks:		//init first two bytes of free memory as mem_size,0 (free memory of size mem_size)
+  push edi
+  mov edi,#first_free_page
+  mov #edi,#avail_mem
+  sub #edi,#first_free_page
+  sub #edi,65540
+  inc edi
+  mov #edi,0
+  mov edi,#avail_mem
+  sub edi,65538
+  mov #edi,65536
+  inc edi
+  mov #edi,1			//set stack MCB
+  pop edi	
+  ret
+
+free_mem:

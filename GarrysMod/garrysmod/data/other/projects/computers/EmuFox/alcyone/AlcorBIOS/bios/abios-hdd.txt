@@ -1,0 +1,1288 @@
+int_35: //HDD
+  push fs
+  mov fs,hdd	//it will be convenient to have FS set to HDD at all times
+  
+  cmp eax,0
+  je hdd_format
+  cmp eax,1
+  je hdd_create_file	//ds:esi - path to file, edx - attributes; return: eax = file handle
+  cmp eax,2
+  je hdd_open_file	//ds:esi - path to file, return: eax = file handle
+  cmp eax,3
+  je hdd_close_file  //ebx - file handle
+  cmp eax,4
+  je hdd_read	//ebx - file handle, edx - file pointer, ecx - number of bytes, es:edi - buffer
+  cmp eax,5
+  je hdd_write	//ebx - file handle, edx - file pointer, ecx - number of bytes, ds:esi - buffer; return: ebx = new handle (potentially)
+  cmp eax,6
+  je hdd_delete_file	//ds:esi = path
+  cmp eax,7
+  je hdd_filesize   //ebx = handle; return: eax = size
+  cmp eax,8
+  je hdd_file_attributes    //ebx = handle; return: eax = attributes
+  
+  cmp eax,11
+  je hdd_root_entries   //return: eax = number of root entries
+  cmp eax,12
+  je hdd_read_root_entry    //es:edi = buffer, edx = number of entry
+  
+  cmp eax,19
+  je hdd_free_hdd  //return: eax = free hdd space in bytes
+  
+//Helper functions
+  cmp eax,100
+  je hdd_cluster_to_address  //edx = cluster number, return: edx = address
+  cmp eax,101
+  je hdd_fileptr_to_address	 //ebx - file handle, edx - pointer, return: eax = address
+  cmp eax,102
+  je hdd_decode_path   //ds:esi - path, es:edi - buffer for extracted name, return: eax = position of next "/" (-1 = end, -2 = error)
+  cmp eax,103
+  je hdd_add_clusters_to_file	//ebx - file handle, ecx - number of clusters
+  cmp eax,104
+  je hdd_dir_num_entries    //ebx - file handle; return - eax = number of non-empty entries
+  
+jmp end_int_35
+
+hdd_format:
+  push eax
+  push ecx
+  push edi
+  mov eax,cs:#sectors_hdd
+  sub eax,5		//-data sector-root
+  div eax,129	//fat = (sectors-5-fat)/128 -> fat = (sectors-5)/129
+  fceil eax
+  mov fs:#4,eax
+  mov fs:#5,4
+  mov edi,128
+  mov ecx,eax
+  mul ecx,128
+  
+  hdd_fill_neg1:
+    mov fs:#edi,-1
+    inc edi
+  loop hdd_fill_neg1	//fill FAT with -1's
+  
+  mov ecx,512
+  
+  hdd_fill_root:
+    mov fs:#edi,0
+    inc edi
+  loop hdd_fill_root	//fill root with 0's
+  
+  pop edi
+  pop ecx
+  pop eax
+jmp end_int_35
+
+hdd_create_file:
+  push es
+  push ds
+  push esi
+  push edi
+  push ebx
+  push ecx
+  push edx
+  
+  call hdd_helper_get_parent_directory
+  cmp ebx,0
+  jl hdd_create_error
+	
+create_the_file:
+//first, check if the file already exists
+  mov ds,0
+  mov esi,filename_buffer
+  call hdd_helper_search_directory
+  cmp eax,-1
+  jne hdd_create_file_exists
+  
+  mov es,0
+  mov edi,hdd_create_file_entry
+  mov ds,0
+  mov esi,filename_buffer
+  mcopy 12
+  mov es:#edi,0
+  inc edi
+  
+  mov eax,fs:#4
+  inc eax
+  mul eax,128
+  mov esi,128
+  hdd_create_find_free_cluster:
+    cmp fs:#esi,-1
+    je hdd_create_free_cluster_found
+    inc esi
+    cmp esi,eax
+    jge hdd_create_error
+  jmp hdd_create_find_free_cluster	
+  
+alloc hc_first_byte
+  
+hdd_create_free_cluster_found:
+  mov fs:#esi,-2
+  sub esi,128
+  mov es:#edi,esi	//first cluster
+  inc edi
+  mov es:#edi,cs:#clock		//date of modification
+  inc edi
+  mov es:#edi,edx	//attributes
+  
+  cmp ebx,0
+  je hdd_create_add_entry_to_root
+  push esi
+  mov esi,hdd_create_file_entry
+  mov ds,0
+  mov eax,cs:#ebx
+  add eax,12
+  push ecx
+  mov ecx,fs:#eax	//ecx = file size
+  mov edx,0
+  
+  hdd_create_fee:	//find empty entry
+    cmp edx,ecx
+    jge hdd_create_fee_next1
+    push ecx
+    mov es,0
+    mov edi,hc_first_byte
+    mov ecx,1
+    mov eax,4
+    int 35		//read 1 byte
+    pop ecx
+    cmp cs:#hc_first_byte,0
+    je hdd_create_fee_next
+    add edx,16
+  jmp hdd_create_fee
+  
+hdd_create_fee_next1:
+  mov edx,ecx	//pointer = size => append to file
+hdd_create_fee_next:
+  mov ecx,16
+  mov eax,5
+  int 35		//file_write
+  pop ecx
+  pop esi
+  mov eax,101
+  int 35		//file pointer to address
+  push eax
+  mov eax,3
+  int 35		//close directory
+  mov eax,20
+  mov ecx,3
+  int 32		//malloc, 3 bytes for empty file handle
+  cmp eax,-1
+  je hdd_create_error
+  mov edi,eax
+  pop eax		//eax = address of created file entry
+  mov cs:#edi,eax
+  mov eax,edi	//eax = file handle, to return
+  inc edi
+  mov cs:#edi,1
+  inc edi
+  mov cs:#edi,esi	//first cluster
+  pop edx
+  pop ecx
+  pop ebx
+  pop edi
+  pop esi
+  pop ds
+  pop es
+jmp end_int_35
+
+hdd_create_add_entry_to_root:
+  mov edi,fs:#4
+  inc edi
+  mul edi,128
+  mov ecx,fs:#4
+  add ecx,fs:#5
+  inc ecx
+  mul ecx,128	//border value for edi
+  
+  hdd_create_find_empty_root_entry:
+    cmp fs:#edi,0
+    je hdd_create_found_empty_entry
+    add edi,16
+    cmp edi,ecx
+    jge hdd_create_error
+  jmp hdd_create_find_empty_root_entry
+
+hdd_create_found_empty_entry:
+  push esi
+  mov esi,hdd_create_file_entry
+  add edi,fs
+  mcopy 16
+  pop esi
+  mov eax,20
+  mov ecx,3
+  int 32		//malloc 3 bytes for empty entry
+  cmp eax,-1
+  je hdd_create_error
+  mov cs:#eax,edi
+  sub cs:#eax,fs
+  sub cs:#eax,16	//added fs, mcopy added 16
+  inc eax
+  mov cs:#eax,1
+  inc eax
+  mov cs:#eax,esi	//esi = first cluster
+  sub eax,2
+  pop edx
+  pop ecx
+  pop ebx
+  pop edi
+  pop esi
+  pop ds
+  pop es
+jmp end_int_35
+
+hdd_create_file_entry:
+alloc 16
+
+hdd_create_file_exists:	//eax = address of entry data
+  cmp ebx,0
+  je hdd_create_next102
+  push eax
+  mov eax,3
+  int 35		//free directory handle, not needed anymore
+  pop eax
+hdd_create_next102:
+  add eax,15
+  bit fs:#eax,0	//test if it's a directory
+  sub eax,15
+  je hdd_create_next101
+//if we are here, we try to overwrite a directory - that's bad
+  jmp hdd_create_error
+hdd_create_next101:
+  call hdd_helper_entry_to_handle
+  mov edi,eax
+  mov ebx,eax		//edi and ebx = handle
+  inc edi
+  mov ecx,cs:#edi	//ecx = number of cluster numbers
+  add ecx,edi	//ecx = address of final cluster number
+  push edi
+  add edi,2	//edi points to second cluster number
+  
+  hdd_create_zero_clusters_loop:
+    cmp edi,ecx
+    jg hdd_create_clusters_zeroed
+    mov eax,cs:#ecx
+    add eax,128
+    mov fs:#eax,-1	//mark cluster as free
+    dec ecx
+  jmp hdd_create_zero_clusters_loop
+  
+hdd_create_clusters_zeroed:
+  pop edi
+  inc edi //edi -> first cluster number
+  push ebx
+  mov ebx,cs:#edi
+  add ebx,128
+  mov fs:#ebx,-2	//mark first cluster as final
+  dec edi
+  mov cs:#edi,1
+  dec edi
+  mov ebx,cs:#edi
+  add ebx,12
+  mov fs:#ebx,0		//mark size as 0
+  add ebx,2
+  mov fs:#ebx,cs:#clock
+  inc ebx
+  mov fs:#ebx,edx	//set attributes
+  pop ebx		//ebx = handle address
+  mov ecx,3
+  mov eax,21
+  int 32		//realloc handle to 3 bytes
+  cmp eax,-1
+  je hdd_create_error
+  pop edx
+  pop ecx
+  pop ebx
+  pop edi
+  pop esi
+  pop ds
+  pop es
+jmp end_int_35
+
+hdd_create_error2:
+  pop eax
+hdd_create_error:
+  pop edx
+  pop ecx
+  pop ebx
+  pop edi
+  pop esi
+  pop ds
+  pop es
+  mov eax,-1
+jmp end_int_35
+
+alloc buffer
+filename_buffer:
+  alloc 12	//max. 11 chars + "."
+  db 0
+
+hdd_open_file:	//ds:esi = path
+  push es
+  push ds
+  push esi
+  push edi
+  push ebx
+  push ecx
+  push edx
+  
+  call hdd_helper_get_parent_directory
+  cmp ebx,0
+  jl hdd_open_error
+	
+open_the_file:
+  push esi
+  push ds
+  mov ds,0
+  mov esi,filename_buffer
+  call hdd_helper_search_directory		//eax = address of the entry
+  pop ds
+  pop esi
+  cmp ebx,0
+  je hdd_open_next2
+  push eax
+  mov eax,3
+  int 35		//close current handle, it will be no longer needed
+  pop eax
+hdd_open_next2:
+  cmp eax,0
+  jl hdd_open_error
+  call hdd_helper_entry_to_handle		//return: eax = handle
+  pop edx
+  pop ecx
+  pop ebx
+  pop edi
+  pop esi
+  pop ds
+  pop es
+jmp end_int_35
+
+hdd_open_error:
+  pop edx
+  pop ecx
+  pop ebx
+  pop edi
+  pop esi
+  pop ds
+  pop es
+  mov eax,-1
+jmp end_int_35
+  
+//currently case-sensitive search
+hdd_helper_search_directory: //ds:esi - name, ebx - handle (0 = root), return: eax = address of entry
+  cmp ebx,0
+  jne hdd_helper_search_notroot
+  push edi
+  push ecx
+  push es
+  mov es,fs
+  mov edi,fs:#4
+  inc edi
+  mul edi,128	//edi = root start
+  mov ecx,fs:#5
+  mul ecx,8		//ecx = number of entries
+  
+  hdd_hlp_sd_loop1:
+    add edi,12
+    push es:#edi
+    mov es:#edi,0
+    sub edi,12		//replace size with 0
+    mov eax,24
+    int 32
+    add edi,12
+    pop es:#edi
+    sub edi,12		//restore size
+    cmp eax,0
+    je hdd_hlp_found1
+    add edi,16
+  loop hdd_hlp_sd_loop1
+//not found
+  jmp hdd_hlp_not_found
+  
+hdd_hlp_found1:
+  mov eax,edi
+  pop es
+  pop ecx
+  pop edi
+  ret
+
+entry_buffer:
+  alloc 16
+  
+hdd_helper_search_notroot:
+  push edi
+  push ecx
+  push es
+  push ebx
+  mov ebx,cs:#ebx
+  add ebx,12
+  mov ecx,fs:#ebx	//ecx = size
+  add ebx,3
+  bit fs:#ebx,0		//test attributes for directory bit
+  je hdd_hlp_not_a_directory
+  pop ebx
+  div ecx,16
+  fint ecx			//ecx = number of entries 
+  cmp ecx,0
+  je hdd_hlp_not_found
+  push edx
+  mov edx,0
+  hdd_hlp_sd_loop2:
+    mov es,0
+    mov edi,entry_buffer
+    push ecx
+    mov ecx,16
+    mov eax,4
+    int 35		//read 16 bytes from file
+    pop ecx
+    add edi,12
+    mov es:#edi,0
+    sub edi,12
+    mov eax,24
+    int 32		//strcmp
+    cmp eax,0
+    je hdd_hlp_found2
+    add edx,16
+  loop hdd_hlp_sd_loop2
+  
+  pop edx
+  jmp hdd_hlp_not_found
+  
+hdd_hlp_found2:
+  //edx = file pointer of the correct entry
+  mov eax,101
+  int 35	//now eax = address
+  pop edx
+  pop es
+  pop ecx
+  pop edi
+  ret
+  
+hdd_hlp_not_found:
+  pop es
+  pop ecx
+  pop edi
+  mov eax,-1
+  ret
+  
+hdd_hlp_not_a_directory:
+  pop ebx
+  pop es
+  pop ecx
+  pop edi
+  mov eax,-2
+  ret
+  
+hdd_helper_readclusterlist:		//es:edi - buffer, edx - first cluster
+  push edi
+  push eax
+  push edx
+  push fs
+  
+  mov eax,edi //will count clusters
+  mov es:#eax,1
+  inc edi
+  add fs,128	//fs -> FAT
+  
+  readclusterlist_loop:
+    mov es:#edi,edx
+    mov edx,fs:#edx
+    cmp edx,0
+    jl readclusterlist_afterloop
+    inc es:#eax
+    inc edi
+  jmp readclusterlist_loop
+  
+readclusterlist_afterloop:
+  pop fs
+  pop edx
+  pop eax
+  pop edi
+  ret
+
+hdd_helper_toupper:  //converts string in ds:esi to uppercase
+  push esi
+  push ecx
+  
+  hddhelp_loop:
+    cmp #esi,0
+    je hdd_h_t_end
+    cmp #esi,97
+    jl hdd_h_t_next1
+    cmp #esi,122
+    jg hdd_h_t_next1
+    sub #esi,32		//convert to uppercase
+  hdd_h_t_next1:
+    inc esi
+  jmp hddhelp_loop
+  
+hdd_h_t_end:
+  pop ecx
+  pop esi
+ret
+
+hdd_helper_entry_to_handle: //in: eax = entry, return: eax = handle
+  push es
+  push edi
+  push ecx
+  push edx
+  mov ecx,eax
+  add ecx,12
+  mov ecx,fs:#ecx
+  div ecx,128
+  fceil ecx
+  cmp ecx,0
+  jg hdd_hlp_eth_next1
+  inc ecx
+hdd_hlp_eth_next1:
+  add ecx,2
+  mov edx,eax
+  mov eax,20
+  int 32
+  cmp eax,-1
+  je hdd_hlp_eth_error
+  mov cs:#eax,edx
+  inc eax
+  add edx,13
+  mov edx,fs:#edx
+  mov es,0
+  mov edi,eax
+  call hdd_helper_readclusterlist
+  dec eax
+  pop edx
+  pop ecx
+  pop edi
+  pop es
+  ret
+  
+hdd_hlp_eth_error:
+  pop edx
+  pop ecx
+  pop edi
+  pop es
+  mov eax,-1
+  ret
+
+hdd_close_file:  //ebx = file handle
+  cmp ebx,cs:#first_free_page
+  jl hdd_close_error
+  push eax
+  push ecx
+  mov eax,cs:#ebx
+  add eax,12	//fs:#eax = file size
+  mov ecx,ebx
+  inc ecx		//cs:#ecx = cluster list size
+  mov ecx,cs:#ecx
+  mul ecx,128
+  cmp fs:#eax,ecx
+  jle hdd_close_file_next1
+  mov fs:#eax,ecx
+hdd_close_file_next1:
+  sub ecx,128
+  cmp fs:#eax,ecx
+  jge hdd_close_file_next2
+//here I shall add commands, that will cut the unneeded clusters off
+hdd_close_file_next2:
+  add eax,2
+  mov fs:#eax,cs:#clock		//set modified time to now
+  mov eax,22
+  int 32		//free handle memory
+  mov ebx,0		//invalidate handle
+  pop ecx
+  pop eax
+jmp end_int_35
+
+hdd_close_error:
+  mov eax,-1
+  jmp end_int_35
+
+alloc read_first_cluster
+alloc read_intermediate_clusters
+alloc read_final_cluster
+
+hdd_read: //ebx - file handle, edx - file pointer, ecx - number of bytes, es:edi - buffer
+  push edi
+  push edx
+  push ebx
+  cmp ebx,0
+  jle hdd_read_invalid_handle
+  mov ebx,cs:#ebx
+  add ebx,12
+  mov ebx,fs:#ebx
+  add edx,ecx
+  cmp edx,ebx
+  jle hdd_read_next11
+  mov ecx,ebx
+  pop ebx
+  pop edx
+  sub ecx,edx  //ecx - number of bytes until end of file
+  cmp ecx,0
+  jle hdd_read_invalid_pointer
+  jmp hdd_read_next1	//jump over additional pop's, as data was popped before
+hdd_read_next11:
+  pop ebx		//these pop's are to balance the stack
+  pop edx
+hdd_read_next1:
+  push edx
+  mod edx,128
+  mov cs:#read_first_cluster,128
+  sub cs:#read_first_cluster,edx
+  pop edx
+  cmp cs:#read_first_cluster,ecx
+  jl hdd_read_next2
+  mov cs:#read_first_cluster,ecx
+  mov cs:#read_final_cluster,0
+  mov cs:#read_intermediate_clusters,0
+  jmp hdd_read_next3
+hdd_read_next2:
+  mov cs:#read_final_cluster,ecx
+  sub cs:#read_final_cluster,cs:#read_first_cluster
+  mod cs:#read_final_cluster,128
+  mov cs:#read_intermediate_clusters,ecx
+  sub cs:#read_intermediate_clusters,cs:#read_first_cluster
+  sub cs:#read_intermediate_clusters,cs:#read_final_cluster
+  div cs:#read_intermediate_clusters,128
+  fint cs:#read_intermediate_clusters		//now we have all data, time to read
+hdd_read_next3: 
+  push eax
+  push ebx
+  push ecx
+  push esi
+  push edx
+  div edx,128
+  fint edx		//edx - number of first cluster
+  add ebx,2
+  add ebx,edx
+  mov eax,cs:#ebx
+  pop edx
+  push edx
+  mov ecx,edx
+  mod ecx,128		//ecx = starting position
+  push eax
+  mov edx,eax
+  mov eax,100
+  int 35		//cluster_to_address
+  mov esi,edx	//esi = address of first cluster
+  pop eax
+  add esi,ecx	//esi = starting address
+  add esi,fs	//esi was relative to the hdd
+  add edi,es	//we need absolute address in edi
+  mcopy cs:#read_first_cluster		//first cluster read
+  
+  cmp cs:#read_intermediate_clusters,0
+  je hdd_read_next4
+  
+  mov ecx,cs:#read_intermediate_clusters
+  
+  hdd_intermediate_clusters_loop:
+    inc ebx
+    mov edx,cs:#ebx
+    mov eax,100
+    int 35		//cluster to address
+    mov esi,edx
+    add esi,fs
+    mcopy 128
+  loop hdd_intermediate_clusters_loop
+  
+hdd_read_next4:
+//read final cluster
+  inc ebx
+  mov edx,cs:#ebx
+  mov eax,100
+  int 35		//cluster to address
+  mov esi,edx
+  add esi,fs
+  mcopy cs:#read_final_cluster
+  pop edx
+  pop esi
+  pop ecx
+  pop ebx
+  pop eax
+  pop edi
+jmp end_int_35
+
+hdd_read_invalid_pointer:
+  mov eax,-1
+  pop edi
+  jmp end_int_35
+
+hdd_read_invalid_handle:
+  mov eax,-2
+  pop ebx
+  pop edx
+  pop edi
+  jmp end_int_35
+
+alloc write_first_cluster
+alloc write_intermediate_clusters
+alloc write_final_cluster
+
+hdd_write:  //ebx - handle, ds:esi - buffer, ecx - number of bytes, edx - file pointer
+  push edx
+  push ebx
+  cmp ebx,0
+  jle hdd_write_invalid_handle
+  mov ebx,cs:#ebx
+  add ebx,12
+  cmp edx,fs:#ebx
+  jg hdd_write_invalid_pointer
+  add edx,ecx
+  cmp edx,fs:#ebx
+  jl hdd_write_next1
+  mov fs:#ebx,edx
+hdd_write_next1:
+  mov edx,fs:#ebx
+  div edx,128
+  fceil edx
+  pop ebx
+  inc ebx
+  sub edx,cs:#ebx
+  dec ebx
+  cmp edx,0
+  jle hdd_write_next2
+  push ecx
+  mov ecx,edx
+  mov eax,103
+  int 35		//add clusters if there's too few of them
+  cmp eax,0
+  jl hdd_write_add_clusters_error
+  pop ecx
+hdd_write_next2:
+  pop edx
+  push edx
+  mod edx,128
+  mov cs:#write_first_cluster,128
+  sub cs:#write_first_cluster,edx
+  pop edx
+  cmp cs:#write_first_cluster,ecx
+  jl hdd_write_next3
+  mov cs:#write_first_cluster,ecx
+  mov cs:#write_final_cluster,0
+  mov cs:#write_intermediate_clusters,0
+  jmp hdd_write_next4
+hdd_write_next3:
+  mov cs:#write_final_cluster,ecx
+  sub cs:#write_final_cluster,cs:#write_first_cluster
+  mod cs:#write_final_cluster,128
+  mov cs:#write_intermediate_clusters,ecx
+  sub cs:#write_intermediate_clusters,cs:#write_first_cluster
+  sub cs:#write_intermediate_clusters,cs:#write_final_cluster
+  div cs:#write_intermediate_clusters,128
+  fint cs:#write_intermediate_clusters		//now we have all data, time to write
+hdd_write_next4:
+  push eax
+  push ebx
+  push ecx
+  push esi
+  push edi
+  push edx
+  div edx,128
+  fint edx		//edx - number of first cluster
+  add ebx,2
+  add ebx,edx
+  mov eax,cs:#ebx
+  pop edx
+  push edx
+  mov ecx,edx
+  mod ecx,128	//ecx = starting address in the first cluster
+  push eax
+  mov edx,eax
+  mov eax,100
+  int 35		//cluster_to_address
+  mov edi,edx	//edi = address of first cluster
+  pop eax
+  add edi,ecx	//edi = starting position
+  add edi,fs	//edi was relative to the hdd
+  add esi,ds	//we need absolute address in esi
+  mov ecx,cs:#write_first_cluster
+  mcopy ecx		//first cluster write
+  
+  cmp cs:#write_intermediate_clusters,0
+  je hdd_write_next5
+  
+  mov ecx,cs:#write_intermediate_clusters
+  
+  hdd_write_intermediate_clusters_loop:
+    inc ebx
+    mov edx,cs:#ebx
+    mov eax,100
+    int 35		//cluster to address
+    mov edi,edx
+    add edi,fs
+    mcopy 32
+    idle    //TEST
+    mcopy 32
+    idle    //TEST
+    mcopy 32
+    idle    //TEST
+    mcopy 32
+    idle    //TEST
+  loop hdd_write_intermediate_clusters_loop
+  
+hdd_write_next5:
+//write final cluster
+  inc ebx
+  mov edx,cs:#ebx
+  mov eax,100
+  int 35		//cluster to address
+  mov edi,edx
+  add edi,fs
+  mcopy cs:#write_final_cluster
+  pop edx
+  pop edi
+  pop esi
+  pop ecx
+  pop ebx
+  pop eax
+jmp end_int_35
+
+hdd_write_add_clusters_error:
+  pop ecx
+  pop edx
+  mov eax,-3
+  jmp end_int_35
+  
+hdd_write_invalid_pointer:
+  pop ebx
+  pop edx
+  mov eax,-1
+  jmp end_int_35
+
+hdd_write_invalid_handle:
+  pop ebx
+  pop edx
+  mov eax,-2
+  jmp end_int_35
+
+hdd_delete_file:
+  push eax
+  push es
+  push ds
+  push esi
+  push edi
+  push ebx
+  push ecx
+  push edx
+  
+  call hdd_helper_get_parent_directory
+
+  cmp ebx,0
+  jl hdd_delete_error
+	
+delete_the_file:
+  push esi
+  push ds
+  mov ds,0
+  mov esi,filename_buffer
+  call hdd_helper_search_directory		//eax = address of the entry
+  pop ds
+  pop esi
+  cmp ebx,0
+  je hdd_delete_next2
+  push eax
+  mov eax,3
+  int 35		//close current handle, it will be no longer needed
+  pop eax
+hdd_delete_next2:
+  cmp eax,0
+  jl hdd_delete_error
+  add eax,15
+  bit fs:#eax,0
+  sub eax,15
+  je hdd_delete_next3	//if not a directory, ok, delete
+hdd_remove_directory:
+  push eax
+  push ebx
+  mov eax,2 //open file
+  int 35
+  mov ebx,eax
+  mov eax,104   //return number of non-empty entries
+  int 35
+  pop ebx
+  cmp eax,0
+  pop eax
+  jg hdd_delete_error	//if a non-empty directory - return error
+hdd_delete_next3:
+  push eax
+  call hdd_helper_entry_to_handle
+  mov ebx,eax   //ebx = handle
+  pop eax
+  inc ebx
+  mov ecx,cs:#ebx
+  
+  hdd_delete_free_clusters:
+    push ebx
+    add ebx,ecx
+    mov ebx,cs:#ebx
+    add ebx,128
+    mov fs:#ebx,-1
+    pop ebx
+  loop hdd_delete_free_clusters
+  
+  dec ebx
+  push eax
+  mov eax,22
+  int 32        //free handle memory
+  pop eax
+  
+  mov fs:#eax,0		//replace first byte of the name with 0
+  pop edx
+  pop ecx
+  pop ebx
+  pop edi
+  pop esi
+  pop ds
+  pop es
+  pop eax
+jmp end_int_35
+
+hdd_delete_error:
+  pop edx
+  pop ecx
+  pop ebx
+  pop edi
+  pop esi
+  pop ds
+  pop es
+  pop eax
+  mov eax,-1
+jmp end_int_35
+
+hdd_filesize:
+  push ebx
+  mov ebx,cs:#ebx
+  add ebx,12
+  mov eax,fs:#ebx
+  pop ebx
+jmp end_int_35
+
+hdd_file_attributes:
+  push ebx
+  mov ebx,cs:#ebx
+  add ebx,15
+  mov eax,fs:#ebx
+  pop ebx
+jmp end_int_35
+
+hdd_root_entries:
+  mov eax,fs:#5
+  mul eax,8
+jmp end_int_35
+
+hdd_read_root_entry:
+  mul edx,16
+  push esi
+  mov esi,fs:#4
+  inc esi
+  mul esi,128
+  add esi,edx
+  add esi,fs
+  push edi
+  add edi,es
+  mcopy 16
+  pop edi
+  pop esi
+jmp end_int_35
+
+hdd_free_hdd:
+  push esi
+  push edx
+  mov eax,0
+  mov edx,fs:#4
+  inc edx
+  mul edx,128
+  mov esi,128
+  
+  hdd_fh_sum_loop:
+    cmp fs:#esi,-1
+	jne hdd_fh_sl_next
+	add eax,128
+  hdd_fh_sl_next:
+    inc esi
+	cmp esi,edx
+  jl hdd_fh_sum_loop
+  
+  pop edx
+  pop esi
+jmp end_int_35
+
+hdd_helper_get_parent_directory:	//ds:esi - path, return: ebx - directory, filename_buffer - last part of the path
+  push es
+  push edi
+  push ds
+  push esi
+  push eax
+  push ecx
+  push edx
+  
+  mov ebx,0
+  hdd_hgpd_file_loop1:
+    mov es,0
+    mov edi,filename_buffer
+    mov eax,102
+    int 35	//decode part of path
+    cmp eax,-1
+    je hdd_hgpd_end
+    cmp eax,-2
+    je hdd_hgpd_error
+    add esi,eax
+    push esi
+    push ds
+    mov ds,0
+    mov esi,filename_buffer
+    call hdd_helper_search_directory		//eax = address of the entry
+    pop ds
+    pop esi
+    cmp ebx,0
+    je hdd_hgpd_next1
+    push eax
+    mov eax,3
+    int 35		//close current handle, it will be no longer needed
+    pop eax
+  hdd_hgpd_next1:
+    cmp eax,0
+    jl hdd_hgpd_error
+    call hdd_helper_entry_to_handle		//return: eax = handle
+    mov ebx,eax
+  jmp hdd_hgpd_file_loop1
+  
+hdd_hgpd_end:
+  pop edx
+  pop ecx
+  pop eax
+  pop esi
+  pop ds
+  pop edi
+  pop es
+  ret
+  
+hdd_hgpd_error:
+  pop edx
+  pop ecx
+  pop eax
+  pop esi
+  pop ds
+  pop edi
+  pop es
+  mov ebx,-1
+  ret
+
+hdd_cluster_to_address:  //edx = cluster number
+  add edx,fs:#4		//add FAT sectors
+  add edx,fs:#5     //add root sectors
+  add edx,1    		//add boot sector
+  mul edx,128		//multiply by sector size
+jmp end_int_35
+
+hdd_fileptr_to_address:  //ebx - file handle, edx - pointer, return: eax = address
+  push ebx
+  push edx
+  push ecx
+
+  push ebx
+  mov ebx,cs:#ebx
+  add ebx,12
+  cmp edx,fs:#ebx
+  jg hdd_pointer_too_large
+  pop ebx
+  
+  mov ecx,edx
+  div edx,128	
+  fint edx
+  add edx,2		//edx = position of cluster number in file handle table
+  mod ecx,128	//address in the cluster
+  add ebx,edx	//ebx points now to cluster number
+  mov edx,cs:#ebx
+  mov eax,100
+  int 35		//transformed to address
+  mov eax,edx
+  add eax,ecx
+  pop ecx
+  pop edx
+  pop ebx
+jmp end_int_35
+
+hdd_pointer_too_large:
+  pop ebx
+  pop ecx
+  pop edx
+  pop ebx
+  mov eax,-1
+jmp end_int_35
+
+hdd_decode_path:
+  push ecx
+  push edi
+  mov ecx,12
+  cmp ds:#esi,47 	//'/'
+  jne hdd_invalid_path
+  mov eax,esi
+  inc eax
+  
+  hdd_dp_loop:
+    cmp ds:#eax,47
+    je hdd_dp_end
+    cmp ds:#eax,0
+    je hdd_dp_end2
+    mov es:#edi,ds:#eax
+    inc eax
+    inc edi
+  loop hdd_dp_loop
+  jmp hdd_invalid_path
+  
+hdd_dp_end:
+  mov es:#edi,0
+  sub eax,esi
+  pop edi
+  pop ecx
+jmp end_int_35
+
+hdd_dp_end2:
+  mov es:#edi,0
+  mov eax,-1
+  pop edi
+  pop ecx
+jmp end_int_35
+
+hdd_invalid_path:
+  pop edi
+  pop ecx
+  mov eax,-2
+jmp end_int_35
+
+hdd_add_clusters_to_file:
+  push ebp
+  push edi
+  push ecx
+  push ebx
+  inc ebx
+  add ecx,cs:#ebx
+  add ecx,2
+  pop ebx
+  
+  mov eax,21
+  int 32	//realloc
+  
+  pop ecx
+  
+  cmp eax,-1
+  je add_clusters_malloc_fail
+  
+  mov ebx,eax
+  mov ebp,eax
+  inc ebp       //ebp now points to number of clusters
+  
+  push ebx
+  inc ebx
+  add ebx,cs:#ebx
+  mov eax,cs:#ebx //eax = number of the last cluster
+  pop ebx
+  
+  mov edi,128
+  add edi,eax		//edi -> FAT entry of the last cluster
+  
+  push esi
+  push ecx
+  add_clusters_loop:
+    //find first free cluster
+    mov esi,128
+    find_first_free_cluster:
+      cmp fs:#esi,-1
+      je free_cluster_found
+      mov eax,fs:#4
+      inc eax
+      mul eax,128
+      cmp esi,eax
+      jge free_cluster_not_found
+      inc esi
+    jmp find_first_free_cluster
+  free_cluster_not_found:
+    mov fs:#edi,-2
+    pop ecx
+    pop esi
+    pop edi
+    pop ebp
+    mov eax,-2
+    jmp end_int_35
+  free_cluster_found:
+    mov fs:#esi,-2  //temporary marked as the end cluster, not to be considered a free one
+    sub esi,128
+    mov fs:#edi,esi
+    mov edi,esi
+    add edi,128
+    inc cs:#ebp //increase number of clusters in the handle
+    push ebp
+    add ebp,cs:#ebp
+    mov cs:#ebp,esi //add the cluster number to the handle
+    pop ebp
+  loop add_clusters_loop
+  pop ecx
+  pop esi
+  
+  mov fs:#edi,-2
+  pop edi
+  pop ebp
+  mov eax,0
+jmp end_int_35
+  
+add_clusters_malloc_fail:
+  pop edi
+  pop ebp
+  mov eax,-1
+  jmp end_int_35
+  
+hdd_dir_buffer:
+  db 0
+  
+hdd_dir_num_entries:    //ebx = directory
+  push ebx
+  mov ebx,cs:#ebx
+  add ebx,12
+  mov eax,fs:#ebx
+  add ebx,3
+  bit fs:#ebx,0
+  je hdd_dir_error
+  pop ebx
+  push edx
+  push ecx
+  push es
+  push edi
+  mov es,cs
+  mov edi,hdd_dir_buffer
+  mov ecx,eax   //ecx = size of the directory
+  mov eax,0
+  mov edx,0
+  
+  hdd_dir_loop:
+    cmp edx,ecx
+    jge hdd_dir_next
+    push ecx
+    push eax
+    mov eax,4
+    mov ecx,1
+    int 35  //read 1 byte
+    pop eax
+    pop ecx
+    cmp cs:#hdd_dir_buffer,0
+    jle hdd_dir_loop_next
+    inc eax
+  hdd_dir_loop_next:
+    add edx,16
+  jmp hdd_dir_loop
+  
+hdd_dir_next:
+  pop edi
+  pop es
+  pop ecx
+  pop edx
+jmp end_int_35
+
+hdd_dir_error:
+  pop ebx
+  mov eax,-1
+  jmp end_int_35
+
+end_int_35:
+  pop fs
+  iret

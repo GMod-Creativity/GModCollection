@@ -1,0 +1,163 @@
+int_36:     //edx is always the number of the device
+  push fs
+  push edx
+  mul edx,2048
+  mov fs,pci1
+  add fs,edx    //fs is initialized to point to the correct device
+  pop edx
+  
+  cmp eax,0
+  je dev_type   //return: eax = type of device
+  cmp eax,1
+  je dev_size   //return: eax = size
+  cmp eax,2
+  je dev_read   //es:edi = buffer, ebx - start address, ecx - number of bytes (<=128)
+  cmp eax,3
+  je dev_write  //ds:esi = buffer, ebx - start address, ecx - number of bytes (<=128)
+  
+  cmp eax,10
+  je dev_state  //ecx = state (1 = on, 0 = off)
+jmp end_int_36
+
+define DEV_timeout,0.5
+
+device_exec:
+  mov fs:#0,32
+  idle
+  mov fs:#0,0
+  ret
+
+device_wait_loop:   //helper: wait until device is ready
+  push eax
+  push ebx
+  timer eax
+dev_wl:
+  idle
+  push eax
+  mov eax,fs:#3
+  cmp eax,1
+  pop eax
+  je device_wait_end
+  timer ebx
+  sub ebx,eax
+  cmp ebx,DEV_timeout
+  jge device_wait_end
+  jmp dev_wl
+  
+device_wait_end:
+  pop ebx
+  pop eax
+  mov fs:#3,0
+  ret
+  
+dev_type:
+  mov fs:#2,0
+  call device_exec
+  call device_wait_loop
+  mov eax,fs:#2
+jmp end_int_36
+
+dev_size:
+  mov fs:#2,1
+  call device_exec
+  call device_wait_loop
+  mov eax,fs:#2
+jmp end_int_36
+
+dev_read:
+  push edi
+  push ebx
+  add edi,es
+  
+  push ecx
+  div ecx,1536
+  fint ecx
+  cmp ecx,0
+  je dev_read_final
+  
+  dev_read_loop:
+    mov fs:#2,2
+    mov fs:#4,ebx
+    mov fs:#5,1536
+    call device_exec
+    call device_wait_loop
+    push esi
+    mov esi,18
+    add esi,fs
+    mcopy 1536
+    pop esi
+    add ebx,1536
+  loop dev_read_loop
+
+dev_read_final:  
+  pop ecx
+  push ecx
+  mod ecx,1536
+  mov fs:#2,2
+  mov fs:#4,ebx
+  mov fs:#5,ecx
+  call device_exec
+  call device_wait_loop
+  push esi
+  mov esi,18
+  add esi,fs
+  mcopy ecx
+  pop esi
+  
+  pop ecx
+  pop ebx
+  pop edi
+jmp end_int_36
+
+dev_write:
+  push esi
+  push ebx
+  add esi,ds
+  
+  push ecx
+  div ecx,1536
+  fint ecx
+  cmp ecx,0
+  je dev_write_final
+  
+  dev_write_loop:
+    push edi
+    mov edi,18
+    add edi,fs
+    mcopy 1536
+    pop edi
+    mov fs:#2,3
+    mov fs:#4,ebx
+    mov fs:#5,1536
+    call device_exec
+    call device_wait_loop
+    add ebx,1536
+  loop dev_read_loop
+
+dev_write_final:  
+  pop ecx
+  push ecx
+  mod ecx,1536
+  push edi
+  mov edi,18
+  add edi,fs
+  mcopy ecx
+  pop edi
+  mov fs:#2,3
+  mov fs:#4,ebx
+  mov fs:#5,ecx
+  call device_exec
+  call device_wait_loop
+  
+  pop ecx
+  pop ebx
+  pop esi
+jmp end_int_36
+
+dev_state:
+  mov fs:#1,ecx
+jmp end_int_36
+
+end_int_36:
+  pop fs
+  iret

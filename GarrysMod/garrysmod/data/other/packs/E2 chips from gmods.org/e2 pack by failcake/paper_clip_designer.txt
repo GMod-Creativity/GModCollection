@@ -1,0 +1,265 @@
+@name Paper Clip Designer
+@inputs Screen:wirelink Left Right Clear Save Load
+@outputs Design:array Depth WidthMax HeightMax DepthMax
+@persist TmpIndex TmpIndex2 DepthMax Index PlayerIndex
+@trigger all
+if( first() | duped() )
+{
+    # Initialize
+    Sync = 1
+    ClassFilter = "player"
+    OwnerName = entity():owner():name()
+    Owner = entity():owner()
+    UpdInfo = 1
+    Empty = " "
+    
+    TmpIndex = 1
+    WidthMax = 30
+    HeightMax = 18
+    DepthMax = 8
+    Depth = 4
+    
+    
+    timer("InitializeDesign",10)
+}elseif( clk("InitializeDesign") )
+{
+    while( TmpIndex < HeightMax*DepthMax )
+    {
+        Design:pushString("..............................")
+        TmpIndex++
+        if( mod(TmpIndex,100) == 0 )
+        {break}
+    }
+    print("Count: " + Design:count())
+    
+    if( !(TmpIndex < HeightMax*DepthMax) )
+    {
+        TmpIndex = 0
+        timer("Reset",10)
+    }else{
+        # Keep initializing the design
+        timer("InitializeDesign",10)
+    }
+}elseif( clk("LoadDesign") )
+{
+    # Load the design
+    TotalString = fileRead("fab_design.txt")
+    
+    
+    # Convert it into the array format
+    while( TmpIndex2 < HeightMax*DepthMax )
+    {
+        #print( TotalString:sub( 1 + TmpIndex2*WidthMax, (TmpIndex2+1)*WidthMax ) )
+        Design:pushString( TotalString:sub( 1 + TmpIndex2*WidthMax, (TmpIndex2+1)*WidthMax ) )
+        TmpIndex2++
+        
+        if( mod(TmpIndex2,50) == 0 )
+        {break}
+    }
+    
+    if( !(TmpIndex2 < HeightMax*DepthMax) )
+    {
+        # Refresh
+        TmpIndex2 = 0
+        timer("DrawBackground",10)
+        print("Finished Loading!")
+    }else{
+        # Continue loading design
+        timer("LoadDesign",10)
+    }
+}elseif( clk("SaveDesign") )
+{
+    # Save the design
+    TotalString = ""
+    
+    # Append this design information
+    while( TmpIndex2 < HeightMax*DepthMax )
+    {
+        #print( Design[TmpIndex2,string] )
+        TotalString = TotalString + Design[TmpIndex2,string]
+        TmpIndex2++
+        
+        if( mod(TmpIndex2,50) == 0 )
+        {break}
+    }
+    fileAppend("fab_design.txt",TotalString)
+    
+    if( !(TmpIndex2 < HeightMax*DepthMax) )
+    {
+        # Done
+        TmpIndex2 = 0
+        print("Finished Saving!")
+    }else{
+        # Continue saving design
+        timer("SaveDesign",10)
+    }
+}
+elseif( clk("Reset") )
+{
+    Screen:setNumber("Reset",1)
+    timer("DrawBackground",10)
+}elseif( clk("PostReset") )
+{
+    Screen:setNumber("Reset",0)
+    timer("DrawBackground",10)
+}
+elseif( clk("DrawBackground") )
+{
+    Design = Design
+    
+    Screen:writeCell(2042,40) # Sets the background colour
+    
+    # Draw the design for this depth
+    Row = 0
+    while( Row < HeightMax )
+    {
+        # Draw this row on the console screen
+        Screen:writeString(Design[(1+Row)+Depth*HeightMax,string] ,0,Row)    
+        Row++
+    }
+    
+    PlayerIndex = 0
+    
+    interval(10)
+}elseif( ~Left & Left )
+{
+    # Change the detph to one deeper
+    if( Depth > 0 )
+    {Depth--}
+    timer("DrawBackground",10)
+}elseif( ~Right & Right )
+{
+    # Change the detph to one less deep
+    if( Depth < DepthMax-1 )
+    {Depth++}
+    timer("DrawBackground",10)
+}elseif( ~Clear & Clear )
+{
+    # Clear the design
+    Design:clear()
+    timer("InitializeDesign",10)
+}elseif( ~Save & Save )
+{
+    fileWrite("fab_design.txt","")
+    timer("SaveDesign",10)
+}elseif( ~Load & Load )
+{
+    # Load the design
+    Design:clear()
+    timer("LoadDesign",10)
+}
+elseif( clk() )
+{
+    interval(10)
+    
+    #if( CurUpd )
+    #{
+    #    # Update the cursor
+     #   if( CurY == 1 ){ TmpChar = ClassFilter:index(CurX - 14 + 1) }
+     #   elseif( CurY == 2 ){ TmpChar = PlayerFilter:index(CurX - 15 + 1) }
+     #   if( TmpChar == "" ){ TmpChar = " " }
+     #   Screen:writeString(TmpChar,CurX,CurY,99,9,1)
+     #   CurUpd = 0
+    #}
+    
+    # Find the next player
+    Player = entity(PlayerIndex)
+    PlayerIndex = mod(PlayerIndex+1,10)
+    while( !(Player & Player:isPlayer()) )
+    {
+        Player = entity(PlayerIndex)
+        PlayerIndex = mod(PlayerIndex+1,10)
+    }
+    Player = owner()
+    
+    if( Player & Player:isPlayer() & Player:aimEntity() == Screen:entity() )
+    {
+        Screen:writeCell(2046,1) # Enables drawing the cursor
+        Screen:writeCell(2043,0.1) # Sets the cursor blink rate to 1 sec
+        Screen:writeCell(2044,1) # Set cursor size to 100%
+    
+        # Draw the cursor where they are aiming
+        AimPosDif = Player:aimPos() - Screen:entity():pos()
+        
+        # Convert the difference in position to an approximate grid
+        # (Values: -11 to 11)
+        DifX = AimPosDif:dot(Screen:entity():right())
+        # (Values: 0 to 22)
+        DifY = AimPosDif:dot(Screen:entity():up())
+        
+        CursorX = int(clamp(((-DifX/22)+0.5)*29,0,29))
+        CursorY = int(clamp(((22-DifY)/20)*17+1,0,17))
+        
+        # Now we need to draw the cursor
+        Screen:writeCell(2045,CursorX*2+CursorY*2*30)
+        
+        # Now check if the player is trying to draw on the screen
+        if( Player:keyAttack1() | Player:keyUse() )
+        {
+            # Mark this square with an x
+            TmpString = Design[(1+CursorY)+Depth*HeightMax,string]
+            TmpString = TmpString:sub(1,CursorX) + "x" + TmpString:sub(CursorX+2,TmpString:length())
+            Design[(1+CursorY)+Depth*HeightMax,string] = TmpString
+            
+            
+            if( Depth < DepthMax - 1 )
+            {
+                # Mark one height above it with a "^"
+                # This is so that you can see the depth adjacent bricks
+                TmpString = Design[(1+CursorY)+(Depth+1)*HeightMax,string]
+                if( TmpString:index(CursorX+1) != "x" )
+                {
+                    TmpString = TmpString:sub(1,CursorX) + "_" + TmpString:sub(CursorX+2,TmpString:length())
+                    Design[(1+CursorY)+(Depth+1)*HeightMax,string] = TmpString
+                }
+            }
+            if( Depth > 0 )
+            {
+                # Mark one height below it with a "^"
+                # This is so that you can see the depth adjacent bricks
+                TmpString = Design[(1+CursorY)+(Depth-1)*HeightMax,string]
+                if( TmpString:index(CursorX+1) != "x" )
+                {
+                    TmpString = TmpString:sub(1,CursorX) + "_" + TmpString:sub(CursorX+2,TmpString:length())
+                    Design[(1+CursorY)+(Depth-1)*HeightMax,string] = TmpString
+                }
+            }
+            
+            timer("DrawBackground",10)
+        }elseif( Player:keyAttack2() ){
+            # Mark this square with an x
+            TmpString = Design[(1+CursorY)+Depth*HeightMax,string]
+            if( TmpString:index(CursorX+1) == "x" )
+            {
+                TmpString = TmpString:sub(1,CursorX) + "." + TmpString:sub(CursorX+2,TmpString:length())
+                Design[(1+CursorY)+Depth*HeightMax,string] = TmpString
+                
+                
+                if( Depth < DepthMax - 1 )
+                {
+                    # Mark one height above it with a "^"
+                    # This is so that you can see the depth adjacent bricks
+                    TmpString = Design[(1+CursorY)+(Depth+1)*HeightMax,string]
+                    if( TmpString:index(CursorX+1) != "x" )
+                    {
+                        TmpString = TmpString:sub(1,CursorX) + "." + TmpString:sub(CursorX+2,TmpString:length())
+                        Design[(1+CursorY)+(Depth+1)*HeightMax,string] = TmpString
+                    }
+                }
+                if( Depth > 0 )
+                {
+                    # Mark one height below it with a "^"
+                    # This is so that you can see the depth adjacent bricks
+                    TmpString = Design[(1+CursorY)+(Depth-1)*HeightMax,string]
+                    if( TmpString:index(CursorX+1) != "x" )
+                    {
+                        TmpString = TmpString:sub(1,CursorX) + "." + TmpString:sub(CursorX+2,TmpString:length())
+                        Design[(1+CursorY)+(Depth-1)*HeightMax,string] = TmpString
+                    }
+                }
+            
+                timer("DrawBackground",10)
+            }
+        }
+    }
+}

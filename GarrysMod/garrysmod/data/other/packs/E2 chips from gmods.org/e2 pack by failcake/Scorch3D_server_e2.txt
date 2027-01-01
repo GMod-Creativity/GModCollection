@@ -1,0 +1,540 @@
+@name Space Scorch 3D 2 - server
+@inputs 
+@outputs MoveName:string
+@persist Tanks:array Planets:array Mode
+@persist NPlayers Numpad:array Move
+@persist FireT MoveT
+@persist NP NT G Base:vector #constants
+@persist [AmmoPos AmmoVel]:vector T #simulation things
+@persist UpdatePos Materials:array
+
+###############################################################
+###############################################################
+###                                                         ###
+###                Documentation                            ###
+###                                                         ###
+### Planets array                                           ###
+### I*NP:       Position                                    ###
+### I*NP-1:     vec(Radius,Mass,0)                          ###
+### I*NP-2:     Color                                       ###
+###                                                         ###
+### Tanks array                                             ###
+### I*NT:       Client entity                               ###
+### I*NT-1:     Position                                    ###
+###             (position relative to planet's center)      ###
+### I*NT-2:     Aim directon (unit vector)                  ###
+### I*NT-3:     Health                                      ###
+### I*NT-4:     Power                                       ###
+###                                                         ###
+### Modes                                                   ###
+### -1: End of the game                                     ###
+### 0:  Players joining                                     ###
+### 1:  Move                                                ###
+### 2:  Projectile flight                                   ###
+###                                                         ###
+###############################################################
+###############################################################
+
+###############################################################
+##
+##  if(first)
+##
+###############################################################
+
+if(first() | duped()) { 
+    
+    runOnChat(1)
+    NP = 3
+    NT = 5
+    G = 3e5
+
+    dsSetScope(2)
+    dsJoinGroup("scorch3d")
+    
+    Planets = array()
+    Tanks = array()
+    
+    Base = entity():pos()+vec(0,0,600)
+    
+    runOnTick(1)
+
+    Mode = 0
+    Move = 0
+    NPlayers = 0
+    
+    Materials = array()
+    Materials:pushString("models/props/CS_militia/boulder01")
+    Materials:pushString("models/props/CS_militia/militiarock")
+    Materials:pushString("models/props/CS_militia/rocks01")
+    Materials:pushString("models/props/de_inferno/de_inferno_boulder_03")
+    Materials:pushString("models/props_wasteland/rockgranite02a")
+    Materials:pushString("models/antlion/antlion_innards")
+}
+
+###############################################################
+##
+##  Chat commands
+##
+###############################################################
+
+if(chatClk(owner()))
+{
+    S = owner():lastSaid():explode(" ")
+    
+    if(S[1,string]=="!start" & Mode==0) {
+        hideChat(1)
+        print("Game started.")
+        Move = 1
+        Mode = 1
+    
+        #move indicator
+        holoCreate(30)
+        holoColor(30,vec(0,0,255))
+        holoModel(30,"hqcone")
+        holoAng(30,ang(0,0,180))
+        holoPos(30,Base+Planets[Move*NP,vector]+vec(0,0,Planets[Move*NP-1,vector]:x()+50))
+        holoScaleUnits(30,vec(10,10,30))
+        
+        #Power Indicator
+        holoCreate(31)
+        holoCreate(32)
+        holoColor(31,vec(0,255,255))
+        holoColor(32,vec(0,255,255))
+        holoModel(31,"hqcylinder")
+        holoModel(32,"hqcone")
+        Dir = Tanks[Move*NT-2,vector]:normalized()
+        Ang = (quat(Dir:toAngle())*qRotation(vec(0,90,0))):toAngle()
+        holoAng(31,Ang)
+        holoAng(32,Ang)
+        Pos = Base+Planets[Move*NP,vector]+0.95*Planets[Move*NP-1,vector]:x()*Tanks[Move*NT-1,vector]
+        Power = Tanks[Move*NT-4,number]
+        holoPos(31,Pos+Dir*(10+Power/2))
+        holoPos(32,Pos+Dir*(10+Power+10))
+        holoScaleUnits(31,vec(7,7,Power))
+        holoScaleUnits(32,vec(10,10,27))
+        
+        dsSendDirect("yourmove",Tanks[Move*NT,entity],1)
+        MoveT = curtime()
+        MoveName = Tanks[Move*NT,entity]:owner():name()
+        dsSend("hismove","scorch3d",MoveName)
+    }
+
+    if(S[1,string]=="!reset") {
+        hideChat(1)
+        print("Resetting...")
+        reset()
+    }
+}
+
+###############################################################
+##
+##  Data signals
+##
+###############################################################
+
+if(dsClk())
+{
+    Sender = dsGetSender()
+    if(dsClkName()=="join") {
+        
+        # Check, if not joined already
+        for(I=1,NPlayers) {
+            if(Tanks[I*NT,entity]==Sender) {
+                dsSendDirect("joined",Sender,0)
+                dsSendDirect("HP",Sender,Tanks[I*NT-3,number])
+                dsSendDirect("Power",Sender,Tanks[I*NT-4,number])
+                exit()
+            }
+        }
+        
+        if(Mode==0) {
+            NPlayers++
+            I = NPlayers
+            
+            #Create a planet
+            Length = random(580)+20
+            Dir = randvec()
+            Planets[I*NP,vector] = Length*Dir
+            M = random(0.2,20)
+            Planets[I*NP-1,vector] = vec(cbrt(M)*55,M,0)
+            Planets[I*NP-2,vector] = vec(randint(255),randint(255),randint(255))
+        
+            #Create a tank for the player
+            Long = random(-180,180)
+            Lat = random(-90,90)
+
+            Tanks[I*NT,entity] = Sender
+            Up = vec(cos(Lat)*cos(Long),cos(Lat)*sin(Long),sin(Lat))
+            Tanks[I*NT-1,vector] = Up
+            Dir = randvec()
+            if(Dir:dot(Up)<0) {Dir -= 2*Dir:dot(Up)*Up}
+            Tanks[I*NT-2,vector] = Dir
+            Tanks[I*NT-3,number] = 100 #Health
+            Tanks[I*NT-4,number] = 100 #Power
+
+            #Create holograms of the planets
+            holoCreate(I)
+            holoModel(I,"hqicosphere2")
+            Mat = randint(1,Materials:count())
+            holoMaterial(I,Materials[Mat,string])
+            holoColor(I,Planets[I*NP-2,vector])
+            Size = Planets[I*NP-1,vector]:x()
+            holoScaleUnits(I,vec(2*Size,2*Size,2*Size))
+            holoPos(I,Base+Planets[I*NP,vector])
+    
+            #Create holograms of the tanks
+            #Main part
+            holoCreate(2*I+8)
+            holoModel(2*I+8,"dome")
+            holoColor(2*I+8,vec(0,255,0))
+            Up = Tanks[I*NT-1,vector]
+            DPos = Planets[I*NP,vector]+0.95*Planets[I*NP-1,vector]:x()*Up
+            Pos = Base + DPos
+            holoPos(2*I+8,Pos)
+            Dir = Tanks[I*NT-2,vector]
+            Fwd = Dir-Dir:dot(Up)*Up
+            Ang = quat(Fwd,Up):toAngle()
+            holoAng(2*I+8,Ang)
+
+            #Barrels
+            holoCreate(2*I+9)
+            holoModel(2*I+9,"hqcylinder")
+            holoScaleUnits(2*I+9,vec(2,2,10))
+            holoColor(2*I+9,vec(0,255,0))
+            holoPos(2*I+9,Pos+Dir*7+Up)
+            Ang2 = (quat(Dir:toAngle())*qRotation(vec(0,90,0))):toAngle()
+            holoAng(2*I+9,Ang2)
+    
+            #Notify a player that he joined
+            dsSendDirect("joined",Sender,1)
+            dsSend("nplayers","scorch3d",NPlayers)
+            dsSendDirect("HP",Sender,100)
+            dsSendDirect("Power",Sender,100)
+        }
+    }
+
+    if(dsClkName()=="move") {
+        if(Sender==Tanks[Move*NT,entity]) {
+            Numpad = dsGetArray()
+        } else {
+            DevNull = dsGetArray()  #black hole
+        }
+    }
+    
+    exit()
+}
+
+###############################################################
+##
+##  Player Movement
+##
+###############################################################
+
+if(Mode==1) {
+
+    if($Mode) {
+        #Power indicator
+        holoColor(31,vec4(0,255,255,255))
+        holoColor(32,vec4(0,255,255,255))
+
+        holoPos(30,Base+Planets[Move*NP,vector]+vec(0,0,Planets[Move*NP-1,vector]:x()+50))
+        
+        #Power indicator
+        Dir = Tanks[Move*NT-2,vector]
+        Ang2 = (quat(Dir:toAngle())*qRotation(vec(0,90,0))):toAngle()
+        holoAng(31,Ang2)
+        holoAng(32,Ang2)
+        Pos = Base+Planets[Move*NP,vector]+0.95*Planets[Move*NP-1,vector]:x()*Tanks[Move*NT-1,vector]
+        Power = Tanks[Move*NT-4,number]
+        holoPos(31,Pos+Dir*(10+Power/2))
+        holoPos(32,Pos+Dir*(10+Power+10))
+        holoScaleUnits(31,vec(7,7,Power))
+        holoScaleUnits(32,vec(10,10,27))
+    }
+    Up = Tanks[Move*NT-1,vector]
+    Dir = Tanks[Move*NT-2,vector]
+    Fwd = (Dir - Dir:dot(Up)*Up):normalized()
+    
+    Right = Fwd:cross(Up)
+    
+    QMove = qRotation(Right,Numpad[2,number]-Numpad[8,number])
+    QRot = qRotation(Up,Numpad[4,number]-Numpad[6,number])
+    QRot *= qRotation(Right,Numpad[9,number]-Numpad[3,number])
+    
+    Tanks[Move*NT-4,number] = clamp(Tanks[Move*NT-4,number]+(Numpad[7,number]-Numpad[1,number])*2,0,500)
+    #Send the power
+    dsSendDirect("Power",Tanks[Move*NT,entity],Tanks[Move*NT-4,number])
+    
+    Up = vec(QMove*Up*inv(QMove))
+    Tanks[Move*NT-1,vector] = Up
+    
+    Tanks[Move*NT-2,vector] = vec(QMove*QRot*Dir*inv(QMove*QRot))
+    
+    if(Numpad[5,number]) {
+        Mode = 1.5
+        timer("switch_mode",200)
+
+        #Notify the player that his turn has ended
+        dsSendDirect("endmove",Tanks[Move*NT,entity],1)
+    }
+    
+    #If any of the keys was pressed, update holo positions
+    UpdatePos = Numpad[1,number] | Numpad[2,number] | Numpad[3,number] | Numpad[4,number] | Numpad[5,number] | Numpad[6,number] | Numpad[7,number] | Numpad[8,number] | Numpad[9,number]
+    
+    if(UpdatePos) { 
+        MoveT = curtime()   #remember, that player moved
+
+        #Main part
+        Up = Tanks[Move*NT-1,vector]
+        DPos = 0.95*Planets[Move*NP-1,vector]:x()*Up
+        Pos = Base + Planets[Move*NP,vector] + DPos
+        holoPos(2*Move+8,Pos)
+        Dir = Tanks[Move*NT-2,vector]
+        Fwd = Dir - Dir:dot(DPos:normalized())*Up
+        Ang = quat(Fwd,Up):toAngle()
+        holoAng(2*Move+8,Ang)
+        
+        #Barrel
+        holoPos(2*Move+9,Pos+Dir*7+Up)
+        Ang2 = (quat(Dir:toAngle())*qRotation(vec(0,90,0))):toAngle()
+        holoAng(2*Move+9,Ang2)
+        
+        #Power indicator
+        holoAng(31,Ang2)
+        holoAng(32,Ang2)
+        Pos = Base+Planets[Move*NP,vector]+0.95*Planets[Move*NP-1,vector]:x()*Tanks[Move*NT-1,vector]
+        Power = Tanks[Move*NT-4,number]
+        holoPos(31,Pos+Dir*(10+Power/2))
+        holoPos(32,Pos+Dir*(10+Power+10))
+        holoScaleUnits(31,vec(7,7,Power))
+        holoScaleUnits(32,vec(10,10,27))
+    }
+    
+    if(curtime()-MoveT > 20) {
+        #Player timeout
+        
+        dsSendDirect("endmove",Tanks[Move*NT,entity],1)
+        
+        Move++
+        if(Move>NPlayers) {Move = 1}
+        Contr = 0
+        while(Tanks[Move*NT-3,number]==0) {
+            Move++
+            if(Move>NPlayers) {Move = 1}
+            Contr++
+            if(Contr>NPlayers) {
+                print("End of the game, everybody is dead.")
+                Mode = -1
+                dsSend("endgame","scorch3d",1)
+                exit()
+            }
+        }
+
+        #notify the next player that it's his turn now
+        dsSendDirect("yourmove",Tanks[Move*NT,entity],1)
+        MoveName = Tanks[Move*NT,entity]:owner():name()
+        MoveT = curtime()
+        dsSend("hismove","scorch3d",MoveName)
+    }
+}
+
+if(clk("switch_mode")) {    #to prevent switching more than one mode at a time
+    if(Mode==1.5) {
+        Numpad[5,number]=0
+        Mode = 2
+        
+        #creation of the projectile
+        holoCreate(0)
+        holoModel(0,"hqicosphere")
+        holoColor(0,vec(100,100,100))
+        holoScaleUnits(0,vec(2,2,2))
+        holoEntity(0):setTrails(10,10,5,"trails/laser",vec(255,255,255),200)
+        Up = Tanks[Move*NT-1,vector]
+        DPos = 0.95*Planets[Move*NP-1,vector]:x()*Up
+        DPos += Tanks[Move*NT-2,vector]*10+Up
+        AmmoPos = Planets[Move*NP,vector] + DPos
+        holoPos(0,Base + AmmoPos)
+        AmmoVel = Tanks[Move*NT-2,vector]*Tanks[Move*NT-4,number]
+        
+        T = curtime()
+        FireT = curtime()
+        
+        #Power Indicator disappears
+        holoColor(31,vec4())
+        holoColor(32,vec4())
+    }
+}
+
+###############################################################
+##
+##  Projectile Movement
+##
+###############################################################
+
+if(Mode==2) {
+    T = curtime()
+    DT = $T
+
+    #simulation using RK4 method
+    Acc = vec()
+    for(I=1,Planets:count()/NP) {
+        M = Planets[I*NP-1,vector]:y()
+        DX = Planets[I*NP,vector] - AmmoPos
+        Acc += G*M*DX/(DX:length())^3
+    }
+    
+    K1X = AmmoVel
+    K1V = Acc
+
+    Acc = vec()
+    for(I=1,Planets:count()/NP) {
+        M = Planets[I*NP-1,vector]:y()
+        DX = Planets[I*NP,vector] - AmmoPos - DT*K1X/2
+        Acc += G*M*DX/(DX:length())^3
+    }
+    
+    K2X = AmmoVel + DT/2*K1V
+    K2V = Acc
+
+    Acc = vec()
+    for(I=1,Planets:count()/NP) {
+        M = Planets[I*NP-1,vector]:y()
+        DX = Planets[I*NP,vector] - AmmoPos - DT*K2X/2
+        Acc += G*M*DX/(DX:length())^3
+    }
+    
+    K3X = AmmoVel + DT/2*K2V
+    K3V = Acc
+
+    Acc = vec()
+    for(I=1,Planets:count()/NP) {
+        M = Planets[I*NP-1,vector]:y()
+        DX = Planets[I*NP,vector] - AmmoPos - DT*K3X
+        Acc += G*M*DX/(DX:length())^3
+    }
+    
+    K4X = AmmoVel + DT*K3V
+    K4V = Acc
+    
+    DX = DT*(K1X + 2*K2X + 2*K3X + K4X)/6
+    DV = DT*(K1V + 2*K2V + 2*K3V + K4V)/6
+    
+    AmmoPos += DX
+    AmmoVel += DV
+    
+    holoPos(0,Base+AmmoPos)
+
+###############################################################
+##
+##  Collision detection & timeouts
+##
+###############################################################
+    
+## Collision
+
+    for(I=1,Planets:count()/NP) {
+        Distance = (AmmoPos-Planets[I*NP,vector]):length()
+        if(Distance < Planets[I*NP-1,vector]:x()*0.95) {
+        
+            holoDelete(0)
+    
+            #Hit detection
+            
+            for(I=1,NPlayers) {
+                Up = Tanks[I*NT-1,vector]
+                DPos = 0.95*Planets[I*NP-1,vector]:x()*Up
+                Pos = Planets[I*NP,vector] + DPos
+                
+                Dist = (AmmoPos-Pos):length()
+                if(Dist<40)
+                {
+                    Damage = 100*exp(-(Dist^2/400))
+                    HP = Tanks[I*NT-3,number]
+                    HP = clamp(HP-Damage,0,100)
+                    Tanks[I*NT-3,number] = HP
+                    holoColor(2*I+8,vec(cos(HP/200*180)*255,sin(HP/200*180)*255,0))
+                    holoColor(2*I+9,vec(cos(HP/200*180)*255,sin(HP/200*180)*255,0))
+
+                    dsSendDirect("HP",Tanks[I*NT,entity],HP)
+                    dsSend("gothim","scorch3d",Tanks[I*NT,entity]:owner():name()+" "+toString(HP))
+                }
+            }
+            
+            Mode = 1
+
+            Move++
+            if(Move>NPlayers) {Move = 1}
+            Contr = 0
+            while(Tanks[Move*NT-3,number]==0) {
+                Move++
+                if(Move>NPlayers) {Move = 1}
+                Contr++
+                if(Contr>NPlayers) {
+                    print("End of the game, everybody is dead.")
+                    Mode = -1
+                    dsSend("endgame","scorch3d",1)
+                    exit()
+                }
+            }
+
+            #notify the next player that it's his turn now
+            dsSendDirect("yourmove",Tanks[Move*NT,entity],1)
+            MoveName = Tanks[Move*NT,entity]:owner():name()
+            MoveT = curtime()
+            dsSend("hismove","scorch3d",MoveName)
+            exit()
+        }
+    }
+    
+## Timeout
+
+    if(curtime()-FireT>30) {   
+        holoDelete(0)
+        Mode = 1
+        Move++
+        if(Move>NPlayers) {Move = 1}
+        Contr = 0
+        while(Tanks[Move*NT-3,number]==0) {
+            Move++
+            if(Move>NPlayers) {Move = 1}
+            Contr++
+            if(Contr>NPlayers) {
+                print("End of the game, everybody is dead.")
+                Mode = -1
+                dsSend("endgame","scorch3d",1)
+                exit()
+            }
+        }
+        dsSendDirect("yourmove",Tanks[Move*NT,entity],1)
+        MoveName = Tanks[Move*NT,entity]:owner():name()
+        MoveT = curtime()
+        dsSend("hismove","scorch3d",MoveName)
+        exit()
+    }
+    
+## Projectile too far
+    
+    if((AmmoPos-Planets[Move*NP-2,vector]):length()>3000) {
+        holoDelete(0)
+        Mode = 1
+        Move++
+        if(Move>NPlayers) {Move = 1}
+        Contr = 0
+        while(Tanks[Move*NT-3,number]==0) {
+            Move++
+            if(Move>NPlayers) {Move = 1}
+            Contr++
+            if(Contr>NPlayers) {
+                print("End of the game, everybody is dead.")
+                Mode = -1
+                dsSend("endgame","scorch3d",1)
+                exit()
+            }
+        }
+        dsSendDirect("yourmove",Tanks[Move*NT,entity],1)
+        MoveName = Tanks[Move*NT,entity]:owner():name()
+        MoveT = curtime()
+        dsSend("hismove","scorch3d",MoveName)
+        exit()
+    }
+}

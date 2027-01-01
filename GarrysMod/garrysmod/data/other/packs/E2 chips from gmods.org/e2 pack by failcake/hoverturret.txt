@@ -1,0 +1,323 @@
+@name HoverTurret
+#Inputs
+@inputs LaserPos:vector LaserActive
+@outputs Fire Fire2
+#Debug
+@outputs AssistTimer AssistClip AssistWeaponId EntityTargetV:vector Target:vector
+@persist On TMode PMode User:entity TEntity:entity TClassesIncludes:string TClassesExcludes:string
+@persist TClasses:string Dir:vector DesiredCoords:vector AssistWeapon:entity AssistClip AssistTimer
+@persist Target:vector EntityTarget:entity EntityTargetLast:entity FixedPos:vector
+@persist PreErrorPos:vector ErrorPos:vector IntegralPos:vector
+@persist PreErrorAng:angle ErrorAng:angle IntegralAng:angle
+
+@trigger none
+Interval = 10
+Frequency = 1000/Interval
+Period = Interval/1000
+interval(Interval)
+
+if(first())
+    {
+    #Range = 1000000
+    findClearBlackList()
+    findClearWhiteList()
+    #User of turret is defined as the owner of the expression
+    User = entity():owner()
+    #Physics prop of turret is defined as the object the expression is welded to
+    TEntity = entity():isWeldedTo()
+    #if (TEntity:type() == "gmod_wire_turret") {entity():getConstraints():entity(2)}
+    #print(TEntity:type())
+    #Autotargetting
+        #Ignore User for obvious reasonons
+        findExcludePlayer(User), findDisallowPlayer(User)
+        #Ignore wire components, mainly because they will reside on the turret. It would also be silly to target them
+        findExcludeClass("wire"), findDisallowClass("wire")
+        #Ignore the turret body
+        findExcludeModel(TEntity:model()), findDisallowModel(TEntity:model())
+        findExcludeClass("gib"), findDisallowClass("gib")
+        findExcludeModel("gib"), findDisallowModel("gib")
+        findExcludeModel("chunk"), findDisallowModel("chunk")
+    }
+#Chat Commands
+runOnChat(1)
+if (chatClk() & lastSpoke() == User)
+{
+    CL = User:lastSaid():find(" ") - User:lastSaid():find("!")
+    if (CL>2) { ChatCommand = User:lastSaid():sub(1,CL):lower() }
+        else  { ChatCommand = User:lastSaid():lower() }
+    
+    if(ChatCommand=="!asl?") {print("18/f/ca")}
+    if(ChatCommand=="!on") {Fire = 0, On=1, IntegralPos=vec(0,0,0), IntegralAng=ang(0,0,0), print("Device is now Online.")}
+    if(ChatCommand=="!off") {Fire = 0, On=0, print("Shutting Down!")}
+    if(ChatCommand=="!resetpid") {print("Resetting PID"),IntegralAng=ang(0,0,0),IntegralPos=vec(0,0,0)}
+    if(ChatCommand=="!targetingmode" | ChatCommand == "!targettingmode" | ChatCommand=="!tm" | ChatCommand == "!tmode")
+        {
+        ChatArgumentS=User:lastSaid():sub(CL+2,User:lastSaid():length()):lower()
+        if(ChatArgumentS=="list" | ChatArgumentS=="") {Fire = 0, print("Laser, Assist, Auto, Off") }
+        if(ChatArgumentS=="laser" | ChatArgumentS=="0") {Fire = 0, TMode=0,print("Targeting Mode is now set to Laser Pointer."),print("Device will fire at the contact point of the laser beam when active.")}
+        if(ChatArgumentS=="assist" | ChatArgumentS=="1") {AssistTimer = 0, AssistWeapon = User:weapon(), AssistClip = User:clip1() + User:clip2(), Fire = 0, TMode=1,print("Targeting Mode is now set to Assist."),print("Device will attempt to fire at the target of the player.")}
+        if(ChatArgumentS=="auto" | ChatArgumentS=="2") {Fire = 0, TMode=2,print("Targeting Mode is now set to Automatic."),print("Device will locate all targets within a specified radius and fire at them. (Be sure to set target trimming)")}                           
+        if(ChatArgumentS=="off" | ChatArgumentS=="3") {Fire = 0, TMode=3,print("Targeting is disabled."),print("The Device will not fire its weapon under any circumstances in this mode.")}
+        }
+    if(ChatCommand=="!positioningmode" | ChatCommand=="!pm" | ChatCommand == "!pmode")
+        {
+        ChatArgumentS=User:lastSaid():sub(CL+2,User:lastSaid():length()):lower()
+        if(ChatArgumentS=="list" | ChatArgumentS=="") {print("Follow, Float, Fixed, Manual") }
+        if(ChatArgumentS=="follow") {Fire = 0, PMode=0,print("Positioning Mode is now set to Follow. (Default)"),print("Device will follow player when active.")}
+        if(ChatArgumentS=="float") {Fire = 0, PMode=1,print("Positioning Mode is now set to Float"),print("Device will float around aimlessly without a target position. Angles will continue to be corrected provided a targetting mode is set.")}
+        if(ChatArgumentS=="fixed") {Fire = 0, PMode=2,FixedPos=TEntity:massCenter(),print("Positioning Mode is now set to Fixed Position"),print("Device will attempt to stay at its currect position without moving.")}                           
+        if(ChatArgumentS=="manual") {Fire = 0, PMode=3,print("Position Mode is now set to Manual Position"),print("Device will follow flycam and assume fixed mode after flycam is exited. Press mouse1 or mouse2 to exit")}
+        }
+    }
+    if(ChatCommand=="!autotargeting" | ChatCommand=="!autotargetting" | ChatCommand=="!at" | ChatCommand=="!auto")
+        {
+        
+        EntityTarget=entity(0)
+        Fire = 0
+        
+        ChatArgumentS=User:lastSaid():sub(CL+2,User:lastSaid():length()):lower()
+        ChatArgumentS2=ChatArgumentS:sub(1,ChatArgumentS:find(" ")-1):lower()
+        ChatArgumentS3=ChatArgumentS:sub(ChatArgumentS:find(" ")+1,ChatArgumentS:length()):lower()
+        
+        if(ChatArgumentS2=="range" | ChatArgumentS2=="radius" | ChatArgumentS2=="maxradius" & ChatArgumentS3 != ""){print("Maximum firing range set to "+ChatArgumentS3+"."), Range = ChatArgumentS3:toNumber()}
+        
+        
+        if(ChatArgumentS=="clearalllists"){print("Clearing all lists..."),findClearBlackList(), findClearWhiteList()}
+        if(ChatArgumentS=="clearplayerlist"){print("Clearing all lists..."),findClearBlackPlayerList(), findClearWhitePlayerList()}
+        if(ChatArgumentS=="clearclasslist"){print("Clearing all lists..."),findClearBlackClassList(), findClearWhiteClassList()}
+        if(ChatArgumentS=="clearmodellist"){print("Clearing all lists..."),findClearBlackModelList(), findClearWhiteModelList()}
+        if(ChatArgumentS=="targetnpcs"){print("Targetting NPCs."),findIncludeClass("npc")}
+        if(ChatArgumentS=="targetprops"){print("Targetting props."),findIncludeClass("physics_prop")}
+        
+        if(ChatArgumentS2=="addclass" & ChatArgumentS3 != ""){print("AutoTarget will now target the class: "+ChatArgumentS3+"."),findIncludeClass(ChatArgumentS3), findAllowClass(ChatArgumentS3)} #)
+        if(ChatArgumentS2=="removeclass" & ChatArgumentS3 != ""){print("AutoTarget will now ignore the class: "+ChatArgumentS3+"."),findExcludeClass(ChatArgumentS3),  findDisallowClass(ChatArgumentS3)} #findExcludeClass(ChatArgumentS3)
+        if(ChatArgumentS2=="addmodel" & ChatArgumentS3 != ""){print("AutoTarget will now target the model: "+ChatArgumentS3+"."),findIncludeModel(ChatArgumentS3), findAllowModel(ChatArgumentS3)} #findIncludeModel(ChatArgumentS3),
+        if(ChatArgumentS2=="removemodel" & ChatArgumentS3 != ""){print("AutoTarget will now ignore the model: "+ChatArgumentS3+"."), findExcludeModel(ChatArgumentS3), findDisallowModel(ChatArgumentS3)} #findExcludeModel(ChatArgumentS3)
+        if (findPlayerByName(ChatArgumentS3))
+        {
+            if(ChatArgumentS2=="addplayer" & ChatArgumentS3 != ""){print("AutoTarget will now target the player: "+ChatArgumentS3+"."),findIncludePlayer(findPlayerByName(ChatArgumentS3)), findAllowPlayer(findPlayerByName(ChatArgumentS3))}
+            if(ChatArgumentS2=="removeplayer" & ChatArgumentS3 != ""){print("AutoTarget will now ignore the player: "+ChatArgumentS3+"."),findExcludePlayer(ChatArgumentS3), findDisallowPlayer(ChatArgumentS3)}
+        }
+        #Ignore User for obvious reasonons
+        findExcludePlayer(User), findDisallowPlayer(User)
+        #Ignore wire components, mainly because they will reside on the turret. It would also be silly to target them
+        findExcludeClass("wire"), findDisallowClass("wire")
+        #Ignore the turret body
+        findExcludeModel(TEntity:model()), findDisallowModel(TEntity:model())
+        findExcludeClass("gib"), findDisallowClass("gib")
+        findExcludeModel("gib"), findDisallowModel("gib")
+        findExcludeModel("chunk"), findDisallowModel("chunk")
+        }
+        
+
+
+#YODAWGWEHERDYOULIKECLOCKSSOWEPUTACLOCKINYOURCLOCKSOYOUCANTIMEWHILEYOUTIME
+if (clk() & On) {
+
+if (PMode != 1){
+    Radius = 100
+    DesiredCoords = User:pos() + vec(0,0,170) + vec(0,0,-100*User:isCrouch()*User:isOnGround())
+    Dir = (TEntity:massCenter() - DesiredCoords):normalized()
+    if (Dir:z()<0) {
+        TEntity:applyForce(vec(0,0, TEntity:mass()*ln(abs(gravity()*Dir:toAngle():pitch()))) )
+        }
+    if(User:isCrouch()) { Dir:setZ(Dir:z()/5) }
+        else { Dir:setZ(Dir:z()/1.5) }
+}
+#Define the target Vector based on the mode
+#Target = LaserTarget
+if (TMode == 0)
+{
+    Target = LaserPos
+    AccuracyTest = (TEntity:angles():yaw() - (TEntity:massCenter()-Target):toAngle():yaw()) + ((TEntity:massCenter()-Target):toAngle():pitch() - TEntity:angles():pitch() - 360)
+    if (LaserActive & AccuracyTest < 1) {Fire = 1}
+        else {Fire = 0}
+}
+
+if (TMode == 1)
+{
+    #Assist Targetting Mode
+    #User:aimEntity will not report majority of the physical objects in its path so a ranger
+    # must be used instead if no entity is reported for the first to confirm
+    #EntityTarget = User:aimEntity()
+    #if(EntityTarget:isWorld() | EntityTarget:id() <= 0){
+    rangerHitWater(0),rangerIgnoreWorld(0)
+    RD = rangerOffset(User:pos()+vec(0,0,64)+vec(0,0,User:isCrouch()*-36)+User:eye()*30,User:eye()*100000)
+    EntityTarget = RD:entity()
+    Target = RD:position()
+    #}
+    #Figure out a guaranteed spot of the object so we don't miss.
+    #Actual coordinates of the object sometimes have gaps
+    #If User has an entity he's aiming at, aim at the entity rather than the user's look pointe
+    if (EntityTarget & !EntityTarget:isWorld()) {
+        EntityTargetLast = EntityTarget
+        }
+       # else { Target = User:aimPos() }
+    if ( EntityTargetLast:isAlive() & AssistTimer > 0 )
+    {
+        HeightOffset=0
+        if (EntityTargetLast:type() == "npc_hunter") { HeightOffset=65 }
+        if (EntityTargetLast:type() == "npc_antlionguard") { HeightOffset=75 }
+        if (EntityTargetLast:type() == "npc_antlion" | EntityTargetLast:type() == "npc_antlion_worker") { HeightOffset=20 }
+        if (EntityTargetLast:type() == "npc_alyx" | EntityTargetLast:type() == "npc_barney" | EntityTargetLast:type() == "npc_breen" |
+            EntityTargetLast:type() == "npc_citizen" | EntityTargetLast:type() == "npc_eli" | EntityTargetLast:type() == "npc_kleiner" |
+            EntityTargetLast:type() == "npc_gman" | EntityTargetLast:type() == "npc_metropolice" | EntityTargetLast:type() == "npc_poisonzombie" |
+            EntityTargetLast:type() == "npc_mossman" | EntityTargetLast:type() == "npc_stalker" | EntityTargetLast:type() == "npc_monk" |
+            EntityTargetLast:type() == "npc_zombie" | EntityTargetLast:type() == "npc_fastzombie" | EntityTargetLast:type() == "npc_poisonzombie" |
+            EntityTargetLast:type() == "npc_combine_s" | EntityTargetLast:type() == "npc_magnusson" | EntityTargetLast:type() == "npc_vortigaunt" | EntityTargetLast:type() == "player") { HeightOffset=35 }
+        if (EntityTargetLast:type() == "npc_seagull" | EntityTargetLast:type() == "npc_pigeon" | EntityTargetLast:type() == "npc_crow") { HeightOffset=3 }
+        if (EntityTargetLast:type() == "npc_headcrab" | EntityTargetLast:type() == "npc_headcrab_fast" | EntityTargetLast:type() == "npc_headcrab_black") { HeightOffset=5 }
+
+
+        #HeightOffset -= (EntityTarget:pos() - TEntity:massCenter()):z()/1000
+        Target = EntityTargetLast:pos() + vec(0,0,HeightOffset)
+        EntityTargetV = EntityTargetLast:pos() + vec(0,0,HeightOffset)
+        if (EntityTargetLast:type() == "prop_physics" | EntityTargetLast:type() == "npc_rollermine") { Target = EntityTargetLast:massCenter() }
+    }
+    
+        
+        #Use a complex series of checks to determine if the user is actually firing his/her weapon
+        
+        
+        AssistWeaponId = User:weapon():id()
+        
+        if (User:weapon():id() == AssistWeapon:id())
+        {
+              
+            AccuracyTest = (TEntity:angles():yaw() - (TEntity:massCenter()-Target):toAngle():yaw()) + ((TEntity:massCenter()-Target):toAngle():pitch() - TEntity:angles():pitch() - 360)
+            if (AccuracyTest < 1) {Fire2 = 1}
+                else {Fire2 = 0}
+            if (Fire2 & AssistClip > (User:weapon():clip1() + User:weapon():clip2()))
+            {
+                AssistClip = User:weapon():clip1() + User:weapon():clip2()
+                AssistTimer = 24
+                EntityTargetLast = EntityTarget
+            }
+            if (AssistClip < (User:weapon():clip1() + User:weapon():clip2())) {
+                AssistClip = User:weapon():clip1() + User:weapon():clip2()
+            }
+                
+        }
+        else
+        {
+            AssistWeapon = User:weapon()
+            AssistClip = User:weapon():clip1() + User:weapon():clip2()
+        }
+        
+        if (AssistTimer > 0)
+        {
+        Fire = 1
+        AssistTimer -= 1
+        }
+        else {Fire = 0}
+    
+
+}
+else {AssistTimer = 0}
+
+if (TMode == 2)
+{
+        #findExcludeClass("gmod")
+        findInSphere(TEntity:massCenter(),100000000)
+        #findClipToClass("npc")
+        findSortByDistance(TEntity:massCenter())
+        #Find targets and move onto the next one if they are dead.
+        #I WANT LOOPS DAMNIT
+        
+        if(findResult(20):isAlive() | (findResult(20):type() == "prop_physics" & findResult(20))) {EntityTarget = findResult(20)}
+        if(findResult(19):isAlive() | (findResult(19):type() == "prop_physics" & findResult(19))) {EntityTarget = findResult(19)}
+        if(findResult(18):isAlive() | (findResult(18):type() == "prop_physics" & findResult(18))) {EntityTarget = findResult(18)}
+        if(findResult(17):isAlive() | (findResult(17):type() == "prop_physics" & findResult(17))) {EntityTarget = findResult(17)}
+        if(findResult(16):isAlive() | (findResult(16):type() == "prop_physics" & findResult(16))) {EntityTarget = findResult(16)}
+        if(findResult(15):isAlive() | (findResult(15):type() == "prop_physics" & findResult(15))) {EntityTarget = findResult(15)}
+        if(findResult(14):isAlive() | (findResult(14):type() == "prop_physics" & findResult(14))) {EntityTarget = findResult(14)}
+        if(findResult(13):isAlive() | (findResult(13):type() == "prop_physics" & findResult(13))) {EntityTarget = findResult(13)}
+        if(findResult(12):isAlive() | (findResult(12):type() == "prop_physics" & findResult(12))) {EntityTarget = findResult(12)}
+        if(findResult(11):isAlive() | (findResult(11):type() == "prop_physics" & findResult(11))) {EntityTarget = findResult(11)}
+        if(findResult(10):isAlive() | (findResult(10):type() == "prop_physics" & findResult(10))) {EntityTarget = findResult(10)}
+        if(findResult(9):isAlive() | (findResult(9):type() == "prop_physics" & findResult(9))) {EntityTarget = findResult(9)}
+        if(findResult(8):isAlive() | (findResult(8):type() == "prop_physics" & findResult(8))) {EntityTarget = findResult(8)}
+        if(findResult(7):isAlive() | (findResult(7):type() == "prop_physics" & findResult(7))) {EntityTarget = findResult(7)}
+        if(findResult(6):isAlive() | (findResult(6):type() == "prop_physics" & findResult(6))) {EntityTarget = findResult(6)}
+        if(findResult(5):isAlive() | (findResult(5):type() == "prop_physics" & findResult(5))) {EntityTarget = findResult(5)}
+        if(findResult(4):isAlive() | (findResult(4):type() == "prop_physics" & findResult(4))) {EntityTarget = findResult(4)}
+        if(findResult(3):isAlive() | (findResult(3):type() == "prop_physics" & findResult(3))) {EntityTarget = findResult(3)}
+        if(findResult(2):isAlive() | (findResult(2):type() == "prop_physics" & findResult(2))) {EntityTarget = findResult(2)}
+        if(findResult(1):isAlive() | (findResult(1):type() == "prop_physics" & findResult(1))) {EntityTarget = findResult(1)}
+        #Figure out a guaranteed spot of the object so we don't miss.
+        #Actual coordinates of the object sometimes have gaps
+    if (EntityTarget) {
+        HeightOffset=0
+        if (EntityTarget:type() == "npc_hunter") { HeightOffset=65 }
+        if (EntityTarget:type() == "npc_antlionguard") { HeightOffset=75 }
+        if (EntityTarget:type() == "npc_antlion" | EntityTarget:type() == "npc_antlion_worker") { HeightOffset=20 }
+        if (EntityTarget:type() == "npc_alyx" | EntityTarget:type() == "npc_barney" | EntityTarget:type() == "npc_breen" |
+            EntityTarget:type() == "npc_citizen" | EntityTarget:type() == "npc_eli" | EntityTarget:type() == "npc_kleiner" |
+            EntityTarget:type() == "npc_gman" | EntityTarget:type() == "npc_metropolice" | EntityTarget:type() == "npc_poisonzombie" |
+            EntityTarget:type() == "npc_mossman" | EntityTarget:type() == "npc_stalker" | EntityTarget:type() == "npc_monk" |
+            EntityTarget:type() == "npc_zombie" | EntityTarget:type() == "npc_fastzombie" | EntityTarget:type() == "npc_poisonzombie" |
+            EntityTarget:type() == "npc_combine_s" | EntityTarget:type() == "npc_magnusson" | EntityTarget:type() == "npc_vortigaunt") { HeightOffset=35 }
+        if (EntityTarget:type() == "npc_seagull" | EntityTarget:type() == "npc_pigeon" | EntityTarget:type() == "npc_crow") { HeightOffset=3 }
+        if (EntityTarget:type() == "npc_headcrab" | EntityTarget:type() == "npc_headcrab_fast" | EntityTarget:type() == "npc_headcrab_black") { HeightOffset=5 }
+
+
+        #HeightOffset -= (EntityTarget:pos() - TEntity:massCenter()):z()/1000
+        Target = EntityTarget:pos() + vec(0,0,HeightOffset)
+
+        AccuracyTest = (TEntity:angles():yaw() - (TEntity:massCenter()-Target):toAngle():yaw()) + ((TEntity:massCenter()-Target):toAngle():pitch() - TEntity:angles():pitch() - 360)
+        if (AccuracyTest < 1) {Fire = 1}
+          else {Fire = 0}
+    }
+else {Fire = 0}
+
+}
+
+
+# Movement/Rotation with PID
+if (PMode == 0) {GoalPos = DesiredCoords + Radius*Dir}
+if (PMode == 2) {GoalPos = FixedPos}
+if (PMode != 1)
+    {
+        #PID Position Correction
+        KpPos = 15
+        KiPos = 4.4
+        KdPos = 0.5
+        #Move
+        ErrorPos = GoalPos - (TEntity:massCenter())
+        IntegralPos += ErrorPos * Period
+        IntegralPos = clamp(IntegralPos,-10000,10000)
+        IntegralPos /= 1.1
+        DerivativePos = (ErrorPos - PreErrorPos) / Period
+        PForce = TEntity:mass() * (KpPos*ErrorPos + KiPos*IntegralPos + KdPos*DerivativePos)
+        PreErrorPos = ErrorPos
+        TEntity:applyForce(PForce)
+    }
+        #PID Angle Correction
+        Kp = 400
+        Ki = 0.82
+        Kd = 11
+        GoalAng = (TEntity:massCenter()-Target):toAngle()
+        #GoalAng = ang(0,0,0)
+        ErrorAng = GoalAng - TEntity:angles()
+        #Make all angle components go between -180 and 180 so it doesn't freak the fuck out
+        ErrorAng = mod(ErrorAng,360)
+        if (ErrorAng:yaw()>180) { ErrorAng:setYaw(ErrorAng:yaw()-360) }
+        if (ErrorAng:yaw()<-180) { ErrorAng:setYaw(ErrorAng:yaw()+360) }    
+        if (ErrorAng:pitch()>90) { ErrorAng:setPitch(180-ErrorAng:pitch()) }
+        if (ErrorAng:pitch()<-90) { ErrorAng:setPitch(-180-ErrorAng:pitch()) }    
+        if (ErrorAng:roll()>180) { ErrorAng:setRoll(ErrorAng:roll()-360) }
+        if (ErrorAng:roll()<-180) { ErrorAng:setRoll(ErrorAng:roll()+360) }    
+        #Rotate
+        IntegralAng += ErrorAng * 0.01
+        DerivativeAng = (ErrorAng - PreErrorAng)/0.01
+        AForceUC = Kp*ErrorAng + Ki*IntegralAng + Kd*DerivativeAng
+        PreErrorAng = ErrorAng
+        AForceMult = ang(TEntity:inertia():y(), TEntity:inertia():x()*cos(GoalAng:pitch()), TEntity:inertia():z() * (GoalAng:pitch() != 180))
+        AForceUC = AForceUC * AForceMult
+        AForce = ang(clamp(AForceUC:pitch(),-1000000000,1000000000),clamp(AForceUC:yaw(),-1000000000,1000000000),clamp(AForceUC:roll(),-1000000000,1000000000))
+        TEntity:applyAngForce(AForce)
+    
+        
+#NegateGravity
+TEntity:applyForce(vec(0,0,1) * 1.5022 * TEntity:mass() * gravity() / 100)
+}

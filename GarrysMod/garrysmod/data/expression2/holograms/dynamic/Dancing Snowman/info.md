@@ -26,6 +26,17 @@ Trig functions, Time, and a few extra holos by Iforgotwho (That's his name.)
 
 Thanks!
 
+### Features
+
+- Music!
+- Dancing!
+- Tophat!
+- Bobbing Head!
+- Additude!
+- Things to make this list look longer!
+
+Enjoy.
+
 ![image1](./image1.jpg)
 ![image2](./image2.jpg)
 ![image3](./image3.jpg)

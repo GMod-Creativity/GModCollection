@@ -48,6 +48,7 @@ TYPES = {
 # "Pack Type" in the info.md of packs -> name on the site
 CONTENTS = {
     "expression2": "Expression 2", "expression 2": "Expression 2", "e2files": "Expression 2",
+    "expressiongate": "Expression 1",
     "advdupe2": "Advanced Duplicator 2", "adv_duplicator": "Advanced Duplicator",
     "starfall": "Starfall", "pac3": "PAC3", "pac3_editor": "PAC3", "expadv": "Expression Advanced",
     "expadv2": "Expression Advanced", "cpuchip": "CPU", "gpuchip": "GPU", "spuchip": "SPU",

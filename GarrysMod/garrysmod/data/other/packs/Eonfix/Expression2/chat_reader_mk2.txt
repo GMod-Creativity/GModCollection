@@ -1,0 +1,397 @@
+@name Chat Reader MK2
+@inputs Input Reset LeftLog RightLog MultToggle UpChannel DownChannel RW UpIndex DownIndex InUse Memory Keyboard:wirelink
+@outputs String:string FGColor:vector Kick Broadcast Channel
+@persist FileIndexMetaString:string InMetaString:string InLocalString:string MetaString:string BroadcastArray:array Array:array Mode P0 P1 P2 P3 P4 P5 P6 P7 P8 P9 Index Channel Override Write Read FileIndex Char Stop Mult Welcome Received UserID A
+@trigger all
+runOnChat(1)
+runOnList(1)
+runOnFile(1)
+
+#If the expression is duped, reset it.
+if(duped()){
+    reset()
+}
+
+#At first run set the radio frequency and mutliplier to 1.
+if(first()){
+    Mult=1
+    Channel=1
+}
+
+#If the expression is run because of a chat input, add whatever
+#appeared in chat to the array 'Array', as a string.
+if(chatClk()){
+    if(lastSaidTeam()){
+        Team="(TEAM) "
+    }else{
+        Team=""
+    }
+    TextInput=Team+lastSpoke():name()+": "+lastSaid()
+    Array:pushString(TextInput)
+}
+
+#If mode isn't 4 (Mode 4 is for inputs from other radio stations)
+#then pressing the keyboard will enter mode 3 (output from radio) 
+#or mode 0 and 1 (realtime and log chat view, respectively).
+if(Mode!=4){
+    if(InUse==0){  
+        if(Reset*P0){
+            if(Mode){
+                Mode=0
+            }else{
+                Mode=1
+            }
+            P0=0
+        }else{
+            P0=1
+        }
+        P3=1
+    }else{
+        if(P3){
+            Welcome=1
+            P3=0
+            Mode=3
+        }
+    }
+}
+
+#If override isn't active (override occurs on mode 3,8 and 9)
+#then when the radio is recieving an input, the message screen 
+#will lock the buttons so that most modes can't de changed.
+if(Override==0){   
+    if(UpChannel*P4){
+        stoptimer("ResetMode")
+        Channel+=Mult
+        Mode=5
+        P4=0
+    }else{
+        P4=1
+    }
+    
+    if(DownChannel*P5){
+        stoptimer("ResetMode")
+        Channel-=Mult
+        Mode=5
+        P5=0
+    }else{
+        P5=1
+    }
+    
+    if(MultToggle*P6){
+        stoptimer("ResetMode")
+        if(Mult==1){
+            Mult=10
+        }elseif(Mult==10){
+            Mult=100
+        }elseif(Mult==100){
+            Mult=1000
+        }elseif(Mult==1000){
+            Mult=10000
+        }elseif(Mult==10000){
+            Mult=1
+        }
+        Mode=6
+        P6=0
+    }else{
+        P6=1
+    }
+    
+    if(UpIndex*P7){
+        stoptimer("ResetMode")
+        FileIndex+=1
+        Mode=7
+        P7=0
+    }else{
+        P7=1
+    }
+    
+    if(DownIndex*P8){
+        stoptimer("ResetMode")
+        FileIndex-=1
+        Mode=7
+        P8=0
+    }else{
+        P8=1
+    }
+
+}
+
+#Pressing this button will toggle between the normal chat modes
+#and the special 'directory' browse mode, where you can save 
+#and load files. Due to the delicate nature of this, I've chosen
+#to specify the file-saving modes as override modes (8 and 9). 
+if(RW*P9){
+    stoptimer("ResetMode")
+    if(Mode==8){
+        if(Input>0){
+            Mode=4
+        }else{
+            Mode=0
+        }
+    }else{
+        Mode=8
+    }
+    P9=0
+}else{
+    P9=1
+}
+
+#Quite simply, if you leave the keyboard by using 'Alt' while
+#it's still on 'edit' mode (first steps of mode 3), it resets up
+#to default mode 0 or, if the radio is receiving something, 
+#directly to mode 4 (radio input mode). Some garbage cleaning too.
+if(Mode==3){
+    if(InUse+Stop==0){
+        if(Input>0){
+            Mode=4
+        }else{
+            Mode=0
+        }
+        MetaString=""
+        BroadcastArray=array()
+    }
+}
+
+#This is a fucntion called by some modes that, after a timer has 
+#clicked, default the mode to mode 0, or in case of input, mode 4. 
+if(clk("ResetMode")){
+    if(Input>0){
+        Mode=4
+    }else{
+        Mode=0
+    }
+}
+
+#This function is called by the end of mode 3, where the message
+#has been broadcasted, etc. Garbage pickup, old mode 0/4 reset.
+if(clk("EraseInfo")){
+    if(Input>0){
+        Mode=4
+    }else{
+        Mode=0
+    }
+    MetaString=""
+    Broadcast=0
+    UserID=0
+    Stop=0
+    Kick=0
+}
+
+#This bulky function awakes when the Input input (redundancy not
+#intended) receives input (sorry!). It keeps adding received data
+#to a string, and when the broadcaster signals the end, it's logged.
+#Since this is a major function, it locks some modes/buttons.
+if(~Input){
+    if(Input>0){
+        if(Override==0){
+            Mode=4
+            Kick=1
+            FGColor=vec(255,123,0)
+            String="Receiving Incoming Message..."
+        }
+        if(InMetaString==""){
+            InMetaString=InMetaString+entity(Input):name()+": "
+        }else{
+            if(Input!=9000){
+                InMetaString=InMetaString+toChar(Input)
+            }
+        }
+        InLocalString="(IN): "+InMetaString
+    }elseif(Input==-1){
+        if(Override==0){
+            String="Message Received."
+        }
+        Received=1
+        Array:pushString(InLocalString)
+        InLocalString=""
+        InMetaString=""
+    }elseif(Input==0){
+        if(Received==1){
+            Received=0
+            Kick=0
+            if(Override==0){
+                Mode=0
+            }
+        }
+    }
+}
+
+#This gigantic 'if..elseif' block are all the modes. Have fun!
+
+#Mode0 = Realtime text screen feed. Messages are saved into 'Array'.
+if(Mode==0){
+    Override=0   
+    FGColor=vec(255,255,255)
+    Index=Array:count()
+    if(Index==0){
+        String="[ EMPTY MEMORY ]"
+    }else{
+        String=Array[Index,string]
+    }  
+    
+#Mode1 = Logged view (browse between messages).
+}elseif(Mode==1){
+    Override=0
+    FGColor=vec(0,255,0)
+    if(LeftLog*P1){
+        if(Index>1){
+            Index-=1
+            String=Array[Index,string]
+        }else{
+            Index=0
+            String="[ END OF LOG ]"
+        }
+        P1=0
+    }else{
+        P1=1
+    }
+    
+    if(RightLog*P2){
+        if(Index<Array:count()){
+            Index+=1
+            String=Array[Index,string]
+        }else{
+            Index=Array:count()+1
+            String="[ END OF LOG ]"
+        }
+        P2=0
+    }else{
+        P2=1
+    }
+
+#Mode3 = Sending output to other radios on same frequency (channel).
+}elseif(Mode==3){
+    Override=1
+    FGColor=vec(255,123,0)
+    if(InUse-Stop>0){
+        Char=Keyboard["Memory",number]
+        if(Welcome){
+            String="Please type your message. Press 'Alt' to leave."
+        }
+        if(Char!=13){
+            if(Char!=0){
+                if(Char==127){
+                    if(BroadcastArray:count()!=0){
+                        if(BroadcastArray[BroadcastArray:count()-1,number]==9000){
+                            BroadcastArray:remove(BroadcastArray:count()-1)
+                            BroadcastArray:pop()
+                        }else{
+                            BroadcastArray:pop()
+                        }
+                    }
+                    if(MetaString!=""){
+                        MetaString=MetaString:sub(1,MetaString:length()-1)
+                    }
+                }elseif(Char!=154){
+                    if(Char!=144){
+                        if(BroadcastArray[BroadcastArray:count(),number]==Char){
+                            BroadcastArray:pushNumber(9000)
+                        }
+                        BroadcastArray:pushNumber(Char)
+                        MetaString=MetaString+toChar(Char)
+                    }
+                }
+                String="(OUT): "+Keyboard["User",entity]:name()+": "+MetaString
+                UserID=Keyboard["User",entity]:id()
+                Welcome=0
+            }
+        }else{
+            Array:pushString(String)
+            String="Broadcasting Message..."
+            BroadcastArray:insertNumber(1,UserID)
+            timer("Click",100)
+            Stop=1
+        }
+    }
+    
+    if(Stop){
+        Kick=1-sign(Memory)
+    }
+    
+    if(clk("Click")){
+        Broadcast=BroadcastArray[A,number]
+        if(A<=BroadcastArray:count()){
+            A+=1
+            timer("Click",100)
+        }else{
+            String="Message Broadcasted Succesefully."
+            timer("EraseInfo",1000)
+            A=0
+            Broadcast=-1
+            BroadcastArray=array()
+        }
+    }
+    
+#Mode5 = Increases/Decreases radio frequency (channel). 
+}elseif(Mode==5){
+    Override=0
+    FGColor=vec(255,0,0)
+    String="FREQUENCY: "+Channel
+    timer("ResetMode",1000)
+
+#Mode6 = Toggles radio frequency +/- mutliplier.     
+}elseif(Mode==6){
+    Override=0
+    FGColor=vec(255,0,0)
+    String="FREQUENCY MUTLIPLIER: +/- "+Mult
+    timer("ResetMode",1000)
+
+#Mode7 = Increases/Decreases file index.      
+}elseif(Mode==7){
+    Override=0
+    FGColor=vec(100,100,255)
+    FileIndexMetaString=fileRead("Index.txt")
+    if(FileIndexMetaString:find(""+FileIndex)){
+        String="FILE INDEX: "+FileIndex+"     (USED)"
+    }else{
+        String="FILE INDEX: "+FileIndex+"     (FREE)"
+    }
+    timer("ResetMode",1000)
+
+#Mode8 = Toggles between file index mode and file write/save mode.     
+}elseif(Mode==8){
+    Override=1
+    FGColor=vec(100,100,255)
+    String="'Up' Button:         Write to Index File.  'Down' Button:        Read Index File.       'Read/Write' Button:         Exit Mode."
+    
+    if(UpIndex*P7){
+        Write=0
+        Read=1
+        Mode=9
+        P7=0
+    }else{
+        P7=1
+    }
+    
+    if(DownIndex*P8){
+        Write=1
+        Read=0
+        Mode=9
+    }else{
+        P8=1
+    }
+#Mode9 = Writes/Reads file with pre-set index. 
+}elseif(Mode==9){
+    Override=1
+    if(Write){
+        if(Array:count()!=0){
+            if(1-FileIndexMetaString:find(""+FileIndex)){
+                fileWrite("Index.txt",FileIndexMetaString+" "+FileIndex)
+            }
+            fileWrite("Log"+FileIndex+".txt",Array:concat("`"))
+            String="Uploaded          'Log"+FileIndex+".txt'"
+        }else{
+            String="[ EMPTY LOG ]"
+        }
+        timer("ResetMode",1000)
+    }
+    if(Read){
+        if(FileIndexMetaString:find(""+FileIndex)){
+            String="Downloaded          'Log"+FileIndex+".txt'                      To Message Log"
+            Array=fileRead("Log"+FileIndex+".txt"):explode("`")
+        }else{
+            String="[ FILE NOT FOUND ]"
+        }
+        timer("ResetMode",1000)
+    }
+}

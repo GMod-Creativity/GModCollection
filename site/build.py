@@ -57,7 +57,7 @@ CONTENTS = {
 }
 CODE_TYPES = {"Expression 2", "Starfall", "GPU", "Expression Advanced"}
 VERSION = re.compile(
-    r"^(v?\d+(\.\d+)*( beta)?|var\d+|original|repurposed|fix(ed\b.*)?|updated?_edit"
+    r"^(v?\d+(\.\d+)*( beta)?|var\d+|original|early version|repurposed|fix(ed\b.*)?|updated?_edit"
     r"|edit.*|.*_edit|v\d+_edit.*)$", re.I)
 # where a project was found -> name in the "Found on" filter
 SITES = {

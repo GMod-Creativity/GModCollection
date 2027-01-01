@@ -1,0 +1,562 @@
+                 # Bulk Server 2
+    # Filipe Dobreira ( dobreira at gmail.com )
+    # March 2010
+    
+@name Bulk Server 2
+@inputs [Input]:string Scr:wirelink
+@outputs 
+@persist [V BL ERR SESSION DUM FH SCHEDULE DB]:table [PRT LOG STK DO FILE]:array
+@persist SweepStart SweepEnd Sessions
+@trigger 
+
+    if(first())
+    {
+        # Server Variables: (sVar)
+        # Server variables should be ALL CAPS, with the '_' prefix.
+        # These cannot be written exteriorly, but are freely accessible unless
+        # otherwise specified in the black-list.
+        
+        V["_VERSION",string]      =   "2.3"                         # Bulkserver Version
+        V["_SERVERNAME",string]   =   "Bulk Server DEV"             # Server name.
+        V["_GROUP",string]        =   "bulkserver"                  # Default group, all uncalled connections must be made on this group.
+        V["_SERVERMSG",string]    =   "Handled by BulkServer"       # Server message sent with every package.
+        V["_LISTENPORT",number]   =   1111                          # Swap-port used in server ops.
+        V["_RANGE",string]        =   "1-15"                        # Sweep range for uncalled connections.
+        V["_FREQUENCY",number]    =   100                           # Server operation frequency.
+        V["_REFRESHRATE",number]  =   500                           # Time-sensitive data refresh rate.
+        V["_SYSDIR",string]       =   "/bulkserv/"                  # System root for file operations.
+        V["_LOG",number]          =   1                             # If 1, enables logging.
+        V["_LOGFILE",string]      =   "log.txt"                     # Log filename.
+        V["_ALLOWRUN",number]     =   1                             # If 1, allows the 'run' command for scripts.
+        V["_TIMEOUT",number]      =   150                           # Maximum server operations allowed per package before timeout.
+        V["_DAY",number]          =   time("day")                   # Current day, cached at server start.
+        V["_DEFAULT",string]      =   "$_SERVERNAME"                # Default script if no script is provided.
+        V["_FILE",number]         =   1                             # If 1, allows the use of file functions.
+        V["_FREGEX",string]       =   ".\.txt"                      # Regular Expression used to validate filenames.
+        V["_FLIMIT",number]       =   6000                          # Maximum allowed retries to load a file.
+        V["_DBDIR",string]        =   "db/"                         # Database directory relative to $_SYSDIR
+        V["_COMREGEX",string]     =   "//.+"                        # Regular Expression used to exclude comments.
+        
+        # Blacklist:
+        # The blacklist is referenced by various functions to control
+        # access to certain sets of data. Variables declared in the blacklist
+        # cannot be read by scripts. Value can be 1(block),0(allow) or a STRING
+        # key for auth functions.
+        
+        BL["log.txt",number]      =    1
+        
+        # Error-messages:
+        # Error messages may be easily customised with the following table:
+        ERR["NOHEADER",string]  =     "900:DROPPED, no header provided."
+        ERR["NOSCRIPT",string]  =     "990:NO SCRIPT, using default."
+        ERR["NOID",string]      =     "900:LINE HAS NO ID, skipping."
+        ERR["TIMEOUT",string]   =     "900:OPERATION limit reached."
+        ERR["JUMP",string]      =     "900:JUMP FAILED, no such label."
+        ERR["NOVAR",string]     =     "UNDECLARED_VARIABLE"
+        ERR["NOPROG",string]    =     "900:JUMP FAILED, no program."
+        ERR["BADVAR",string]    =     "900:VARIABLE is locked."
+        ERR["LVAR",string]      =     "LOCKED_VARIABLE"
+        ERR["NOFILE",string]    =     "900:FILE FUNCTIONS are locked."
+        ERR["BADFILE",string]   =     "900:INVALID file name."
+        ERR["LFILE",string]     =     "900:FILE is blacklisted."
+        ERR["FILELIM",string]   =     "900:RETRY limit reached."
+        
+        # Boot operations:
+        # Anything else that should be set on boot time goes here:
+       
+            # Cache sweep range:
+            Range                     =   V["_RANGE",string]:explode("-")
+            SweepStart                =   Range[1,string]:toNumber()
+            SweepEnd                  =   Range[2,string]:toNumber()
+            
+            # Boot message:
+            Scr[2041]                 =   1
+            LOG:pushString(V["_SERVERNAME",string] + " started.")
+            PRT:pushString("79:------------------------------")
+            PRT:pushString("79:"+V["_SERVERNAME",string])
+            PRT:pushString("79:Connected to '"+V["_GROUP",string]+"'.")
+            PRT:pushString("79:Listening on port "+V["_LISTENPORT",number]+".")
+            PRT:pushString("79:------------------------------")
+            
+            # SYSTEM session init:
+            # Initiates a dummy session for the system:
+            # DUM is a shared dummy session table.
+            SESSION["SSYS",string]  = glonEncode(DUM)
+            
+            # Init data refresh:
+            timer("refresh",V["_REFRESHRATE",number])
+            
+            # Load server table:
+            DO:pushString("selectdb serverDB server")
+    }
+    
+    # Helper stack, used to easily run code internally:
+    while(DO:count()>0) { SESSION["SSYS_lim",number] = 0 STK:pushString("SSYS "+DO:removeString(1)) }
+    
+    # Operation frequency:
+    interval(V["_FREQUENCY",number])
+    
+    # Wire Input:
+    if(changed(Input) & Input!="") {
+        STK:pushString("SSYS "+Input)
+        # Resets KBRD execution limit, will add exception later:
+        SESSION["SSYS_lim",number] = 0
+    }
+    
+    
+    # Data refresh:
+    # Runs less-important operations on a secondary interval. 
+    
+    if( clk("refresh") )
+    {
+        V["_TIME",string]    = time("hour")+":"+time("min")+":"+time("sec")
+        V["_HOUR",number]    = time("hour")
+        V["_MIN",number]     = time("min")
+        V["_SEC",number]     = time("sec")
+        V["_CURTIME",number] = int(curtime())
+        V["_LOAD",number]    = (ops()/5000)*100 # Assumes a quota of 5000.
+        
+        timer("refresh",V["_REFRESHRATE",number])
+        
+        # Scheduling service:
+        # Allows scripts to have code be run in the future. Used internally in functions such as WAIT.
+        CheckSchedule = SCHEDULE[int(curtime()):toString(),string]
+        if( CheckSchedule != "" ) {
+            # Grab schedule package:
+            Action      =       glonDecodeTable(CheckSchedule)
+            # Remove schedule entry:
+            SCHEDULE[int(curtime()):toString(),string] = ""
+            # Load action into stack:
+            STK:pushString(Action["_ID",string]+" run "+Action["_CODE",string])
+        }
+        
+        # File buffer:
+        # Handles file loading, automatically gets the data to the target var
+        # or tosses an error.
+        
+        for(I=1,FILE:count()) {
+            F = V["_SYSDIR",string]+FILE[I,string]
+            if(FH[F+"_lim",number] > V["_FLIMIT",number] ) {
+                PRT:pushString(ERR["FILELIM",string])
+                break
+            }
+            elseif(!fileLoaded(F) & !FH[F+"_l",number]) {
+                fileLoad(F) FH[F+"_l",number] = 1
+            }
+            elseif(!fileLoaded(F) & FH[F+"_l",number]) {
+                FH[F+"_lim",number] = FH[F+"_lim",number] + 1  
+            }
+            elseif(fileLoaded(F)) {
+                # The file is ready, check DB flag:
+                if(FH[F+"_db",number]) {
+                    # This is a SELECTDB call:
+                    # Load the database entry:
+                    DB[FH[F,string]+"_n",string] = fileRead(F)
+                    # Signal that the database is ready:
+                    V[FH[F,string],number] = 1 
+                } else {
+                    # This is a regular call:
+                    V[FH[F,string],string] = fileRead(F)  
+                }
+                
+                # Clear data:
+                FH[F+"_lim",number] = 0
+                FH[F+"_l",number]   = 0
+                FH[F+"_db",number]  = 0
+                FILE:remove(I)
+                break
+            }
+        }
+    }
+    
+    
+    # Port-sweep:
+    gSetGroup(V["_GROUP",string]) gShare(1)
+    for(I=SweepStart,SweepEnd) {
+        Fetch = gDeleteStr(I)
+        if(Fetch!="") {
+            # Unpack and validate contents:
+            Pack    =    glonDecodeTable(Fetch)
+                # Check for sender id:
+                Sender = Pack["_sender",string]
+                Target = Pack["_target",string]
+                # If minimum content isn't present, dump package:
+                if(Sender == "" | Target == "") {
+                    PRT:pushString(ERR["NOHEADER",string])
+                    LOG:pushString(ERR["NOHEADER",string])
+                }else{
+                # Package is valid:
+                    # Look for package script:
+                    Script  = Pack["_script",string]
+                        # Toss warning if no script specified:
+                        if(Script == "") {
+                            PRT:pushString(ERR["NOSCRIPT",string])
+                            # Specify default script:
+                            Script = V["_DEFAULT",string]
+                        }
+                    # Initiate session, supports up to 999 sessions at once.
+                        SessionID = ""
+                        # Attribute session id:
+                        Sessions++ SessionID = "S"+Sessions
+                        PRT:pushString("Session ID:"+SessionID)
+                        
+                        # Unpack and expand variables:
+                        VarManifest = table()
+                        PackedVars  = Pack:keys()    
+                        for(I=1,PackedVars:count())
+                        {
+                            Key    = PackedVars[I,string]
+                            Var    = Pack[Key,string]
+                            VarNum = Pack[Key,number]
+                            # Support for number AND string variables:
+                            if(Key[1]!="_") {    
+                                if(VarNum) { 
+                                    V[Key,number] = VarNum
+                                }else{
+                                    V[Key,string] = Var
+                                }
+                                VarManifest[Key,number] = 1
+                            }
+                        }
+                        # Package Variable manifest:
+                        Pack["_%VARS",string] = glonEncode(VarManifest)
+                        
+                        # Package ID, store session:
+                        Pack["_id",string]               = SessionID
+                        SESSION[SessionID,string]        = glonEncode(Pack)
+                        SESSION[SessionID+"_lim",number] = 0
+                        
+                    # Load script into stack:
+                    STK:pushString(SessionID+" run "+Script)
+               }
+        }
+    }
+    
+    
+    # The almighty stack processor:
+    if( clk("continue") | STK:count()>0 ) {
+    while(STK:count()>0 & perf() ) {
+            
+            # Skip blank lines:
+            if(STK[1,string] == "") { continue }
+            
+            # Fetch raw line from the stack:
+            Line    =      STK:removeString(1):replaceRE(V["_COMREGEX",string],"")
+            R       =      Line:explode(" ") 
+            ID      =      R:removeString(1)            # Session ID.
+            C       =      R:removeString(1):lower()    # Command.
+            
+            # Check ID validity:
+                # Skip line if no ID is provided:
+                if(ID[1] != "S" | SESSION[ID,string]=="") {
+                    PRT:pushString(ERR["NOID",string])
+                    continue
+                }
+            # Check session timeout:
+                if(SESSION[ID+"_lim",number] > V["_TIMEOUT",number] ){
+                    PRT:pushString(ERR["TIMEOUT",string])
+                    continue
+                }
+                
+            # Set some session variables:
+            V["_EXEC",number]   =   SESSION[ID+"_lim",number]
+            V["_ID",string]     =   ID
+            
+            # Debugging:
+            # print("STACK:"+ID+" "+C+" "+R:concat(" "))
+             
+            # Fetch session package, check for SLEEP:
+            Pack    =   glonDecodeTable(SESSION[ID,string])
+            Sleep   =   Pack["_%SLEEP",number]
+            if(Sleep) { 
+                Pack["_%SLEEP",number] = Sleep - 1
+                STK:pushString(ID+" "+C+" "+R:concat(" "))
+                SESSION[ID,string] = glonEncode(Pack)
+                continue
+            } else {
+            # IF not sleeping, increment session timeout:
+                SESSION[ID+"_lim",number] = SESSION[ID+"_lim",number] + 1
+            }
+            
+            # Replace variables:
+            for(I=1,R:count()) {
+                K   =   R[I,string]
+                if(K[1] == "$"){
+                    Var = K:right(K:length()-1) 
+                    if(!BL[Var,number]) {
+                    Num = V[Var,number]
+                    Str = V[Var,string]
+                        if(Num) { R[I,number] = Num }
+               elseif(Str !="") { R[I,string] = Str }
+                            else{ R[I,string] = ERR["NOVAR",string] }
+                }           else{ R[I,string] = ERR["LVAR",string]  }
+                }
+            }
+            
+            # Common variables:
+            Line    =   R:concat(" ")
+            Arg1    =   R[1,string]
+            Arg2    =   R[2,string]
+            
+            # PRT - prints a line to the console screen:
+            if(C == "prt") { PRT:pushString(Line)}
+            # LOG - if allowed, writes an entry to the log file:
+            elseif(C == "log" & V["_LOG",number]) {
+                LOG:pushString(Line)  
+            }
+            # RUN - loads a program and runs it:
+            elseif(C == "run") {
+                Program = Line:explode(";")
+                # Load and store labels:
+                for(I=1,Program:count()) {
+                    K = Program[I,string]
+                    if(K:right(1) == ":") {
+                        Pack["_%%"+K:left(K:length()-1):trim(),number] = I
+                    }
+                }
+                # Store program in the package:
+                Pack["_%PROG",string] = glonEncode(Program)
+                # Load it into the stack:
+                for(I=1,Program:count()) {
+                    STK:pushString(ID+" "+Program[I,string])
+                }
+            }
+            # CMP - used in conditional jumps, compares two sets of data:
+            elseif(C == "cmp") {
+                Pack["_%CMPA",string]  = Arg1
+                Pack["_%CMPB",string]  = Arg2   
+                Pack["_%CMPAn",number] = Arg1:toNumber() 
+                Pack["_%CMPBn",number] = Arg2:toNumber()
+            }
+            # JUMP - jump between lines of code:
+            elseif(C == "jmp" | C == "goto") {
+                # Find the requested label, toss error if failed:
+                Label  =  Pack["_%%"+Arg1,number]
+                if(!Label) { 
+                    PRT:pushString(ERR["JUMP",string])
+                    continue
+                }
+                
+                # Unload all of this session's lines from the stack:
+                # (this is a very unefficient way of doing things,
+                # I hope to fix it in a future version)
+                while(I<=STK:count()){
+                    if(STK[I,string]:explode(" ")[1,string] == ID){
+                        STK:remove(I)
+                        I--
+                    }
+                    else { I++ }
+                }
+    
+                # Load the program array from the pack:
+                Program = glonDecode(Pack["_%PROG",string])
+                
+                # Load program into stack, starting at the target label:
+                for(I=Label+1,Program:count()) {
+                    STK:pushString(ID+" "+Program[I,string])
+                }
+            }
+            # Conditional JUMP(s):
+            elseif(C == "je") {
+                CMP = Pack["_%CMPA",string] ==  Pack["_%CMPB",string]
+                if(CMP) { STK:insertString(1,ID+" jmp "+Arg1) }
+            }
+            elseif(C == "jne") {
+                CMP = Pack["_%CMPA",string] !=  Pack["_%CMPB",string]
+                if(CMP) { STK:insertString(1,ID+" jmp "+Line) }
+            }
+            elseif(C == "jg") {
+                CMP = Pack["_%CMPAn",number] >  Pack["_%CMPBn",number]
+                if(CMP) { STK:insertString(1,ID+" jmp "+Line) }
+            }
+            elseif(C == "jge") {
+                CMP = Pack["_%CMPAn",number] >=  Pack["_%CMPBn",number]
+                if(CMP) { STK:insertString(1,ID+" jmp "+Line) }
+            }
+            elseif(C == "jl") {
+                CMP = Pack["_%CMPAn",number] <  Pack["_%CMPBn",number]
+                if(CMP) { STK:insertString(1,ID+" jmp "+Line) }
+            }
+            elseif(C == "jle") {
+                CMP = Pack["_%CMPAn",number] <=  Pack["_%CMPBn",number]
+                if(CMP) { STK:insertString(1,ID+" jmp "+Line) }
+            }
+            # Helper conditionals:
+            # JISNUM - Is number greater than zero: (usage: CMP <value> )
+            elseif(C == "jisnum") {
+                CMP = Pack["_%CMPAn",number]
+                if(CMP) { STK:insertString(1,ID+" jmp "+Line) }
+            }
+            # JLONGERTHAN - Is longer than x length: (usage: CMP <string> <length>)
+            elseif(C == "jlongerthan") {
+                CMP = Pack["_%CMPA",string]:length() >  Pack["_%CMPBn",number]
+                if(CMP) { STK:insertString(1,ID+" jmp "+Line) }
+            }
+            # SET/MOV - used to define/redefine variables, excludes hidden vars:
+            # Note: hidden var blocking is sketchy at best, I may have forgotten to implement it
+            # in alot of places.
+            if( C == "set" | C == "mov" ){
+                Target = R:removeString(1)
+                Value  = R:concat(" ")
+                if(Target[1] == "_") {
+                    PRT:pushString(ERR["BADVAR",string])
+                } else {               
+                    if(Value:toNumber()) {
+                        V[Target,number] = Value:toNumber()    
+                    } else {
+                        V[Target,string] = Value
+                    }
+                    # Add variable to manifest:
+                    VarManifest = glonDecodeTable(Pack["_%VARS",string])
+                    VarManifest[Target,number] = 1
+                    Pack["_%VARS",string] = glonEncode(VarManifest)
+                }
+            }
+            # BEEP - debugging function, easier on the USRMSGS than print.
+            elseif(C == "beep" ) { soundPlay(1,0.3,"synth/tri.wav") }
+            # SLEEP - causes the script to sleep for a number of executions (do not count towards timeout):
+            elseif(C == "sleep" ) { Pack["_%SLEEP",number] = Arg1:toNumber() }
+            # WAIT - similar to sleep, pauses the script for the amount of seconds defined in arg1:
+            elseif(C == "wait" ) {
+                Action  =   table()
+                Action["_ID",string] = ID
+                
+                # Possibly not the best way to do this, unloads all the code 
+                # from this session and stores it into a line:
+                Code = array()
+                while(I<=STK:count()){
+                    L = STK[I,string]:explode(" ")
+                    if(L[1,string] == ID){
+                        L:remove(1)
+                        Code:pushString(L:concat(" "))
+                        STK:remove(I)
+                        I--
+                    }
+                    else { I++ }
+                }
+                Action["_CODE",string] = Code:concat(";")
+                Wait = int(curtime()) + Arg1:toNumber()
+                SCHEDULE[Wait:toString(),string] = glonEncode(Action)
+                
+            }
+            # FILESIZE - returns a string's filesize in bytes.
+            elseif(C == "fsize" ) {
+                Target = R:removeString(1)
+                V[Target,number]    =   R:concat(" "):length()%1024
+            }
+            # LOAD - loads a file into the specified target.
+            elseif(C == "load") {
+                     # Check FILE sVar:
+                     if(!V["_FILE",number]) { 
+                        PRT:pushString(ERR["NOFILE",string])
+                        continue
+                     }
+                     # Validate filename:
+                     if(!Arg2:findRE(V["_FREGEX",string])) {
+                         PRT:pushString(ERR["BADFILE",string])
+                         continue  
+                     }
+                     # Check black-list:
+                     if(BL[Arg2,number]) {
+                         PRT:pushString(ERR["LFILE",string])
+                         continue
+                     }
+                     # Check if target var is locked:
+                     if(Arg1[1] == "_") {
+                         PRT:pushString(ERR["BADVAR",string])   
+                         continue
+                     }
+                     
+                     # Load file, set target reference:
+                     FILE:pushString(Arg2)
+                     FH[V["_SYSDIR",string]+Arg2,string]    =  Arg1
+            }
+            #ROT13 - about the worst encoding you can possibly use, but it's good enough in this context.
+            elseif( C == "rot13" ) {
+                Target = R:removeString(1)
+                Offset = 13 % 26
+                S = R:concat(" "):explode("")
+                for(I = 1,S:count()) {
+                    A = toByte(S[I,string])
+                    if (A >= 97 & A <= 122) {
+                        S[I,string] = toChar((A - 71 + Offset) % 26 + 97)
+                    } 
+                    elseif (A >= 65 & A <= 90) {
+                        S[I,string] = toChar((A - 39 + Offset) % 26 + 65)
+                    }     
+                }
+                V[Target,string] = S:concat("")
+            }
+            # QUERY - database query function for persistant client tables:
+            elseif(C == "selectdb") { 
+                # Put in a request for the database file with a DB flag:
+                FH[V["_SYSDIR",string]+V["_DBDIR",string]+Arg2+".txt_n",string] = Arg2
+                # Set DATABASE marker: 
+                Pack["_%DB",string] = Arg2
+                Arg2 += ".txt"
+                FILE:pushString(V["_DBDIR",string]+Arg2)
+                FH[V["_SYSDIR",string]+V["_DBDIR",string]+Arg2,string]       =  Arg1
+                FH[V["_SYSDIR",string]+V["_DBDIR",string]+Arg2+"_db",number] = 1
+            }
+            elseif(C == "select" ) {
+                   
+            }
+            elseif(C == "insert") {
+                    
+            }
+            elseif(C == "drop" ) {
+                
+            }
+            elseif(C == "dberror") {
+                
+            }
+            # MATH functions:
+            elseif(C == "add") { V[Arg1,number] = V[Arg1,number] + Arg2:toNumber() }
+            elseif(C == "sub") { V[Arg1,number] = V[Arg1,number] - Arg2:toNumber() }
+            elseif(C == "mul") { V[Arg1,number] = V[Arg1,number] * Arg2:toNumber() }
+            elseif(C == "div") { V[Arg1,number] = V[Arg1,number] / Arg2:toNumber() }
+            elseif(C == "exp") { V[Arg1,number] = V[Arg1,number] ^ Arg2:toNumber() }
+            elseif(C == "mod") { V[Arg1,number] = V[Arg1,number] % Arg2:toNumber() }
+            elseif(C == "int") { V[Arg1,number] = int(Arg2:toNumber()) }
+            elseif(C == "rand") { V[Arg1,number] = randint(Arg2:toNumber(),R[3,string]:toNumber()) }
+            elseif(C == "inc") { V[Arg1,number] = V[Arg1,number] + 1 }
+            elseif(C == "dec") { V[Arg1,number] = V[Arg1,number] - 1 }
+            # STRLEN - returns a string's length:
+            elseif(C == "strlen") {
+                Target = R:removeString(1)
+                V[Target,number] = R:concat(" "):length()    
+            }
+            
+            # Repackage contents into session:
+            SESSION[ID,string] = glonEncode(Pack)
+    }
+    } # <-- stack wrapper -->
+    
+    # Stack loop:
+    if(STK:count()>0) { timer("continue",15) }
+    
+    # PRT output buffer:
+    # Facilitates outputting text to the screen, supports basic coloring
+    # with the following syntax: RGB:TEXT
+    
+    while( PRT:count() > 0 ) 
+    {
+        Print = PRT:removeString(1)
+        # Text color:
+        Color = 999
+        if(inrange(Print:find(":"),1,4)) {
+            Color = Print:sub(1,Print:find(":")-1):toNumber()
+            Print = Print:sub( Print:find(":")+1 ) 
+        }
+        Scr:writeString(Print,0,17,Color,Scr[2042])
+        Scr[2038] = 1
+    }
+    
+    # LOG output buffer:
+    while(LOG:count()>0)
+    {
+        Line = LOG:removeString(1)
+        if(V["_LOG",number]) {
+            fileAppend(V["_SYSDIR",string]+V["_LOGFILE",string],V["_TIME",string]+": "+Line+"\n")    
+        }
+    }

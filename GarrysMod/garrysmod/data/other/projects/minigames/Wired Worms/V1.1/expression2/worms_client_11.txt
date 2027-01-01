@@ -1,0 +1,998 @@
+@name Worms Client v11
+@inputs [HB1 HB2 HB3 HB4]:entity [AdvPod Cam]:wirelink KeyBoard GPS:vector
+@outputs TimeLeft
+@persist ID Load Registered Round WormsPlaced AliveCount ActiveWorm AliveSelect AirBorne OwnSignal Ammo HitBoxCounter SpawnDelay TotalTeams RoundTime RoundEndTime UpdateHealth Shooter:string Reload
+@persist AWHoloOffset AWHead AWBreast AWTail AWLeftHand AWRightHand [AWHeadEnt AWTailEnt HitEntity]:entity GameStarted
+@persist SelectedWeapon LaunchForce ProjAngle:angle [ProjVel ProjPos ProjGrav TailPos OldTailPos AmmoCrate HealthCrate]:vector ProjImpact ProjBounce M1Pressed
+@persist [WeaponAvailable Messages WormName HitBoxArray IdlePosition WeaponArray GraveStone Alive Health ActiveWeaponArray WormPos WormAngles WormVelocity]:array
+@persist [TeamColor CamPos CenterPos LocalHitPos SpawnShow]:vector
+
+gSetGroup("WormsGvars") 
+gShare(1)
+signalSetGroup("Worms")
+
+if (Load!=2) {
+    if (!Load) {       
+        Load = 1
+        fileLoad("wormsdata.txt")
+        timer("checkfile",3000)
+        exit()
+    }
+
+    if ( fileLoaded("wormsdata.txt") ) {
+        Messages:pushString("print:Welcome to Wired Worms.")
+
+#-=-=-=-=-=-=-=--=--=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=#        
+#           /""\    Welcome to                             #
+#          (()())   BULLS WIRED WORMS CLIENT               #
+#        () \  / ()                                        #
+#           \__/    Enter your team details in the Box     #
+#-=-=-=-=-=-=-=--=--=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=#     #  
+        WormName[1,string] = "The Wired Worms"       #     #
+        WormName[2,string] = "Faron"                 #     #
+        WormName[3,string] = "Anticept"              #     #
+        WormName[4,string] = "Black Phoenix"         #     #
+        WormName[5,string] = "Syranide"              #     #
+        TeamColor = vec(125,0,125)                   #     #
+#-=-=-=-=-=-=-=--=--=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=#     #
+#                                                          #
+#-=-=-=-=-=-=-=--=--=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=#
+        if (!TeamColor) {
+            TeamColor = randvec( vec(1,1,1) , vec(255,255,255) )
+        }
+        BottomPlate = entity():isWeldedTo()
+        BottomPlate:setColor( TeamColor )
+        BottomPlate:setMaterial( "models/debug/debugwhite" )
+        Load = 2
+        runOnSignal("master_to_client",1,1)
+        runOnSignal("client_to_client",1,1)
+        runOnSignal("client_defeat",1,1)
+        runOnSignal("pickup_health",1,1)
+        runOnSignal("pickup_ammo",1,1)
+        runOnSignal("give_health",1,1)
+        runOnSignal("give_ammo",1,1)        
+        runOnSignal("teleport",1,1)        
+        runOnTick(1)
+        runOnChat(1)
+        runOnLast(1)
+        ID = entity():id()
+   
+        # Fill HitBox Array
+        HitBoxArray[1,entity] = HB1
+        HitBoxArray[2,entity] = HB2
+        HitBoxArray[3,entity] = HB3
+        HitBoxArray[4,entity] = HB4
+        for (I=1,4) {
+            HitBoxArray[I,entity]:setAlpha(0)
+            WormPos[I,vector]   = entity():pos() + vec(0,0,30)
+
+        }
+        
+        # Creating Crosshair / Spawnspot aid.
+        holoCreate( 50, vec() , vec(0.1,0.1,0.1) )
+        holoModel(  50, "hqtorus2")
+        holoAlpha(  50, 100)
+        
+        #Pre spawn weapon / projectile holos / explosion holo's
+        for (I=39,49) {
+            holoCreate(I,vec(),vec(),ang())
+            holoMaterial(I,"models/debug/debugwhite")
+        }
+        holoAlpha(39,0)
+        
+        for (I=41,43) {
+            holoParent(I,40)
+        }           
+        for (I=45,47) {
+            holoParent(I,44)            
+        }
+        holoModel(48,"hqsphere2")
+        holoModel(49,"hqsphere2")
+        
+        DataArray = glonDecode( fileRead("wormsdata.txt") )
+    
+        IdlePosition = glonDecode(      DataArray[1, string] )  
+        GraveStone   = glonDecode(      DataArray[3, string] )
+        WeaponArray  = glonDecode(      DataArray[4, string] )
+        IdlePosition[ 8,vector] = TeamColor
+        
+        CamPos = entity():pos() + vec(0,0,100)
+    }
+    else {
+        timer("checkfile",1000)
+        fileLoad("wormsdata.txt")
+        exit()
+    }
+}
+
+if ( signalClk() | OwnSignal) {
+    if ( signalClk("Worms","master_to_client",1) ) {
+        CommandArray = gGetStr():explode("@")
+        Command      = CommandArray[1,string]
+        if (Registered) {
+            if (Command == "round_start") {    
+                Round++
+                GameStarted    = 1
+                RoundTime      = CommandArray[ 2,string ]:toNumber()
+                RoundEndTime   = RoundTime + curtime()
+                Ammo           = 1
+                SpawnWeapon    = 1
+                LaunchForce    = 0
+                MaxForce       = 99999
+                M1Pressed      = 0
+                HitEntity      = noentity()
+                SpawnShow      = vec()
+                AliveSelect    = AliveSelect % Alive:count() + 1
+                ActiveWorm     = Alive[ AliveSelect ,number ]
+                AWHoloOffset   = ActiveWorm * 9
+                AWTail         = AWHoloOffset - 6
+                AWBreast       = AWHoloOffset - 7
+                AWHead         = AWHoloOffset - 8
+                AWLeftHand     = AWHoloOffset - 1
+                AWRightHand    = AWHoloOffset
+                AWHeadEnt      = holoEntity( AWHead )
+                AWTailEnt      = holoEntity( AWTail )
+                holoParent( AWTail, AWHead)
+                holoParent( AWLeftHand, 39 )
+                holoParent( AWRightHand  , 39 )
+                for (I=1,4) {
+                    holoAlpha(I*9  ,255)
+                    holoAlpha(I*9-1,255)
+                    rangerFilter(HitBoxArray)
+                    rangerFlags("E")
+                    RD = rangerOffset(10, WormPos[I,vector], vec(0,0,-1) )
+                    if (!RD:hit()) {
+                        WormVelocity[I,vector] = vec(0,0,-1)
+                    } 
+                }
+                
+            }                                    
+            elseif (Command == "round_end") {
+                Messages:pushString("print:End of round!" )
+                OldTailPos = vec()
+                if ( Health[ AWHoloOffset / 9 , number] ) {
+                    holoParent( AWTail, AWHead )
+                    holoPos(    AWTail  , AWHeadEnt:toWorld( vec( -10,0,-25) ) )
+                    holoAng(    AWTail  , AWHeadEnt:angles() )
+    
+                    holoScale(  AWBreast, vec(1.5, 1.5,   2) )
+                    holoAng(    AWBreast, AWHeadEnt:angles() + ang(10, 0,  0) )
+                    holoPos(    AWBreast, AWHeadEnt:toWorld(   vec( 2, 0,-17) ) )
+    
+     
+                    holoParent( AWLeftHand  , AWHead )
+                    holoParent( AWRightHand , AWHead )   
+                    holoPos(    AWLeftHand  , AWHeadEnt:toWorld( vec(4, 14,-16) ) )
+                    holoPos(    AWRightHand , AWHeadEnt:toWorld( vec(4,-14,-16) ) )
+                }
+                for ( I=40, 43 ) {
+                    holoAlpha(I,0)
+                }
+                holoEntity(45):removeTrails()
+                ActiveWorm = 0
+            }
+            elseif (Command == "teleport" ) {
+                BarrelID = CommandArray[2,number]
+                for (I=1,4) {
+                    if ( BarrelID == HitBoxArray[I,entity]:id() ) {
+                        WormVelocity[ ActiveWorm, vector ] = vec(0,0,1)
+                        WormPos[ ActiveWorm, vector ] = vec( CommandArray[3,string]:toNumber() ,
+                                                             CommandArray[4,string]:toNumber() ,
+                                                             CommandArray[5,string]:toNumber() )
+                    }
+                }
+            }
+            elseif (Command == "ammo_crate" ) {
+                AmmoCrate  = vec( CommandArray[2,string]:toNumber() ,
+                                  CommandArray[3,string]:toNumber() ,
+                                  CommandArray[4,string]:toNumber() )
+            }
+            elseif (Command == "health_crate" ) {
+                HealthCrate  = vec( CommandArray[2,string]:toNumber() ,
+                                    CommandArray[3,string]:toNumber() ,
+                                    CommandArray[4,string]:toNumber() )
+            }
+            elseif (Command == "start_new_game" ) {
+                GameStarted         = 0
+                TotalTeams          = CommandArray[2,string]:toNumber()
+                WorldSize           = sqrt( max( TotalTeams, 2 ) )*1000
+                CenterPos           = vec( CommandArray[3,string]:toNumber() ,
+                                           CommandArray[4,string]:toNumber() ,
+                                           CommandArray[5,string]:toNumber() )
+                SelectedWeapon      = 1 
+                WeaponAvailable     = array( 999,   1,   0,   0,    #Rockets
+                                             999,   2,   0,   0,    #Grenades
+                                             999,   1,   0,   0,    #Explosives
+                                             999,   2,   0,   0,    #Guns.
+                                             999,   1,   0,   0,    #Bow / Piercing
+                                             999,   1,   0,   0)    #Close Combat
+
+
+                AliveSelect         = 0
+                WormsPlaced         = 0
+                AliveCount          = 4
+                Alive               = array( 1, 2, 3, 4)
+                WormVelocity        = array()
+                for (I=1,4) {
+                    Health[I,number]    = 100
+                    WormAngles[I,angle] = ang()
+                }
+                for (I=1,4) {
+                    if ( HitBoxArray[I,entity]:isFrozen() ) {
+                        Messages:pushString("print:UNFREEZE YOUR BARRELS!" )
+                        Messages:pushString( "NEEDS TO UNFREEZE HIS BARRELS!" )
+                        break
+                    }
+                }                    
+            }
+        }
+        if (Command == "register_request") {
+            gSetStr( ID, WormName[1,string] )
+            Registered  = 1
+        }
+    }
+    elseif ( signalClk("Worms","client_to_client",1) & GameStarted | OwnSignal ) {
+        DamageID = OwnSignal ? OwnSignal : signalSenderId() 
+        SignalArray = glonDecode( gGetStr(DamageID) )
+        DamageName   = SignalArray[1,string]
+        DamagePos    = SignalArray[2,vector]
+        DamageAmount = SignalArray[3,number]
+        DamageRange  = SignalArray[4,number]
+        DamageDoer   = SignalArray[5,string]
+        HurtSelf     = SignalArray[6,number]
+        DamageForce  = SignalArray[7,number]
+        DamageEnt    = SignalArray[8,number]
+        DamageLocal  = SignalArray[9,vector]
+        DamagePos    = DamageEnt ? entity(DamageEnt):toWorld(DamageLocal) : DamagePos
+        
+        
+        for ( I=1, AliveCount ) {
+            Worm           = Alive[I,number]
+            WormHoloOffset = Worm * 9
+            WormHead       = holoEntity( WormHoloOffset-8 )
+            WormHeadPos    = WormHead:pos()
+            DamageDistance = DamagePos:distance( WormHeadPos )
+            
+            if (DamageDistance < DamageRange ) {
+                
+                HitWormName    = WormName[ Worm + 1,string]
+
+                if ( (Worm == ActiveWorm & HurtSelf & OwnSignal) | Worm != ActiveWorm | signalClk("Worms","client_to_client",1) ) {
+                    WormHead:soundPlay(12,2,"vo/npc/Alyx/hurt06.wav")
+                    soundPitch(12,150)
+                    UpdateHealth                  = 1
+                    DamageDone                    = DamageAmount - (DamageAmount * DamageDistance / DamageRange)
+                    ForceApplied                  = DamageForce - (DamageForce * DamageDistance / DamageRange)
+                    WormVelocity[ Worm , vector ] = ( WormHeadPos + vec(0,0,20) - DamagePos ):normalized() * ForceApplied
+                    Health[       Worm, number]   = Health[ Worm, number] - DamageDone
+
+                    holoPos( WormHoloOffset-6, WormHead:toWorld( vec(0,0,-25) ) )
+                    holoAng( WormHoloOffset-6, WormHead:angles() + ang(90,0,0) )
+                    if (HitWormName != DamageDoer) {
+                        Messages:pushString( HitWormName + " got hit by " + DamageDoer + " with a " + DamageName + " for " + round(DamageDone):toString() + " damage." )
+                    }
+                    elseif (DamageName != "suicide") {
+                        Messages:pushString( HitWormName + " hit himself with a " + DamageName + " for " + round(DamageDone):toString() + " damage." )  
+                    }
+
+                    if (Worm == ActiveWorm ) {
+                        ActiveWorm = 0
+                        if (Ammo<=0) {
+                            Ammo=0
+                            for ( I = 40, 43 ) {
+                                holoAlpha( I , 0 )
+                            }
+                            holoParent( AWBreast , AWHead)
+                            holoPos(    AWBreast , AWHeadEnt:toWorld( vec(  2,   0, -17) ) )
+                            holoAng(    AWBreast , AWHeadEnt:angles() - ang(10,0,0) )                                                
+
+                            holoParent( AWRightHand , AWHead )
+                            holoParent( AWLeftHand  , AWHead )                
+                            holoPos(    AWRightHand , AWHeadEnt:toWorld( vec(  4,  14, -16) ) )
+                            holoPos(    AWLeftHand  , AWHeadEnt:toWorld( vec(  4, -14, -16) ) )
+                        }
+                    }
+                }
+            }
+        }
+        OwnSignal = 0
+    }
+    elseif ( signalClk("Worms","pickup_health",1) ) {
+        HealthCrate = vec()
+    }
+    elseif ( signalClk("Worms","pickup_ammo",1) ) {
+        AmmoCrate = vec()
+    }
+    elseif ( signalClk("Worms","give_health",1) ) {
+        GivenHealth  = gGetStr()
+        UpdateHealth = 1
+        Health[ ActiveWorm, number] = Health[ ActiveWorm, number] + GivenHealth:toNumber()
+        Messages:pushString("print:You picked up " + GivenHealth + " health!" ) 
+    }
+    elseif ( signalClk("Worms","give_ammo",1) ) {
+        GivenAmmo = gGetStr():toNumber()
+        WeaponAvailable[ GivenAmmo , number] = WeaponAvailable[ GivenAmmo , number] + 1
+        GivenAmmoArray = glonDecode( WeaponArray[ GivenAmmo, string] )
+        Messages:pushString("print:You picked up one " + GivenAmmoArray[55, string] + " !" )     
+    }
+    elseif ( signalClk("Worms","client_defeat",1) ) {
+        TotalTeams--
+        if (ActiveWorm & TotalTeams==1) {
+            Messages:pushString( "print:YOU HAVE WON THE GAME!!")
+            Messages:pushString( "HAS WON THE GAME!!")
+        }
+    }    
+}
+
+elseif ( clk("HoloCleanUp") ) {
+    holoAlpha(48,0) 
+    holoAlpha(49,0)
+}
+
+# Applyforce hitboxes to the worms
+HitBoxCounter   = HitBoxCounter % 4 + 1
+HitBox          = HitBoxArray[ HitBoxCounter,entity]
+HitBox:applyForce( ( WormPos[ HitBoxCounter,vector] + vec(0,0,5) - HitBox:pos() )*1000 - HitBox:vel()*25 )
+
+
+Yaw    = AdvPod["Bearing",number]
+Pitch  = AdvPod["Elevation",number]
+W      = AdvPod["W",number]
+S      = AdvPod["S",number]
+A      = AdvPod["A",number]
+D      = AdvPod["D",number]
+Space  = AdvPod["Space",number]
+M1     = AdvPod["Mouse1",number] 
+M2     = AdvPod["Mouse2",number]  
+
+if ( ActiveWorm ) {
+            
+    CurrentPosition     = WormPos[ ActiveWorm,vector]
+    Angle               = ang(-Pitch,Yaw,0)
+    Cam["Angle",angle]  = Angle        
+    AimDir              = vec(30,0,0):rotate( Angle )
+    
+    if ( M2 & Ammo) {
+        CamPos                         = CurrentPosition + AimDir + vec(0,0,25)
+        Cam["Position",vector]         = CamPos
+        WormAngle                      = ang( 0, Yaw, 0)
+        WormAngles[ ActiveWorm ,angle] = WormAngle
+
+        holoPos( 50, CurrentPosition + AimDir*1.2 + vec(0,0,25) )
+        holoAng( 50, Angle + ang(90, 0 , 0 ) )
+
+        holoAng( AWHead, WormAngle )     
+    }
+    else {
+        rangerFilter(HitBoxArray)
+        rangerFlags("EZ")
+        WantedCamPos = CurrentPosition - AimDir*7 + vec(0,0,60)
+        RD           = rangerOffset( CurrentPosition + vec(0,0,60), WantedCamPos )           
+        CamPos       = RD:hit() ? RD:position()+AimDir : WantedCamPos
+        Cam["Position",vector] = CamPos
+        holoPos( 50, vec(0,0,-15000) )
+    }
+  
+    if ( !WormVelocity[ ActiveWorm , vector ] ) {
+        AirBorne = 0                             
+        if ( Space ) {
+            AWTailEnt:soundPlay(10,0.5,"npc/headcrab_poison/ph_jump2.wav")
+            WormAngle                           = ang(-20, Yaw, 0)
+            WormAngles[ ActiveWorm ,angle]      = WormAngle
+            WormVelocity[ ActiveWorm , vector ] = vec( cos(Yaw)*(0.5+3*(W-S)), sin(Yaw)*(0.5+3*(W-S)), 5-abs(S-W)*2 )
+        }            
+        elseif ( W | S | A | D ) {
+            if (!OldTailPos) {
+                OldTailPos = holoEntity(AWTail):pos()
+                holoUnparent( AWTail )
+            }
+            else {
+                TailPos = AWHeadEnt:toWorld( vec(-10,   0, -25) )
+                if ( (TailPos-OldTailPos):length() >20 ) {
+                    AWTailEnt:soundPlay(10,0.5,"npc/barnacle/barnacle_bark1.wav")
+                    soundVolume(10,0.1)
+                    
+                    holoPos( AWTail , TailPos)
+                    holoAng( AWTail, AWHeadEnt:angles() )
+                    OldTailPos = TailPos
+                    if ( TailPos:distance(AmmoCrate) < 60) {
+                        signalSend("pickup_ammo",1)
+                        AmmoCrate = vec()
+                        AWHeadEnt:soundPlay(12,2,"vo/npc/male01/fantastic01.wav")
+                        soundPitch(12,200)
+                    }
+                    elseif ( TailPos:distance(HealthCrate) < 60) {
+                        signalSend("pickup_health",1)
+                        HealthCrate  = vec()                        
+                        AWHeadEnt:soundPlay(12,2,"vo/coast/odessa/male01/nlo_cheer02.wav")
+                        soundPitch(12,150)
+                    }
+                }
+            }
+            BreastBottom = AWTailEnt:toWorld( vec(14.5,0,-3.5) )
+            BreastTop    = AWHeadEnt:toWorld( vec(-1,  0, -7.5) )
+            holoPos( AWBreast , (BreastBottom + BreastTop) / 2 )
+            holoAng( AWBreast , (BreastBottom - BreastTop):toAngle() + ang(90,0,0) )
+            holoScaleUnits( AWBreast,vec(18.5,18.5,BreastBottom:distance(BreastTop)) )
+            
+            
+            
+            
+            Direction = vec( W-S*0.5, A-D , 0):rotate( ang(0,Yaw,0) )*1.5
+            rangerFilter(HitBoxArray)
+            rangerFlags("E")
+            RD = rangerOffset(4, CurrentPosition , Direction )
+            if ( !RD:hit() ) {
+                rangerFilter(HitBoxArray)
+                rangerFlags("E")
+                RD = rangerOffset(30000, CurrentPosition + Direction, vec(0,0,-1) )
+                
+                HitPos = RD:position() + vec(0,0,5)
+                if (RD:distance() < 10) {
+                    WormPos[ ActiveWorm,vector] = HitPos
+                    holoPos( AWHead , HitPos + vec(0,0,25) )
+                }
+                else {
+                    rangerFilter(HitBoxArray)
+                    rangerFlags("E")
+                    RD = rangerOffset(30000, CurrentPosition + Direction*2, vec(0,0,-1) )                    
+                    if (RD:distance() < 10) {
+                        HitPos = HitPos:setZ( RD:position():z() + 5 )
+                        WormPos[ ActiveWorm,vector] = HitPos
+                        holoPos( AWHead , HitPos + vec(0,0,25) )
+                    }
+                    else {    
+                        WormPos[      ActiveWorm, vector ] = CurrentPosition + Direction
+                        WormVelocity[ ActiveWorm, vector ] = vec(0,0,-0.1)
+                    }
+                }             
+            }
+            WormAngle                     = ang(0, Yaw, 0)
+            WormAngles[ ActiveWorm,angle] = WormAngle
+            holoAng( AWHead, WormAngle )
+        }
+        else {
+            if (OldTailPos) {
+                holoPos(    AWBreast , AWHeadEnt:toWorld( vec(  2,   0, -17) ) )
+                holoAng(    AWBreast , AWHeadEnt:angles() - ang(10,0,0) )
+                                                
+                holoParent( AWTail , AWHead)
+                holoPos(    AWTail , AWHeadEnt:toWorld( vec(-10,   0, -25) ) )
+                holoAng(    AWTail , AWHeadEnt:angles() )
+                                
+                OldTailPos = vec()
+            }
+        }
+        holoAng( 39, WormAngles[ ActiveWorm ,angle]:setPitch(-Pitch) )
+    
+        if ( Ammo & !ProjVel ) {
+            if ( Ammo == 1) {
+                if (~KeyBoard & inrange( KeyBoard , 49 , 56 ) ) {
+                                        
+                    WeaponGroup   = KeyBoard-49
+                    CurrentGroup  = floor( (SelectedWeapon-1) / 4 )
+                    GroupStart    = WeaponGroup * 4 + 1
+                    I             = 0
+                    CheckWeapon   = 0
+                    
+                    
+                    if (WeaponGroup == CurrentGroup) {
+                        StartWeapon = SelectedWeapon % 4               
+                        while( I < 3 & !CheckWeapon) {
+                            WeaponIndex = GroupStart + (StartWeapon + I)%4
+                            CheckWeapon = WeaponAvailable[ WeaponIndex ,number]
+                            I++
+                        }
+                    }
+                    else {
+                        while( I < 3 & !CheckWeapon) {                            
+                            WeaponIndex = GroupStart + I
+                            CheckWeapon = WeaponAvailable[ WeaponIndex, number]
+                            I++
+                        }
+                    }
+                    if ( CheckWeapon ) { 
+                        SelectedWeapon = WeaponIndex
+                        SpawnWeapon = 1
+                    }
+                }
+            }
+            
+            if (SpawnWeapon) {
+                ActiveWeaponArray = glonDecode( WeaponArray[ SelectedWeapon, string] )
+                holoUnparent(39)
+                holoPos( 39, vec() )
+                holoAng( 39, ang() )
+                for( I = 0, 3 ) {
+                    Holo            = I + 40
+                    HoloArrayOffset = I * 5
+                    holoAlpha( Holo , 255)
+                    holoPos(   Holo , ActiveWeaponArray[ HoloArrayOffset + 1 , vector ] )
+                    holoScale( Holo , ActiveWeaponArray[ HoloArrayOffset + 2 , vector ] )
+                    holoAng(   Holo , ActiveWeaponArray[ HoloArrayOffset + 3 , angle  ] )
+                    holoColor( Holo , ActiveWeaponArray[ HoloArrayOffset + 4 , vector ] )
+                    holoModel( Holo , ActiveWeaponArray[ HoloArrayOffset + 5 , string ] )
+                }
+                holoParent(AWHoloOffset-1, 39 )
+                holoParent(AWHoloOffset  , 39 )                
+                holoPos(   AWHoloOffset-1, ActiveWeaponArray[ 41, vector] )
+                holoPos(   AWHoloOffset  , ActiveWeaponArray[ 42, vector] )
+                                
+                holoParent( 40, 39 )
+                
+                holoParent( 39, AWHead )                
+                holoPos(    39, AWHeadEnt:toWorld( vec(0,15,-8) ) )
+        
+                WeaponAmmo = WeaponAvailable[ SelectedWeapon ,number]
+                AmmoString = WeaponAmmo > 100 ? "Infinite." : WeaponAmmo:toString()
+                print(4, "Selected: " + ActiveWeaponArray[ 55, string] + " , Stock: " + AmmoString ) 
+                SpawnWeapon = 0
+            }
+            
+            Reload = Reload * M1                                             
+            if (M1 & M2 & LaunchForce < MaxForce & !Reload) {
+                
+                MinForce = ActiveWeaponArray[ 58, number]
+                MaxForce = ActiveWeaponArray[ 59, number]
+                if (!M1Pressed) {
+                    M1Pressed=1
+                    LaunchForce = MinForce
+                }
+                LaunchForce +=( (MaxForce - MinForce)/100 )
+                Percent = (LaunchForce/MaxForce)
+                holoScale( 50, vec(0.2,0.2,0.2) * Percent )
+                holoColor( 50, vec(255, 255-Percent*255 , 255-Percent*255 ) )
+            }
+            else {
+                if ( M1Pressed | clk("nextshot") ) {
+                    for (I=0,3) {
+                        Holo=44+I
+                        HoloArrayOffset = 20 + I*5
+                        holoPos(   Holo, ActiveWeaponArray[ HoloArrayOffset + 1, vector] )
+                        holoScale( Holo, ActiveWeaponArray[ HoloArrayOffset + 2, vector] )
+                        holoAng(   Holo, ActiveWeaponArray[ HoloArrayOffset + 3, angle ] )
+                        holoColor( Holo, ActiveWeaponArray[ HoloArrayOffset + 4, vector] )
+                        holoModel( Holo, ActiveWeaponArray[ HoloArrayOffset + 5, string] )
+                        holoAlpha( Holo, 255 )
+                    }
+                    for (I=45,47) {
+                        holoParent(   I, 44)
+                    }
+
+                    holoEntity(44):setTrails(
+                            ActiveWeaponArray[ 43, number] ,
+                            ActiveWeaponArray[ 44, number] ,
+                            ActiveWeaponArray[ 45, number] ,
+                            ActiveWeaponArray[ 46, string] ,
+                            ActiveWeaponArray[ 47, vector] ,
+                            ActiveWeaponArray[ 48, number] )
+
+                    holoScale( 50, vec(0.1,0.1,0.1) )
+                    holoColor( 50, vec(255, 255, 255) )
+                    Spread     = ActiveWeaponArray[ 71, number]
+                    ProjVel    = AimDir:normalized():rotate( ang(Spread,Spread,0)*random(-1,1) ) * LaunchForce
+                    ProjPos    = CurrentPosition + vec(0,0,25)
+                    ProjImpact = ActiveWeaponArray[ 61, number]
+                    ProjGrav   = ActiveWeaponArray[ 57,vector]
+                    ProjAngle  = ActiveWeaponArray[ 23, angle ]
+                    ProjBounce = ActiveWeaponArray[ 60, number]
+                    Shooter    = WormName[ ActiveWorm + 1, string]
+                    
+                    holoPos(44,ProjPos)
+                    Sound = ActiveWeaponArray[ 51, string]:explode(",")
+                    AWHeadEnt:soundPlay(1, Sound[ 2, string]:toNumber() , Sound[ 3, string] )
+                             soundPitch(1, Sound[ 1, string]:toNumber() )
+                    
+                    Sound = ActiveWeaponArray[ 52, string]:explode(",")
+                    holoEntity(44):soundPlay(2, Sound[ 2, string]:toNumber() , Sound[ 3, string] )
+                                  soundPitch(2, Sound[ 1, string]:toNumber() ) 
+
+                    timer("detonate", ActiveWeaponArray[ 66,number ] *1000 )
+                    if ( ActiveWeaponArray[ 67,number ] ) {
+                        for ( I = 40, 43 ) {
+                            holoAlpha( I , 0 )
+                        }
+                        holoParent(AWLeftHand    , AWHead )
+                        holoParent(AWRightHand   , AWHead )                
+                        holoPos(   AWLeftHand    , AWHeadEnt:toWorld( vec(  4,  14, -16) ) )
+                        holoPos(   AWRightHand   , AWHeadEnt:toWorld( vec(  4, -14, -16) ) )
+                    }
+                    
+                    if ( Ammo == 1 ) { 
+                        WeaponCount = WeaponAvailable[ SelectedWeapon, number] - 1
+                        WeaponAvailable[ SelectedWeapon, number] = WeaponCount
+                        if (!WeaponCount) {
+                            SelectedWeapon = 1
+                        }                         
+                    }    
+                
+                    Ammo -= ActiveWeaponArray[ 68, number]                    
+                    M1Pressed = 0
+                    
+                    if (Ammo > 0.01 ) {
+                        NextShot = ActiveWeaponArray[ 69, number]
+                        if ( !NextShot ) {                        
+                            MaxForce    = 999
+                            LaunchForce = 0                            
+                            Reload      = 1
+                        }
+                        else {
+                            timer("nextshot", NextShot * 1000 )
+                        }
+                    }
+                    else {
+                        Ammo = MaxForce = 0
+                    }
+                }          
+            }
+        }
+    }
+}
+else {
+    if (!SpawnShow) {
+        Alt   = AdvPod["Alt",number]
+        Shift = 1 + AdvPod["Shift",number]
+        Angle = ang(-Pitch,Yaw,0)
+        CamPos += ( vec(W-S,A-D,0):rotate(Angle) + vec(0,0,Space-Alt) ) * 10 * Shift 
+        Cam["Angle",    angle] = Angle
+        Cam["Position",vector] = CamPos
+    }
+    else {
+        Cam["Angle",    angle] = ang(90,0,0)
+        Cam["Position",vector] = SpawnShow
+    }       
+}
+
+Explode = clk("detonate")
+
+    if ( ProjVel | Explode ) {
+        
+        ProjVel += ProjGrav
+        ProjCheckPos = ProjPos + ProjVel
+        rangerFlags("E")
+        rangerFilter( HitBoxArray[ ActiveWorm,entity] )
+        RD = rangerOffset( ProjPos , ProjCheckPos )
+        if ( RD:hit() ) {
+            
+            HitEntity   = RD:entity()
+            HitNormal   = RD:hitNormal()
+            HitPos      = RD:position()
+            if (ProjImpact | ActiveWeaponArray[ 70, number] & HitEntity:model() == "models/props_c17/oildrum001.mdl" ) {
+                Explode   = 1
+                ProjPos   = HitPos
+                holoPos( 44, ProjPos )
+                if (HitEntity) {
+                    LocalHitPos = HitEntity:toLocal( HitPos )
+                }
+            }
+            else {
+                if (ProjVel:length()>4) {
+                    Sound = ActiveWeaponArray[ 53, string]:explode(",")
+                    holoEntity(46):soundPlay(3, Sound[ 2, string]:toNumber() , Sound[ 3, string] )
+                                  soundPitch(3, Sound[ 1, string]:toNumber() )
+                }
+                HitNormal   = RD:hitNormal()
+                if (ProjBounce) {
+                    HitEntity = noentity()
+                    Length    = -ProjVel:dot(HitNormal)
+                    ProjVel   = ( HitNormal * 2 * Length + ProjVel)
+                    ProjPos   = HitPos + ProjVel:normalized()
+                    holoPos(   44, ProjPos )
+                    holoAng(   44, ProjVel:toAngle() + ProjAngle )
+                    ProjVel  *= ProjBounce
+                    if (ProjVel:length()<1) {
+                        ProjVel=vec()
+                    }
+                }
+                else {
+                    ProjPos = HitPos
+                    ProjVel=vec()
+                    holoPos(44, HitPos )
+                    holoAng(44, HitNormal:toAngle() - ProjAngle )
+                    if (HitEntity) {
+                        holoParent(44, HitEntity )
+                        LocalHitPos = HitEntity:toLocal( HitPos )
+                    }
+                }
+            }
+        }
+        else {
+            ProjPos = ProjCheckPos
+            holoPos(   44, ProjPos )
+            holoAng(   44, ProjVel:toAngle() + ProjAngle )
+        }
+        
+        if ( Explode ) {
+            if (HitEntity) {
+                ProjPos   = HitEntity:toWorld( LocalHitPos )
+            }
+            
+            ProjRange  = ActiveWeaponArray[ 63, number]
+            ProjVel    = vec()
+
+            soundStop(2)
+            holoEntity(44):removeTrails()
+            Sound = ActiveWeaponArray[ 54, string]:explode(",")         
+            holoEntity(47):soundPlay(4, Sound[ 2, string]:toNumber() , Sound[ 3, string] )
+                          soundPitch(4, Sound[ 1, string]:toNumber() )
+            for (I=44, 47) {
+                holoUnparent(I) 
+                holoAlpha(I, 0)
+            }                        
+            holoScaleUnits( 48, vec(1.5,1.5,1.5) * ProjRange )
+            holoScaleUnits( 49, vec(  2,  2,  2) * ProjRange ) 
+                       
+            for( I = 0 , 1) {
+                Holo = I + 48
+                holoPos(   Holo, ProjPos )
+                holoColor( Holo, ActiveWeaponArray[ 49 + I, vector4] )
+            }
+             
+            SignalArray=array()
+            SignalArray[1,string] = ActiveWeaponArray[  55, string]
+            SignalArray[2,vector] = ProjPos
+            SignalArray[3,number] = ActiveWeaponArray[  62, number]
+            SignalArray[4,number] = ProjRange
+            SignalArray[5,string] = Shooter
+            SignalArray[6,number] = ActiveWeaponArray[  65, number]           
+            SignalArray[7,number] = ActiveWeaponArray[  64, number]
+            SignalArray[8,number] = HitEntity:id()
+            SignalArray[9,vector] = LocalHitPos
+            OwnSignal = ID
+            gSetStr( OwnSignal, glonEncode(SignalArray) )
+            HitEntity = noentity()
+            signalSend("client_to_client",1)
+            stoptimer("detonate")
+            stoptimer("HoloCleanUp")
+            timer("HoloCleanUp",1000)
+            if (Ammo<=0) {
+                Ammo = 0
+                for ( I = 40, 43 ) {
+                    holoAlpha( I , 0 )
+                }
+                holoParent(AWHoloOffset-1, AWHead )
+                holoParent(AWHoloOffset  , AWHead )                
+                holoPos(   AWHoloOffset-1, AWHeadEnt:toWorld( vec(  4,  14, -16) ) )
+                holoPos(   AWHoloOffset  , AWHeadEnt:toWorld( vec(  4, -14, -16) ) )
+
+            }
+        }       
+    }
+	
+if ( AliveCount ) {        
+    for ( I=1, AliveCount ) {                    
+        Worm       = Alive[ I, number]
+			     WormMult   = Worm * 9
+        CurrentVel = WormVelocity[ Worm , vector ]
+        if (CurrentVel) {
+            
+            if (Worm == ActiveWorm & !AirBorne) {
+                AirBorne = 1
+                holoParent( AWTail, AWHead )
+                holoScale(  AWBreast, vec(1.5, 1.5,   2) )
+                holoPos(    AWBreast, AWHeadEnt:toWorld(   vec( 2,0,-17) ) )
+                holoPos(    AWTail  , AWHeadEnt:toWorld(   vec( 0,0,-25) ) )
+                holoAng(    AWBreast, AWHeadEnt:angles() + ang(80, 0, 0) )
+                holoAng(    AWTail  , AWHeadEnt:angles() + ang(90, 0, 0) )
+                
+            }
+                
+            WormAngle  = WormAngles[ Worm,angle] + ang(CurrentVel:length()*2,0,0)
+            CurrentPos = WormPos[   Worm,vector]
+            CurrentVel = CurrentVel - vec(0,0,0.1)
+            rangerFilter(HitBoxArray)
+            rangerFlags("E")
+            RD = rangerOffset( CurrentPos, CurrentPos + CurrentVel*1.1 )
+            if (RD:hit()) {
+                UpdateHealth = 1
+                HitNormal    = RD:hitNormal()
+                HitPos       = RD:position()
+                
+                if ( HitNormal:z() > 0.4 ) {
+                    if (Worm == ActiveWorm) {
+                        AirBorne = 0
+                        OldTailPos = vec()
+                        if ( HitPos:distance(AmmoCrate) < 60) {
+                            signalSend("pickup_ammo",1)
+                            AmmoCrate = vec()
+                            AWHeadEnt:soundPlay(12,2,"vo/npc/male01/fantastic01.wav")
+                            soundPitch(12,150)
+                        }
+                        elseif ( HitPos:distance(HealthCrate) < 60) {
+                            signalSend("pickup_health",1)
+                            HealthCrate  = vec()                        
+                            AWHeadEnt:soundPlay(12,2,"vo/coast/odessa/male01/nlo_cheer02.wav")
+                            soundPitch(12,150)
+                        }
+                    }
+                    WormAngle = WormAngle:setPitch(0)
+                    WormAngles[ Worm,angle] = WormAngle
+                    
+                    WormPos[ Worm,vector] = HitPos + vec(0,0,5)
+                    WormVelocity[ Worm , vector ] = vec()
+                    HeadHolo = holoEntity( WormMult-8)
+                    holoPos(    WormMult-6, HeadHolo:toWorld( vec(-10,0,-25) ) )
+                    holoAng(    WormMult-6, HeadHolo:angles() )                        
+                    holoPos(    WormMult-8, HitPos + vec(0,0,30) )
+                    holoAng(    WormMult-8, WormAngle )
+                    holoParent( WormMult-6, WormMult-8 )
+                }
+                else {
+                    Length                        = -CurrentVel:dot(HitNormal)
+                    WormVelocity[ Worm , vector ] = ( HitNormal * 2 * Length + CurrentVel)
+                    WormPos[      Worm , vector ] = HitPos - CurrentVel:normalized()
+                }
+                
+                ImpactVelocity = CurrentVel:length()
+                
+                if ( ImpactVelocity > 8 ) {
+                    holoEntity(WormMult-8):soundPlay(13,1,"player/pl_fallpain1.wav")
+                    UpdateHealth = 1
+                    Messages:pushString( WormName[Worm + 1,string] + " received " + round(ImpactVelocity):toString() + " fall damage." )
+                    Health[ Worm, number] = Health[ Worm, number] - ImpactVelocity
+                    if (Worm == ActiveWorm ) {
+                        ActiveWorm = 0
+                    }
+                }
+            }
+            else {
+                WormPos[      Worm , vector] = CurrentPos + CurrentVel
+                WormAngles[   Worm , angle ] = WormAngle
+                WormVelocity[ Worm , vector] = CurrentVel
+					           holoPos( WormMult-8, CurrentPos + CurrentVel + vec(0,0,25) )
+                holoAng( WormMult-8, WormAngle )
+            }
+        }
+    }               
+    
+    if ( WormsPlaced < 4) {
+        timer("placeworm",20)
+        if ( clk("placeworm") & curtime() > SpawnDelay ) {
+            rangerFlags("WE")
+            if (!GPS) {
+                RD=rangerOffset(WorldSize+50, CenterPos + randvec( vec(-1,-1,1)*WorldSize , vec(1,1,1)*WorldSize ) ,vec(0,0,-1) )
+            }
+            else {
+                RD=rangerOffset( 2050, GPS + randvec( vec(-500,-500,2000) , vec(500,500,2000) ) ,vec(0,0,-1) )
+            }
+                
+            if (RD:hit() & (RD:entity():isFrozen() | !RD:entity()) ) {
+                HitPos=RD:position() + vec(0,0,5)
+                holoPos( 50, HitPos - vec(0,0,10) )
+                
+                if ( !holoEntity(50):isUnderWater() ) {
+                    for ( I=1 ,9 ) {
+                        Holo = WormsPlaced*9 + I
+                        Offset = (I-1)*4
+                        holoCreate( Holo )
+                        holoModel(  Holo, "hqsphere2"      )
+                        holoPos(    Holo, HitPos + IdlePosition[ Offset+1 ,vector] )
+                        holoAng(    Holo, ang():setPitch( IdlePosition[ Offset + 2 ,number] ) )
+                        holoScale(  Holo, IdlePosition[ Offset + 3 ,vector] )     
+                        holoColor(  Holo, IdlePosition[ Offset + 4 ,vector] )
+                        holoMaterial(Holo,"models/debug/debugwhite")
+                        if (I!=1) {
+                            holoParent(Holo, WormsPlaced*9 + 1)
+                        }
+                    }
+                    holoColor( WormsPlaced*9-7, TeamColor )
+                    WormsPlaced++
+                    SpawnDelay                  = curtime() + 2
+                    WormPos[WormsPlaced,vector] = HitPos
+                    SpawnShow                   = HitPos + vec(0,0,1500)
+                    SpawnedWorm                 = WormName[WormsPlaced + 1,string]
+                    Messages:pushString( " spawned " + " : "+ SpawnedWorm + " !")
+                    if (WormsPlaced==4) {
+                        gSetStr( entity():id(), "ready" )
+                    }
+                }
+            }
+        }
+    }
+    if (UpdateHealth ) {
+        for (I=1 , AliveCount ) {
+            Worm       = Alive[I,number]
+            WormMult   = Worm * 9
+            WormHealth = Health[Worm,number]
+                        
+            if ( !WormVelocity[ Worm , vector] & (WormHealth < 0 | holoEntity( WormMult-8):isUnderWater() | ( CenterPos - WormPos[ Worm, vector] ):z() > 100 )) {
+                rangerFilter(HitBoxArray)
+                rangerFlags("E")
+                RD = rangerOffset( 10000, WormPos[ Worm, vector] + vec(0,0,50) , vec(0,0,-1) )
+                GraveLocation = RD:position()+vec(0,0,10)
+                
+                for (J=0,1) {
+                    Holo = 48+J
+                    holoScaleUnits( Holo, vec(225,225,255) + vec(75,75,75)*J )
+                    holoPos(        Holo, GraveLocation )
+                    holoColor(      Holo, vec4(255, 150+J*255, 150+J*255, 200-J*100) )
+                }
+                holoEntity(48):soundPlay(5, 4 , "weapons/explode5.wav" )
+                
+                SignalArray=array()
+                SignalArray[1,string] = "Suicide"
+                SignalArray[2,vector] = GraveLocation
+                SignalArray[3,number] = 75
+                SignalArray[4,number] = 150
+                SignalArray[5,string] = WormName[Worm + 1,string]
+                SignalArray[6,number] = 1           
+                SignalArray[7,number] = 10 
+                OwnSignal = ID    
+                gSetStr( ID , glonEncode(SignalArray) )
+                signalSend("client_to_client",1)
+                stoptimer("detonate")
+                stoptimer("HoloCleanUp")
+                timer("HoloCleanUp",1000)
+                
+                                
+                for ( J=0 , 6 ) {
+                    Holo = WormMult-8+J
+                    holoModel( Holo , GraveStone[ J*4 + 1 , string ] )
+                    holoAng(   Holo , GraveStone[ J*4 + 2 , angle  ] )
+                    holoScale( Holo , GraveStone[ J*4 + 3 , vector ] )
+                    holoPos(   Holo , GraveStone[ J*4 + 4 , vector ] + GraveLocation )
+                    holoColor( Holo , vec(150,150,150) )
+                }
+                holoColor(WormMult-7  , TeamColor )
+                holoScale(WormMult-1  , vec()     )                
+                holoScale(WormMult    , vec()     )
+                Health[       Worm , number] = 0
+                WormVelocity[ Worm , vector] = vec()
+                WormPos[      Worm , vector] = CenterPos + vec(0,0,100) 
+                Messages:pushString( WormName[Worm + 1,string] + " has passed away.")
+            }
+            else {
+                
+                WormColor = WormHealth > 100 ? vec(255,255,0) : vec(155, 150, 255) + vec(1,0,-1)*max(WormHealth,0)
+                holoColor(WormMult-8, WormColor  )
+                holoColor(WormMult-6, WormColor  )
+                holoColor(WormMult-1, WormColor  )
+                holoColor(WormMult  , WormColor  )
+            }
+        }
+        for ( I = 1 , AliveCount ) {
+            Worm = Alive[ I ,number]
+            if ( Health[ Worm,number] == 0 ) {
+                Alive:removeNumber(I)
+                if (I < AliveSelect) {
+                    AliveSelect--
+                }
+            }
+        }
+        AliveCount = Alive:count()
+        if ( !AliveCount ) {
+            signalSend("client_defeat",1)
+            Messages:pushString( "print:YOU HAVE BEEN DEFEATED!")
+            Messages:pushString( "has been defeated.")
+            Alive=array()
+        }
+        UpdateHealth=0
+    }
+}        
+
+if (Messages:count()) {
+    timer("message",50) 
+    if ( clk("message") ) {
+	       Message = Messages:shiftString()
+        if (Message:left(6) == "print:") {
+            String = Message:sub(7)
+            print(4, String)
+            stoptimer("message")
+            timer("message",1000)
+        }
+        else {
+            String = TeamColor:x():toString() + "@" +
+                     TeamColor:y():toString() + "@" +
+                     TeamColor:z():toString() + "@" +
+                    "[ " + WormName[1,string]:upper() + " ] " + Message
+            gSetStr( ID*1000, String )
+            signalSend("message_service",1)
+        }
+    }
+}
+
+RoundTime = max( RoundTime, 1)
+TimeLeft = max( floor(RoundEndTime-curtime())/RoundTime , 0 ) * 100
+
+
+    

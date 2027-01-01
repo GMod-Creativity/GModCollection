@@ -1,0 +1,144 @@
+@name Network Adapter
+@inputs Group:string
+@outputs
+@persist VCount VoN GiveVirus Running Count CCmd:string Params:string CCmd2:string Params2:string TimeOut
+interval(200)
+
+#Listings of one command at a time and the code that handles them
+#Variable Running - Used for functions that require running more than once (loops)
+#Variable Count - Used as a counter for any function that utilizes Running
+
+#New CPU - You can now handle capitals. While the CCmd and CCmd2 values are auto lowercased, you can remove that line if you desire
+
+if(Group != "")
+{
+    gSetGroup(Group)
+    Cmd = gGetStr("Cmd")
+    Cmd2 = gGetStr("Cmd2")
+    if((Cmd != "") | Running)
+    {
+        if(Cmd == "-endproc") #Clear all data
+        {
+            TimeOut = 0
+            Running = 0
+            CCmd = ""
+            CCmd2 = ""
+            Params = ""
+            Params2 = ""
+            Cmd2 = ""
+            Count = 0
+        }
+        if(Cmd != "")
+        {
+            CCmd = Cmd:left(Cmd:find(" ") - 1) #Finds the -<command> part of -<command> <parameters>
+            CCmd = CCmd:lower()
+            Params = Cmd:right(Cmd:length() - Cmd:find(" ")) #Finds the <parameters> part of -<command> <parameters> This is not (necessarily) lowercase by defualt!
+        }
+        if(Cmd2 != "")
+        {
+            CCmd2 = Cmd2:left(Cmd2:find(" ") - 1) #Finds the -<command> part of -<command> <parameters>
+            CCmd2 = CCmd2:lower()
+            Params2 = Cmd2:right(Cmd2:length() - Cmd2:find(" ")) #Finds the <parameters> part of -<command> <parameters> This is not (necessarily) lowercase by defualt!
+        }    
+        if(CCmd == "-connect")
+        {
+            gSetStr("Network", Params) #Set the network to the parameters
+            gSetNum("DisplayCLS", 1) #Clear the screen
+            gSetNum("DisplayType", 1) #Ensure that the screen is using the proper display mode
+            if(Params == "" | Params == "-connect") #When the user specifies no network
+            {
+                gSetStr("DisplayToWrite", "Network Closed") #Change what to display
+                VCount = 0  #if you're not on the internet, then remove the virus
+                gSetNum("NetPingVirus", 0) #Set the variable first
+                gSetStr("NetSendVirus", "NetPingVirus") #Now send it out
+            }
+            else
+            {
+                gSetStr("DisplayToWrite", "Joined Network: " + Params) #Change what to display
+            }
+            gSetNum("DisplayUpdate", 1) #Finally, display the string
+
+            gSetStr("Cmd", "") #Reset the Cmd for more input
+            gSetNum("Mode", 0) #Reset the mode so the CPU can continue
+        }
+        elseif(Cmd == "-ping") #Send ping var out and expect return
+        {
+            if(!Running)
+            {
+                Running = 1 #So that we wait for reply
+                gSetNum("Mode", 2) #We accept the command and we're waiting for information
+                gSetNum("NetPing", 1) #Set the variable first
+                gSetStr("NetSend", "NetPing") #Now send it out
+            }
+            else
+            {
+                TimeOut++
+                if(TimeOut % 2 == 0) { gSetStr("NetRecv", "NetPing") } #Half the time, tell the protocol that we want the networks NetPing value
+                else { gSetStr("NetRecv", "NetPingVirus") } #The other half, find out if the other computer is evil
+                if(TimeOut > 5 * 2 | gGetNum("NetPing") == 2 | gGetNum("NetPingVirus") == 1) #If 2 seconds have passed or the ping was replied
+                {
+                    gSetNum("DisplayCLS", 1) #Clear the screen
+                    gSetNum("DisplayType", 1) #Ensure that the screen is using the proper display mode
+
+                    if(gGetNum("NetPing") == 2 | gGetNum("NetPingVirus") == 1) { gSetStr("DisplayToWrite", "Network Pinged Sucessfully") } #Change what to display
+                    else { gSetStr("DisplayToWrite", "No Reply to Ping") } #Change what to display
+
+                    if(gGetNum("NetPingVirus") == 1) { VCount++, VoN = 1 } #If we were sent the virus, reset the variable and start the virus
+
+                    gSetNum("DisplayUpdate", 1) #Finally, display the string
+                    gSetNum("NetPing", 0) #Reset the ping value
+                    gSetStr("NetSend", "NetPing") #Now send it out
+                    TimeOut = 0
+                    gSetStr("Cmd", "") #Clear the command
+                    gSetNum("Mode", 0) #Restore the CPU to defualt state
+                    CCmd = ""
+                    CCmd2 = ""
+                    Params = ""
+                    Params2 = ""
+                    Count = 0   
+                    Running = 0
+                    gSetNum("NetPingVirus", 0)
+                    gSetStr("NetSend", "NetPingVirus")
+                }
+            }
+        }
+        elseif(Cmd == "-evil") #Send virus to anyone who pings you, it toggles between on and off
+        {
+            gSetNum("DisplayCLS", 1) #Clear the screen
+            gSetNum("DisplayType", 1) #Ensure that the screen is using the proper display mode
+
+            if(!GiveVirus) { GiveVirus = 1, gSetStr("DisplayToWrite", "Evil Mode On") }
+            elseif(GiveVirus) { GiveVirus = 0, gSetStr("DisplayToWrite", "Evil Mode Off") }
+
+            gSetNum("DisplayUpdate", 1) #Finally, display the string
+
+            gSetStr("Cmd", "") #Clear the command
+            gSetNum("Mode", 0) #Restore the CPU to defualt state
+        }
+        elseif(Running == 0) #Clear data when no command is found/running
+        {
+            TimeOut = 0
+            CCmd = ""
+            CCmd2 = ""
+            Params = ""
+            Params2 = ""
+            Count = 0
+        }
+    }
+    if(gGetNum("NetVirusAdapter") == 1 | VCount > 0) { VCount++ }
+    if(VCount > 151 & VCount % 150 == 0) { gSetNum("DisplayCLS", 1) } #If you're infected for more than 1.5 mins, then every 30 seconds, clear your screen, evil :D
+
+    #Note the change of networks here - I change networks because the single send library is designed around the philosophy that you shouldn't send or recv data when your library is not running. Ping must work for all computers at all times.
+    #Thus I took direct control of networking the reply, receiving it direct and setting it direct. This doesn't have any bearing on the rest of the networking modules, just make sure you don't add any code below the gSetGroup line after this.
+    Network = gGetStr("Network") #Get the network name that we're connected to
+    gSetGroup(Network) #Connect to the network)
+    gShare(1) #All network groups are available to all players
+    WasPinged = gGetNum("NetPing") #Get the ping variable from the network
+    if(WasPinged == 1 & !Running & !VoN) #Was our network pinged and are we not the cause?
+    {
+        gSetNum("NetPing", 2) #Set the ping to replied status
+        if(GiveVirus | VCount > 0) { gSetNum("NetPingVirus", 1) } #Set the virus to activate on the computer that called the ping if you told it too or if you're infected
+    }
+    elseif(VoN) { VoN = 0 } #VoN makes certain we dont rewrite the virus when we set running to 0 above after getting it
+    WasPinged = 0 #Reset the value
+}

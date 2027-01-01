@@ -1,0 +1,294 @@
+@name gmweb_server
+@inputs CS:wirelink Reset Shutdown
+@outputs Y Halt Ready404 Startup [Server ServerReplaced LogPath Version TitleSpaces]:string Reqs:table Pages:array
+@persist Floadcount
+@trigger 
+
+if(!perf()){exit()}
+
+if(duped()){reset()}
+
+if(first()){
+    runOnList(1)
+    Server = "gmweb.com" #replace gmweb.com witht he domain of this server
+    ServerReplaced = Server:replace(".",",")
+    LogPath = "gmweb_gmw,"+ServerReplaced+"_log.txt"
+    Version = "v1.5"
+    Startup = realtime()
+    CS[2041]=1
+    CS[2041]=0
+    for(I=1,30){
+        TitleSpaces=TitleSpaces+" "
+    }
+    CS:writeString(TitleSpaces,0,0,0,777)
+    CS:writeString("gmweb_server "+Version,0,0,111,777)
+    Y++
+    timer("setup",10000)
+}
+elseif(clk("setup")){
+    
+    if(dsProbe(Server,2)[1,entity]==noentity()){
+        dsJoinGroup(Server)
+        dsSetScope(2)
+        CS:writeString("Creating server",0,Y)
+        CS:writeString("[  SUCCESS ]",18,Y,90)
+        Y++
+    }else{
+        CS:writeString("Creating server",0,Y)
+        CS:writeString("[  FAILED  ]",18,Y,900)
+        Y++
+        CS:writeString("  SERVER PANIC SHUTTING DOWN  ",0,Y,900)
+        Halt = 1
+        exit()
+    }
+    CS:writeString("Sever Status",0,Y)
+    CS:writeString("[  ACTIVE  ]",18,Y,90)
+    Y++
+    fileLoadList()
+    
+}
+elseif(Shutdown & ~Shutdown){
+    CS[2041]=1
+    CS[2041]=0
+    Halt = 1
+}
+
+elseif(Reset & ~Reset){
+    reset()
+}
+elseif(Halt){
+    exit()
+}
+elseif(fileListClk()){
+    CS:writeString("Pages Loaded",0,Y)
+    CS:writeString("[  SUCCESS ]",18,Y,90)
+    if(Y<17){Y++}
+    else{CS[2038]=1}
+    Pages=fileList()
+    NotFoundPage=0
+    LogFile=0
+    Floadcount = 1#makes it start going through the files
+    interval(80)#causes the next execution
+}
+elseif(Floadcount){
+    if(Pages[Floadcount,string]:left(10+Server:length())=="gmweb_gmw,"+ServerReplaced){
+        fileRemove(Pages[Floadcount,string])
+        CS:writeString(Pages[Floadcount,string]:replace("gmweb_",""):replace(",","."):replace("_","/"):replace(".txt",".dwml"),0,Y)
+        if(Y<17){Y++}
+        else{CS[2038]=1}
+    }
+    Floadcount++#next file
+    if(Floadcount>Pages:count()){#if were done
+        Floadcount = 0#reset the counter so if Floadcount wont trigger
+        timer("files loaded",100)#timer to trigger "files loaded" below
+        
+    }else{#were not done
+        interval(60)#so we trigger another execution
+    }
+}
+elseif(clk("files loaded")){# all done, lets continue
+    for(I=1,Pages:count()){
+        if(Pages[I,string]=="gmweb_gmw,"+ServerReplaced+"_404.txt"){
+            NotFoundPage=1
+        }
+        elseif(Pages[I,string]==LogPath){
+            LogFile=1
+        }
+    }
+    if(NotFoundPage){
+        CS:writeString("Finding 404 Page",0,Y)
+        CS:writeString("[  SUCCESS ]",18,Y,90)
+        if(Y<17){Y++}
+        else{CS[2038]=1}
+    }
+    else{
+        CS:writeString("Finding 404 Page",0,Y)
+        CS:writeString("[  FAILED  ]",18,Y,900)
+        if(Y<17){Y++}
+        else{CS[2038]=1}
+        CS:writeString("  SERVER PANIC SHUTTING DOWN  ",0,Y,900)
+        Halt = 1
+        exit()
+    }
+    if(LogFile){
+        CS:writeString("Finding Log File",0,Y)
+        CS:writeString("[  SUCCESS ]",18,Y,90)
+        if(Y<17){Y++}
+        else{CS[2038]=1}
+    }
+    else{
+        CS:writeString("Finding Log File",0,Y)
+        CS:writeString("[  FAILED  ]",18,Y,900)
+        if(Y<17){Y++}
+        else{CS[2038]=1}
+        fileWrite(LogPath,"")
+        CS:writeString("Creating Log File",0,Y)
+        CS:writeString("[  SUCCESS ]",18,Y,90)
+        if(Y<17){Y++}
+        else{CS[2038]=1}
+    }
+    runOnFile(1)
+    fileAppend(LogPath,"Begin Log "+time("hour")+":"+time("min")+":"+time("sec")+" "+time("day")+" "+time("month")+" "+time("year")+"\n")
+    fileLoad("gmweb_gmw,"+ServerReplaced+"_404.txt")
+    Ready404 = 2
+    CS:writeString("Caching 404 Page",0,Y)
+    fileAppend(LogPath,time("hour")+":"+time("min")+": Caching 404 Page \n")
+    if(Y<17){Y++}
+    else{CS[2038]=1}
+}
+elseif(fileClk() & Ready404==2){
+    Ready404 = 1
+    runOnFile(0)
+    CS:writeString("404 Page Ready",0,Y)
+    fileAppend(LogPath,time("hour")+":"+time("min")+": 404 Page Ready \n")
+    if(Y<17){Y++}
+    else{CS[2038]=1}
+}
+elseif(dsClk("GET")&dsGetType()=="string" & Ready404 == 1){
+    
+    File = "gmweb_"+dsGetString():replace("/","_"):replace(".dwml",""):replace(".",",")+".txt"
+    FileLoaded = fileLoaded(File)
+    NotFound = 1
+    for(I=1,Pages:count()){
+        if(File==Pages[I,string]){
+            NotFound=0
+            break
+        }
+    }
+    
+    if(dsGetString():explode("/")[1,string]:replace("gmw.","")!=Server){
+        NotFound=1
+    }
+    if(!NotFound & !FileLoaded){
+        CS:writeString("Loading File...",0,Y)
+        fileAppend(LogPath,time("hour")+":"+time("min")+": Loading File: "+File+"\n")
+        if(Y<17){Y++}
+        else{CS[2038]=1}
+        Reqs[File,entity]=dsGetSender()
+        runOnFile(1)
+        fileLoad(File)
+    }
+    elseif(!NotFound & FileLoaded){
+        CS:writeString("Sending File to Client",0,Y)
+        fileAppend(LogPath,time("hour")+":"+time("min")+": Sending File: "+File+" to client "+dsGetSender():id()+"\n")
+        if(Y<17){Y++}
+        else{CS[2038]=1}
+        
+        dsSendDirect("PUSH",dsGetSender(),fileRead(File):replace("?serverver",Version))
+    }
+    elseif(NotFound){
+        fileAppend(LogPath,time("hour")+":"+time("min")+": File not found: "+File+"\n")
+        CS:writeString("404 File Not Found",0,Y)
+        if(Y<17){Y++}
+        else{CS[2038]=1}
+        dsSendDirect("PUSH",dsGetSender(), fileRead("gmweb_gmw,"+ServerReplaced+"_404.txt"):replace("?serverver",Version))
+    }
+    
+}
+elseif(dsClk("COMMAND")&dsGetType()=="string"){
+    Command=dsGetString():explode(" ")[1,string]
+    CS:writeString("Recieved Command \""+dsGetString()+"\"",0,Y)
+    fileAppend(LogPath,time("hour")+":"+time("min")+": Recieved Command: "+dsGetString()+" from client "+dsGetSender():id()+"\n")
+    if(Y<17){Y++}
+    else{CS[2038]=1}
+    if(Command=="reboot"){
+        dsSendDirect("RETURN",dsGetSender(),"-> Rebooting Server")
+        CS:writeString("Rebooting Server",0,Y)
+        fileAppend(LogPath,time("hour")+":"+time("min")+": Rebooting server \n")
+        if(Y<17){Y++}
+        else{CS[2038]=1}
+        reset()
+    }
+    elseif(Command=="echo"){
+        dsSendDirect("RETURN",dsGetSender(),"-> "+dsGetString():sub(6))
+        CS:writeString(dsGetString():sub(6),0,Y)
+        if(Y<17){Y++}
+        else{CS[2038]=1}
+    }
+    elseif(Command=="version"){
+        dsSendDirect("RETURN",dsGetSender(),"-> "+Version)
+        CS:writeString(Version,0,Y)
+        if(Y<17){Y++}
+        else{CS[2038]=1}
+    }
+    elseif(Command=="uptime"){
+        Hours = floor((realtime()-Startup)/3600)
+        TempMins = (realtime()-Startup)%3600
+        Mins = floor(TempMins/60)
+        Secs = floor(TempMins%60)
+        dsSendDirect("RETURN",dsGetSender(),"-> "+Hours+":"+Mins+":"+Secs)
+        CS:writeString(Hours+":"+Mins+":"+Secs,0,Y)
+        if(Y<17){Y++}
+        else{CS[2038]=1}
+    }
+    elseif(Command=="dtp_list"){
+        for(I=1,Pages:count()){
+            if(Pages[I,string]:left(10+Server:length())=="gmweb_gmw,"+ServerReplaced){
+                WebName = Pages[I,string]:replace("gmweb_",""):replace(",","."):replace("_","/"):replace(".txt",".dwml")
+                CS:writeString(WebName,0,Y)
+                if(Y<17){Y++}
+                else{CS[2038]=1}
+                dsSendDirect("RETURN",dsGetSender(),"-> "+WebName)
+            }
+        }
+    }
+    elseif(Command=="dtp_reload"){
+        fileLoadList()
+        dsSendDirect("RETURN",dsGetSender(),"-> Reloading Pages")
+        CS:writeString("Reloading Pages",0,Y)
+        fileAppend(LogPath,time("hour")+":"+time("min")+": Reloading Pages \n")
+        if(Y<17){Y++}
+        else{CS[2038]=1}
+    }
+    elseif(Command=="dtp_reload1"){
+        if(fileLoaded("gmweb_"+dsGetString():explode(" ")[2,string]:replace("/","_"):replace(".dwml",""):replace(".",",")+".txt")){
+            fileRemove("gmweb_"+dsGetString():explode(" ")[2,string]:replace("/","_"):replace(".dwml",""):replace(".",",")+".txt")
+            dsSendDirect("RETURN",dsGetSender(),"-> Reloading Page")
+            CS:writeString("Reloading Page",0,Y)
+            fileAppend(LogPath,time("hour")+":"+time("min")+": Reloading Page: gmweb_"+dsGetString():explode(" ")[2,string]:replace("/","_"):replace(".dwml",""):replace(".",",")+".txt \n")
+            if(Y<17){Y++}
+            else{CS[2038]=1}
+        }
+        else{
+            dsSendDirect("RETURN",dsGetSender(),"-> File Not Cached")
+            CS:writeString("File Not Cached",0,Y)
+            fileAppend(LogPath,time("hour")+":"+time("min")+": Page not cahced: gmweb_"+dsGetString():explode(" ")[2,string]:replace("/","_"):replace(".dwml",""):replace(".",",")+".txt \n")
+            if(Y<17){Y++}
+            else{CS[2038]=1}
+        }
+    }
+    elseif(Command=="help"){
+        Help = array("reboot - Reboots the Server","echo - Prints a Message","version - Sever Version","dtp_list - Lists Pages","dtp_reload - Reloads Pages","dtp_reload1 - Reload 1 Page","uptime - Server Uptime","help - Displays This")
+        for(I=1,Help:count()){
+            CS:writeString(Help[I,string],0,Y)
+            if(Y<17){Y++}
+            else{CS[2038]=1}
+            dsSendDirect("RETURN",dsGetSender(),"-> "+Help[I,string])
+        }
+    }
+    else{
+        dsSendDirect("RETURN",dsGetSender(),"-> Unknown Command")
+        CS:writeString("Unknown Command",0,Y)
+        fileAppend(LogPath,time("hour")+":"+time("min")+": Unknown Command \n")
+        if(Y<17){Y++}
+        else{CS[2038]=1}
+    }
+}
+elseif(fileClk()){
+    
+    runOnFile(0)
+    
+    CS:writeString("Sending File to Client",0,Y)
+    if(Y<17){Y++}
+    else{CS[2038]=1}
+    
+    for(I=1,Pages:count()){
+        if(fileClk(Pages[I,string])){
+            File=Pages[I,string]
+        }
+    }
+    
+    fileAppend(LogPath,time("hour")+":"+time("min")+": Sending File: "+File+" to client "+Reqs[File,entity]:id()+"\n")
+    dsSendDirect("PUSH",Reqs[File,entity],fileRead(File):replace("?serverver",Version))
+    
+}

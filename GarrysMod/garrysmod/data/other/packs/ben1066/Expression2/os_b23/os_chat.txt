@@ -1,0 +1,207 @@
+@name RChat
+@inputs Group:string
+@outputs Room:string Handle:string Running
+@persist GetMsg Cmd:string Cmd2:string Count CCmd:string Params:string CCmd2:string Params2:string
+interval(200) #Slow updates because it doesn't need rapid draw.
+
+#Listings of one command at a time and the code that handles them
+#Variable Running - Used for functions that require running more than once (loops)
+#Variable Count - Used as a counter for any function that utilizes Running
+
+#New CPU - You can now handle capitals. While the CCmd and CCmd2 values are auto lowercased, you can remove that line if you desire
+
+
+if(Group != "")
+{
+    gSetGroup(Group)
+    Cmd = gGetStr("Cmd")
+    Cmd2 = gGetStr("Cmd2")
+    if((Cmd != "") | Running)
+    {
+        if(Cmd == "-endproc") #Clear all data
+        {
+            Running = 0
+            CCmd = ""
+            CCmd2 = ""
+            Params = ""
+            Params2 = ""
+            Cmd2 = ""
+            Count = 0
+            #The next bit is to ensure that chat doesn't screw up anything
+            gSetGroup(Room)
+            gShare(1) #All network groups are available to all players
+            if(GetMsg != 0) #If the message to get wasn't the first one
+            {
+                Build = "ChatMsg", Build += toString(GetMsg - 1) #Find the last position
+                gSetStr(Build, "") #Clear the last position so that Recv will work next time this place is written to
+            }
+            else { gSetStr("ChatMsg18", "") } #Reset the last possible position - won't work with subtraction like the other places
+            gSetGroup(Group) #Set ourselves to modify our own globals
+            gShare(0) #All local groups are available to you only
+            gSetNum("DisplayBuildDir", 0) #Reset the build direction
+            Room = ""
+            Handle = ""
+            GetMsg = 0
+        }
+        if(Cmd != "")
+        {
+            CCmd = Cmd:left(Cmd:find(" ") - 1) #Finds the -<command> part of -<command> <parameters>
+            CCmd = CCmd:lower()
+            Params = Cmd:right(Cmd:length() - Cmd:find(" ")) #Finds the <parameters> part of -<command> <parameters> This is not (necessarily) lowercase by defualt!
+        }
+        if(Cmd2 != "")
+        {
+            CCmd2 = Cmd2:left(Cmd2:find(" ") - 1) #Finds the -<command> part of -<command> <parameters>
+            CCmd2 = CCmd2:lower()
+            Params2 = Cmd2:right(Cmd2:length() - Cmd2:find(" ")) #Finds the <parameters> part of -<command> <parameters> This is not (necessarily) lowercase by defualt!
+        }    
+        if(Cmd == "-rchat")
+        {
+            if(!Running)
+            {
+                gSetNum("Mode", 3) #Tell the CPU that we're working
+                gSetNum("DisplayCLS", 1) #Clear the screen
+                Running = 1 #Tells the library that the game is running
+                Handle = "@" #Used later
+            }
+            elseif(Running == 1) #Get more data
+            {
+                if(Handle == "@")
+                {
+                    gSetStr("DisplayToWrite", "What username would you like?") #Set what to display
+                    gSetNum("DisplayUpdate", 1) #Update the screen
+                    Handle = "!" #Used so that this if doesnt run more than once
+                }
+                if(Cmd2 != "" & Handle:length() <= 1) #When the user enters more information, make it their handle
+                {
+                    Handle = Cmd2 #Set the handle
+                    Room = "@" #Set the default room (used later)
+                    Cmd2 = "" #Reset the input
+                    gSetStr("Cmd2", "") #Reset the input on the network
+                }
+                elseif(Handle:length() > 1) #Handle has been set
+                {
+                    if(Room == "@")
+                    {
+                        gSetNum("DisplayCLS", 1)
+                        gSetStr("DisplayToWrite", "Enter a chat room name to     connect to")
+                        gSetNum("DisplayUpdate", 1) #Update the screen
+                        Room = "!" #Used later
+                    }
+                    if(Cmd2 != "" & Room:length() <= 1) #When the user specifies a room, take it
+                    {
+                        Room = "ChatRoom_", Room += Cmd2 #Set the room with the ChatRoom_ prefix
+                        Running = 2 #Tell the program to do the next setting
+                        Cmd2 = "" #Reset the input
+                        gSetStr("Cmd2", "") #Reset the input on the network
+                        gSetNum("DisplayCLS", 1) #Clear the screen
+                        gSetNum("DisplayType", 1) #Ensure that the screen is using the proper display mode
+                        gSetNum("DisplayBuildDir", 1) #Set the screen to add new text to the bottom of the screen like real chat
+                        gSetGroup(Room) #Set ourselves to the chat room's globals
+                        gShare(1) #All network groups are available to all players
+                        if(gGetNum("ChatTop") != 0) #Set ourselves to start reading from new information onward
+                        {
+                            GetMsg = gGetNum("ChatTop") - 1
+                            if(GetMsg == -1) { GetMsg = 18 } #Restrict the values from 0-18
+                        }
+                        else  { GetMsg = 18 } #So we don't miss the first line - in a new room
+                    }
+                    gSetGroup(Group) #Set ourselves back to the computer's globals
+                    gShare(0) #All local groups are available to you only
+                }
+            }
+            elseif(Running == 2) #Chat
+            {
+                gSetNum("Mode", 3) #In case the user runs a -cls - Tell the CPU that we're working
+                #Chat is divided into two parts, sending and receiving - everyone receives everything, even what they type
+                if(Cmd2 != "") #When the user types a message - sending data
+                {
+                    if(Cmd2 != "-cls" & Cmd2 != "-quit") #The user didn't say a command
+                    {
+                        gSetGroup(Room) #Set ourselves to the chat room's globals
+                        gShare(1) #All network groups are available to all players
+                        gSetNum("ChatTop", gGetNum("ChatTop") + 1) #Set it ahead first so that nobody else takes our position
+                        Save = gGetNum("ChatTop") - 1 #Grab the value of ChatTop before we altererd it
+                        if(gGetNum("ChatTop") == 19) { gSetNum("ChatTop", 0) } #Restrict the value between 0 and 18 - maximum strings on screen + 1
+
+                        Build = "ChatMsg", Build += toString(Save) #Build a string with the format "ChatMsg#"
+                        Cmd2 = Handle + ": " + Cmd2 #Put the user's name in front of their message
+                        gSetStr(Build, Cmd2) #Save the input from the user to the message line
+
+                        gSetGroup(Group) #Set ourselves back to the computer's globals
+                        gShare(0) #All local groups are available to you only
+                    }
+                    elseif(Cmd2 == "-cls") #User wants to clear screen
+                    {
+                        gSetStr("Call", "-cls") #Tell the CPU to call the -cls function
+                    }
+                    elseif(Cmd2 == "-quit") #End everything
+                    {
+                        Running = 0
+                        Cmd = ""
+                        CCmd = ""
+                        CCmd2 = ""
+                        Params = ""
+                        Params2 = ""
+                        Cmd2 = ""
+                        Count = 0
+                        #The next bit is to ensure that chat doesn't screw up anything
+                        gSetGroup(Room)
+                        gShare(1) #All network groups are available to all players
+                        if(GetMsg != 0) #If the message to get wasn't the first one
+                        {
+                            Build = "ChatMsg", Build += toString(GetMsg - 1) #Find the last position
+                            gSetStr(Build, "") #Clear the last position so that Recv will work next time this place is written to
+                        }
+                        else { gSetStr("ChatMsg18", "") } #Reset the last possible position - won't work with subtraction like the other places
+                        gSetGroup(Group) #Set ourselves to modify our own globals
+                        gShare(0) #All local groups are available to you only
+                        Room = ""
+                        Handle = ""
+                        GetMsg = 0
+                        gSetNum("DisplayBuildDir", 0) #Reset the build direction
+                        gSetNum("DisplayCLS", 1) #Clear the screen
+                        gSetStr("Cmd", "") #Reset the Cmd
+                        gSetStr("Cmd2", "") #Reset the Cmd2
+                        gSetNum("Mode", 0) #Reset the mode
+                    }
+                    Cmd2 = "" #Reset the input
+                    gSetStr("Cmd2", "") #Reset the input on the network
+                }
+                #Now handle receiving messages
+                gSetGroup(Room) #Set ourselves to modify the chat room's globals
+                gShare(1) #All network groups are available to all players
+                Build = "ChatMsg"
+                if(GetMsg < 18) { Build += toString(GetMsg + 1) }
+                else { Build += "0" }
+                Recv = gGetStr(Build) #Find the data to receive
+                if(Recv != "") #There is data to receive
+                {
+                    if(GetMsg != 0) #If the message to get wasn't the first one
+                    {
+                        Build = "ChatMsg", Build += toString(GetMsg - 1) #Find the last position
+                        gSetStr(Build, "") #Clear the last position so that Recv will work next time this place is written to
+                    }
+                    else { gSetStr("ChatMsg18", "") } #Reset the last possible position - won't work with subtraction like the other places
+                    gSetGroup(Group) #Set ourselves to modify our own globals
+                    gShare(0) #All local groups are available to you only
+                    gSetStr("DisplayToWrite", Recv) #Change what to display
+                    gSetNum("DisplayUpdate", 1) #Display the string
+                    GetMsg++ #Add to the GetMsg so we receive the next data next time
+                    if(GetMsg == 19) { GetMsg = 0 } #Restrict the value from 0-18
+                }
+                gSetGroup(Group) #Ensure that we end the cycle within our own set of globals
+                gShare(0) #All local groups are available to you only
+            }
+        }
+        elseif(Running == 0) #Clear data when no command is found/running
+        {
+            Cmd2 = ""
+            CCmd = ""
+            CCmd2 = ""
+            Params = ""
+            Params2 = ""
+            Count = 0
+        }
+    }
+}

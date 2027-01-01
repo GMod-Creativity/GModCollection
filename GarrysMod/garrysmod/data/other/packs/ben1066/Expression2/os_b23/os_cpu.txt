@@ -1,0 +1,127 @@
+@name OS CPU
+@inputs
+@outputs Group:string Mode
+@persist EntID Stack:array Cmd:string LCmd:string FindID TimeOut Ping
+Clock = 200 #Used later as a method to determine when to time out. The reason is to allow for altered intervals later.
+interval((FindID ? 100 : Clock)) #Starts low to increase the speed for getting a name. Note: Take this value no lower during start because if you do, it won't leave time for other computers to reply.
+#The entire point of this E2 is to get information from linked E2's and pass the data along to where it needs to go.
+#Later designs for this will allow for multiple threads to run, however in v1, I'm only looking for basic functionality
+
+
+#The new version of the CPU focuses on global variables to pass data around.
+#It identifies itself as a single entity, separate from other groups, and then tells its modules it's group name
+
+#Variable Mode - A few things can happen
+#1. State 0 - Nothing is happening - Awaiting user input
+#2. State 1 - Computer is looking for the command
+#3. State 2 - Module has accepted the command and needs time to process it - The CPU doesn't handle this
+#4. State 3 - Module is requesting additional input on another channel - The CPU doesn't handle this so it does nothing
+#No additional states required. If the command executes sucessfully it autoreturns the mode to 0.
+
+if(first()) { FindID = 1, Group = "" } #Starts the search for a group name
+if(FindID >= 1 & !Ping) #If searching for an ID
+{
+    Group = "Computer"
+    Group += toString(FindID) #Computers will be in groups numbered: Computer1, Computer2, Computer3, etc
+    gSetGroup(Group)
+    if(gGetNum("Used") == 0) { gSetNum("Used", 1), FindID = 0, EntID = entity():id() } #If the name isn't taken, take it
+    else { Ping = 1, gSetNum("Ping", 1) }
+}
+if(Ping >= 1)
+{
+    gSetGroup(Group)
+    if(Ping < 3) { Ping++ } #Increment ping through timing to allow the other computer a chance to reply
+    elseif(gGetNum("Ping") == 1) #If the time is up and the other computer hasn't pinged back, overwrite the name
+    {
+        Ping = 0 #Turn off pinging in this computer
+        gSetNum("Ping", 0) #Set the group's ping to 0 so that the other computer may be pinged again
+        gSetNum("Used", 0) #Set the used variable so that on the next loop when we arn't pinging, it will take the current ID #
+    }
+    
+    if(gGetNum("Ping") == 2)
+    {
+        Ping = 0 #Turn off pinging in this computer
+        gSetNum("Ping", 0) #Set the group's ping to 0 so that the other computer may be pinged again
+        FindID++ #Try the next name
+        Group = "" #Reset the name
+    } #If it was taken, look again next time - Group is set to "" because as soon as it becomes set to a value, the other modules will begin to act
+}
+
+if(!FindID & entity():id() != EntID) #If not looking for a group and we're not the same computer we were when we were asigned a name (to fix adv dup mess ups)
+{
+    FindID = 1 #Find another name
+    Group = "" #Reset our group name
+}
+
+if(!FindID) #If not looking for a group
+{
+    gSetGroup(Group)
+    if(gGetNum("Ping") == 1) { gSetNum("Ping", 2) } #If a new computer is pinging us, reply so it doesn't steal our name
+
+    Cmd = gGetStr("Cmd") #This is a direct feed from the Input module
+    Mode = gGetNum("Mode") #This determines what the CPU is doing
+    if(Cmd != LCmd & Cmd != "" & Mode == 0)
+    {
+        Mode = 1 #Now searching
+        TimeOut = 0 #Reset the counter
+        gSetNum("Mode", Mode) #Allows the other modules to begin searching for the command
+    }
+    elseif(Mode == 0)
+    {
+        gSetStr("Cmd", "") #Reset the command always
+        Counts = Stack:count()
+        if(Stack:count() >= 1) #If a function was pushed to the stack
+        {
+            gSetStr("Cmd", Stack:string(Stack:count())) #Pull the function from the stack
+            Stack:setString(Stack:count(), "") #Erase the last value on the stack (the one we just took from it)
+            gSetNum("StackSize", Stack:count()) #Update the stack size on the network
+            TimeOut = 0 #Reset the timeout
+            Mode = 1 #Now searching
+            gSetNum("Mode", Mode) #Allows the other modules to begin searching for the command
+        }
+    }
+    elseif(Mode == 1 & TimeOut > (1000 / Clock) * 2) { gSetNum("Mode", 0), TimeOut = 0 } #If after 2 seconds have passed, no module accepts it, return to default state
+    elseif(Mode == 1) { TimeOut += 1 }
+
+    if(gGetStr("StackPush") != "") #If a module requested a function be pushed on the stack - You can push other data onto the stack, just be sure to pop it later so that the CPU doesn't end up timing out on nonexistant functions
+    {
+        Stack:setString(Stack:count() + 1, gGetStr("StackPush")) #Add the name of the function to the stack
+        gSetStr("StackPush", "") #Reset the value
+        gSetNum("StackSize", Stack:count()) #Update the stack size on the network
+    }
+    if(gGetNum("StackPop") == 1 & Stack:count() >= 1) #If there was a request for a pop and there's something to pop
+    {
+        gSetStr("Pop", Stack:string(Stack:count())) #Pull the function from the stack and send it to the global string "StackPop", notice that this is not the value we checked, it's the string equivilent
+        Stack:setString(Stack:count(), "") #Erase the last value on the stack (the one we just took from it)
+        gSetNum("StackPop", 0) #Reset the value
+        gSetNum("StackSize", Stack:count()) #Update the stack size on the network
+    }
+    if(gGetStr("Call") != "") #If a call to another function went out
+    {
+        Stack:setString(Stack:count() + 1, Cmd) #Add the name of the *current* function to the stack
+        Cmd = gGetStr("Call") #Set the Cmd to read the new function
+        gSetStr("Cmd", Cmd) #Set the Cmd on the network
+        gSetStr("Call", "") #Reset the value
+        TimeOut = 0 #Reset the timout counter
+        Mode = 1 #Reset the mode
+        gSetNum("Mode", 1) #Reset the mode on the network
+        gSetNum("StackSize", Stack:count()) #Update the stack size on the network
+        gSetNum("CalledFunc", gGetNum("CalledFunc") + 1) #Tells modules that this was called upon by a Call line, not the user.
+    }
+    if(gGetStr("Return") != "" & Stack:count() > 1) #If there has been a return value (and there's something to return to) - all return values are considered strings and will be written to Cmd2
+    {
+        gSetStr("Cmd", Stack:string(Stack:count())) #Pull the function from the stack and set it as the command
+        Stack:setString(Stack:count(), "") #Erase the last value on the stack (the one we just took from it)
+
+        gSetStr("Cmd2", gGetStr("Return")) #Set the return value to Cmd2 for the module to read in
+        gSetStr("Return", "") #Reset the value
+        Mode = 0 #Reset the mode value so it doesn't timeout - the other modules won't know to look for the Cmd till the next iteration of the CPU when Mode is set to 1
+        gSetNum("Mode", 0) #Reset the mode on the network
+        gSetNum("StackSize", Stack:count()) #Update the stack size on the network
+        gSetNum("CalledFunc", gGetNum("CalledFunc") - 1) #Tells modules that this was called upon by a Call line, not the user.
+        if(gGetNum("CalledFunc") < 0) { gSetNum("CalledFunc", 0) } #Ensure the value never dips below 0
+    }
+
+    LCmd = Cmd
+    if(Cmd == "-endproc") { gSetNum("DisplayType", 0), gSetNum("Mode", 0), Stack = array() } #Be sure to handle this command at *all* times
+}

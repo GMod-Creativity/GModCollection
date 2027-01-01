@@ -7,6 +7,7 @@
 - Author: MoPaZoDoZ
 - Aliases: MoPaZoDoZ92
 - Steam Profile: https://steamcommunity.com/id/drunkcombine/
+- YouTube: https://www.youtube.com/@MoPaZoDoZ92
 
 ### Publication Info
 

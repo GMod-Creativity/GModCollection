@@ -57,7 +57,7 @@
 | holo lavalamp | \|PQG\| |
 | health bar | \<Unknown Author\> |
 | humans | \<Unknown Author\> |
-| iscooter (working now) | \<Unknown Author\> |
+| iscooter (working now) | MoPaZoDoZ |
 | turkey | Sodaplayer |
 | holo tree | \<Unknown Author\> |
 | Dads homer | \<Unknown Author\> |

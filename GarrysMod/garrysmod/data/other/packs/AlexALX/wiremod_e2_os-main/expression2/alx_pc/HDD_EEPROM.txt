@@ -1,0 +1,115 @@
+@name HDD EEPROM
+@inputs PlugSocket:wirelink InA Bank1:wirelink Bank2:wirelink Bank3:wirelink Bank4:wirelink
+@outputs EntID
+@persist HDD_BANK_SIZE HDD_SECTOR_SIZE HDD_SIZE HDD_BANK_MAX HDD_TYPE HDD_NAME:string
+@persist HDD_Banks:array HDD_IO:entity HDD_ID
+@trigger 
+#@model models/expression 2/cpu_controller.mdl
+
+#[
+    ALX Wiremod E2 PC
+    Created by AlexALX
+    -------------------
+    HDD Bios - Handle HDD Banks 
+    For Wire HDD EEPROM
+    
+    Difference between regular DHDD and EEPROM HDD:
+    - EEPROM stores data on the server inside "garrysmod\data\wireflash".
+    - EEPROM data is persistent on the SERVER and remains intact after respawn.
+    - DHDDs are dupable (can be saved and pasted with Advanced Duplicator 2).
+    
+    Limitation: Only ONE EEPROM HDD can be spawned per player!
+    Each HDD Bank uses a unique DriveID (maximum of 4 allowed in multiplayer).
+    
+    Warning!
+    EEPROM writes data directly to the server, which is slow (~34 minutes to write 1 MB). 
+    If the server crashes during this process, data corruption will occur. 
+    To ensure data is safely written, remove the entire EEPROM HDD and respawn it. 
+    This forces a data flush to the server disk.
+]#
+
+if (first()|duped()) {
+    
+#include "alx_pc/shared/_main_"
+
+local Table = gTable("hdd_eeprom",100)
+
+if (Table["exists",number]>0) {
+    error("EEPROM HDD Was already spawned!\nYou can't spawn more than one per player.")    
+}
+
+Table["exists",number] = Table["exists",number] + 1
+
+HDD_IO = getentity(InA)
+    
+HDD = wirelink()
+HDD_IO = noentity()
+
+# WARNING: all banks should have same capacity or it will not work properly!
+local Capacity = 256
+HDD_BANK_SIZE = Capacity*1024
+HDD_SECTOR_SIZE = 4
+HDD_BANK_MAX = 4
+
+HDD_TYPE = 0
+HDD_NAME = "Wire EEPROM" # vendor name
+
+PlugSocket["A",number] = entity():id()
+EntID = entity():id()
+
+function sendData() {
+    local Check = array()
+    HDD_Banks = array()
+    
+    local Capacity = HDD_BANK_SIZE/1024
+    for (I=1,HDD_BANK_MAX) {
+        local WEnt = ioGetInputWirelink("Bank"+I)
+        local Ent = WEnt:entity()
+        local IsNew = WEnt:hasOutput("Capacity")
+        local ID = Ent:id()
+        if (Ent:type()!="gmod_wire_hdd") { continue }        
+        if (IsNew) {
+            ID = WEnt["DriveID",number]
+            local Cap = WEnt["Capacity",number]
+            if (Cap<Capacity) { Capacity = Cap }
+        }
+        if (Check[ID,number]) { continue }
+        Check[ID,number] = 1
+        HDD_Banks:pushWirelink(WEnt)
+    }
+    HDD_BANK_SIZE = Capacity*1024
+    
+    HDD_SIZE = HDD_BANK_SIZE*HDD_Banks:count()
+
+    dsSendDirect("hddinit",HDD_IO,table(wirelink(),HDD_TYPE,HDD_ID,HDD_NAME,HDD_SIZE,HDD_BANK_SIZE,HDD_SECTOR_SIZE,HDD_Banks))
+}
+
+}
+
+if (~PlugSocket | dupefinished()) {
+    PlugSocket["A",number] = entity():id()
+}
+
+if (~InA) {
+    HDD_IO = getentity(InA)    
+}
+
+if (dsClk("sata_init") & (HDD_IO==noentity() | dsGetTable()[1,entity]==HDD_IO)) {
+    local Info = dsGetTable()
+    #HDD_IO = Info[1,entity]
+    HDD_ID = Info[3,number]
+    if (Info[2,number]==0) {
+        sendData()
+    } else {
+        timer("sendData",Info[2,number])
+    }
+}
+
+if (clk("sendData")) {
+    sendData()   
+}
+
+event removed(Resetting:number) {
+    local Table = gTable("hdd_eeprom",100)
+    Table["exists",number] = Table["exists",number] - 1        
+}

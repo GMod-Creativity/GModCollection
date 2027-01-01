@@ -1,0 +1,442 @@
+@name TETRIS
+@inputs KBD:wirelink INUSE:number INTERVAL:number RESET
+@outputs TEXT:string KICK:number
+@persist Init Field:array Collapse:array X Y Rot Bl Bag:array Play Score Falling CollapseY InUseMem StrafeRepeat Shapes:table
+@trigger all 
+
+KICK = 0
+
+# These would be constants if that was supported
+W = 10
+H = 20
+
+if (!Init | RESET | first() | duped()) {
+    Init = 1
+    InUseMem = 1
+    
+    function wait() {
+        Play = 0
+        TEXT = "TETRIS MACHINE\n\nv2"
+    }
+    wait()
+    
+    S_O   = array(vec2(0 ,  0), vec2(1 ,  0), vec2(1 ,  1), vec2(0 ,  1))
+    S_I   = array(vec2(0 ,  0), vec2(0 , -2), vec2(0 , -1), vec2(0 ,  1))
+    S_Z   = array(vec2(0 ,  0), vec2(-1,  0), vec2(0 ,  1), vec2(1 ,  1))
+    S_S   = array(vec2(0 ,  0), vec2(1 ,  0), vec2(0 ,  1), vec2(-1,  1))
+    S_L   = array(vec2(0 ,  0), vec2(0 , -1), vec2(0 ,  1), vec2(1 ,  1))
+    S_J   = array(vec2(0 ,  0), vec2(0 , -1), vec2(0 ,  1), vec2(-1,  1))
+    S_T   = array(vec2(0 ,  0), vec2(-1,  0), vec2(0 , -1), vec2(1 ,  0))
+    
+    Shapes = table(S_O, S_I, S_Z, S_S, S_L, S_J, S_T)
+    
+    StrafeRepeat = 0
+
+    function array randomSequence() {
+        # Returns array of numbers 1-7 in random order
+        # Fisher-Yates Shuffle
+        Seq = array(1, 2, 3, 4, 5, 6, 7)
+        N = Seq:count()
+        while (N > 0) {
+            # pick
+            I = floor(random() * N)
+            N -= 1
+
+            # swap
+            Temp = Seq:number(N+1)
+            Seq:setNumber(N+1, Seq:number(I+1))
+            Seq:setNumber(I+1, Temp)
+        }
+        return Seq
+    }
+    function number get(X, Y) {
+        return Field:number(X + (Y * W))
+    }
+    function set(X, Y, V) {
+        Field:setNumber(X + (Y * W), V)       
+    }
+    function setField() {
+        Field = array()
+        for (I = 0, (W - 1) * (H - 1)) {
+            Field:pushNumber(0)
+        }    
+    }
+    function number notOriginal() {
+        if (findCanQuery()) {
+            findInSphere(entity():pos(), 30)
+            F = findToArray()
+            Dis = 0
+            for (FI = 1, F:count()) {
+                if (F[FI, entity]:model():find("akeoutcar")) {
+                    Dis = 1
+                    break
+                }
+            }
+            if (!Dis) {
+                return 1
+            }
+        }
+        return 0
+    }
+    function number isFullRow(Y) {
+        for (I = Y * W, Y * W + W - 1) {
+            if (Field:number(I) != 1) {return 0}
+        }
+        return 1
+    }
+    T = gTable("tetrismachine", 1)
+    if (duped() && notOriginal() && !T["ginit", number]) {
+        TEXT += "\n\nOriginal code by Ru"+"dolf"
+    }
+    T["ginit", number] = 1
+    function number isEmptyRow(Y) {
+        for (I = Y * W, Y * W + W - 1) {
+            if (Field:number(I) == 1) {return 0}    
+        }
+        return 1
+    }
+    function array getRotated(Shape:array, Rot) {
+        New = array()
+        
+        for (B = 1, Shape:count()) {
+            Rotated = Shape[B,vector2]:rotate(Rot)
+            Rotated[1] = round(Rotated[1])
+            Rotated[2] = round(Rotated[2])
+            New:pushVector2(Rotated)       
+        }
+        
+        return New
+    }
+    function setPiece(X, Y, Rot, V) {
+        Shape = getRotated(Shapes[Bl,array], Rot)
+
+        for (B = 1, Shape:count()) {
+            set(X + Shape[B,vector2][1], Y + Shape[B,vector2][2], V)
+        }
+    }
+    function render() {
+        Shape = Shapes[Bag[Bag:count(), number],array]
+        
+        Out = ""
+        for (R = 0, H - 1) {
+            
+            if (!Play && (R == 7 || R == 10)) {
+                Out += 
+                "|--------------------|"
+            } elseif (!Play && (R == 8 || R == 9)) {
+                Out += R == 8 ? 
+                "|     GAME OVER      |" : 
+                "|    Press Enter     |"
+            } else {
+                Out += "|"
+                for (C = 0, W - 1) {
+                    Out += (Field:number(C + (R * W))) ? "[]" : "  "
+                }
+                Out += "|"
+            }
+            
+            if (R >= 1 && R <= 4) {
+                for (C = 0, 3) {
+                    Match = 0
+                    for (B = 1, Shape:count()) {
+                        if (Shape[B,vector2][1] + 2 == C && Shape[B,vector2][2] + 3 == R) {
+                            Match = 1
+                        }
+                    }
+                    if (Match) {
+                        Out += "[]"    
+                    } else {
+                        Out += "  "
+                    }
+                }
+            } elseif (R == 7) {
+                Out += "  Score "
+            } elseif (R == 8) {
+                ScS= Score+""
+                Out += "  " + ScS
+                Surp = 6 - ScS:length()
+                if (Surp) {
+                    for (Xt = 1, Surp) {
+                        Out += " "    
+                    }    
+                }
+            } else {
+                Out += "        "
+            }
+
+            Out += "\n"
+        }
+
+        TEXT = Out
+    }
+    function number strafe(LR) {
+        CanMove = 1
+        NewX = X + LR
+        for (B = 1, Shape:count()) {
+            BX = Shape[B,vector2][1] + NewX
+            BY = Shape[B,vector2][2] + Y
+            if (BX >= W | BX < 0 | get(BX, BY) == 1) {
+                CanMove = 0
+                break
+            }    
+        }
+        if (CanMove) {
+            return NewX
+        }
+        return -1
+    }
+    function dispense() {
+    
+        # Get piece from bag
+        Bl = Bag:popNumber()
+        # Generate new sequence once bag is empty
+        if (!Bag:count()) {
+            Bag = randomSequence()
+        }
+        
+        X = randint(4,5)
+        Y = 0
+        Rot = randint(2) * 90
+        
+        # check space
+        Shape = getRotated(Shapes[Bl,array], Rot)
+        for (B = 1, Shape:count()) {
+            if (get(Shape[B,vector2][1] + X, Shape[B,vector2][2] + Y) == 1) {
+                # game over
+                Bl = -1
+                Play = 0
+                break
+            }
+        }
+    }
+    function start() {
+        Play = 1
+        Score = 0
+        
+        # clear field
+        setField()
+
+        Bag = randomSequence()
+        dispense()
+        
+        Falling = INTERVAL - 1
+        CollapseY = 0
+        
+    }
+    function logic() {
+
+        if (!->KBD) {return}
+
+        if (INUSE || Play) {
+            interval(35)
+        }
+
+        if (INUSE) {
+            if (!InUseMem && !Play) {
+                InUseMem = 1
+                start()
+                return
+            }
+            InUseMem = 1
+        } else {
+            InUseMem = 0
+        }
+ 
+        if (!Play) {
+            if (KBD[0]) {
+                Starting = KBD[1] == 13 ? 1 : 0 # Start when ENTER is pressed
+                # clear keyboard buffer
+                while (KBD[0]) {KBD[0] = 0}
+                if (Starting) {start()}
+            }
+            return
+        }
+        
+        # ------------------------------
+
+        Refresh = 0
+
+        # clear existing piece
+        if (Bl >= 0) {
+            setPiece(X, Y, Rot, 0)
+        } else {
+            Y = 0
+        }
+if (Falling % 2 == 0) {
+            for (Chunk = 0, 4) {
+                if (CollapseY > 0) {
+                    for (C = 0, W - 1) {
+                        set(C, CollapseY, get(C, CollapseY - 1))    
+                    }
+                    CollapseY -= 1
+                    if (CollapseY == 0) {
+                        # see for more gaps
+                        Clean = 0
+                        for (R = H - 1, 0, -1) {
+                            if (isEmptyRow(R)) {
+                                Clean = R    
+                            } else {
+                                if (Clean) {
+                                    CollapseY = Clean
+                                    break     
+                                }
+                            }
+                        }
+                        if (CollapseY == 0) {
+                            dispense()
+                        }
+                        Refresh = 1
+                        break
+                    }
+                }
+            }
+        }
+        
+        # get current shape
+        Shape = getRotated(Shapes[Bl,array], Rot)
+        
+        # read keys from buffer
+        while (KBD[0]) {
+            Key = KBD[1]
+            KBD[0] = 0
+            
+            if (Key == 13) {reset()}
+            
+            # Leave with E
+            if (Key == 101) {KICK = 1}
+            
+            # UP ARROW
+            if (Key == 17) {
+                # Exception: No rotation for square block
+                if (Bl == 1) {continue}
+                
+                NewRot = (Rot + 90) % 360
+                NewShape = getRotated(Shapes[Bl,array], NewRot)
+                
+                TX = X
+                for (T = 1, 6) {
+                    CanRotate = 1
+                    for (B = 1, NewShape:count()) {
+                        BX = NewShape[B,vector2][1] + TX
+                        BY = NewShape[B,vector2][2] + Y
+                        if (BX >= W | BX < 0 | BY >= H | get(BX, BY) == 1) {
+                            CanRotate = 0
+                            break
+                        }
+                    }
+                    if (CanRotate) {
+                        Rot = NewRot
+                        X = TX
+                        Refresh = 1
+                        Shape = NewShape
+                        break
+                    } else {
+                        TX = X + (T % 2 == 1 ? 1 : -1) * floor(T / 2)
+                    }
+                }
+            }
+
+            # LEFT AND RIGHT ARROW
+            if (Key == 19 | Key == 20) {
+                NewX = strafe(Key == 19 ? -1 : 1)
+                StrafeRepeat = -2
+                if (NewX != -1) {
+                    X = NewX
+                    Refresh = 1
+                }
+            }
+            
+        }
+        
+        Falling += 1
+        
+        # HOLD DOWN
+        if (KBD[50]) {
+            Falling += INTERVAL - 2
+        }
+        
+        # HOLD LEFT
+        if (KBD[51]) {
+            StrafeRepeat += 1
+            if (StrafeRepeat > 1) {
+                NewX = strafe(-1)
+                if (NewX != -1) {
+                    X = NewX
+                    Refresh = 1
+                }
+                StrafeRepeat = 0
+            }
+        # HOLD RIGHT
+        } elseif (KBD[52]) {
+            StrafeRepeat += 1
+            if (StrafeRepeat > 1) {
+                NewX = strafe(1)
+                if (NewX != -1) {
+                    X = NewX
+                    Refresh = 1
+                }
+                StrafeRepeat = 0
+            }
+        }
+        
+        if (Falling >= INTERVAL && Refresh == 0) {
+            Falling = 0
+            
+            NewY = Y + 1
+            CanMove = 1
+            for (B = 1, Shape:count()) {
+                if (Shape[B,vector2][2] + NewY >= H | get(Shape[B,vector2][1] + X, Shape[B,vector2][2] + NewY) == 1) {CanMove = 0}    
+            }
+
+            if (CanMove) {
+                Y += 1
+            } else {
+            
+                # apply to field
+                setPiece(X, Y, Rot, 1)
+
+                # clear full rows
+                Breaks = 0
+                for (R = H - 1, 0, -1) {
+                    if (isFullRow(R)) {
+                        Breaks += 1
+                        for (C = 0, W - 1) {
+                            set(C, R, 0)
+                        }
+                        CollapseY = max(CollapseY, R)
+                    }    
+                }
+                    
+                if (Breaks == 0) {
+                    dispense()
+                } else {
+                    Bl = -1
+                    Y = 0
+                    Score += array(40, 100, 300, 1200)[Breaks, number]
+                }
+
+            }
+            
+            Refresh = 1
+        }
+        
+        
+        if (Refresh) {
+            # draw piece
+            if (Bl >= 0) {setPiece(X, Y, Rot, 2)}
+            
+            # render out
+            render()
+        }
+        
+    }
+
+    Bl = 1
+
+}
+
+logic()
+
+----HOW TO USE----(do not copy/paste here to E2)
+arrow keys to move blocks
+ı dont know the wire linkages check the pics

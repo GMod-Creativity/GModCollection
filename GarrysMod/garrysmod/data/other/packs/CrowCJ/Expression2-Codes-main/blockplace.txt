@@ -1,0 +1,372 @@
+@name BlockPlacer
+@persist GridSize BoxSize Place Break Delay MaxRange Ready WeapCheck #SplitTimes
+@persist [Owner]:entity [BlockMdl SlopeMdl StairMdl Mat]:string Blocks:array Color:vector Alpha:number [Bound Materials]:table
+@outputs PITCH YAW
+@strict
+@trigger none
+
+propSpawnEffect(0)
+#In Grid formula
+#round( Pos / GridSize ) * GridSize + vec(0, 0, GridSize/2)
+#round( vec(X, Y, Z + GridSize/2)
+
+Owner  = owner()
+Blocks = array()
+
+findByClass("prop_physics")
+local Temp = findToArray()
+
+foreach (_:number, Ent:entity = Temp) {
+    if (Ent:owner() == Owner) { Blocks:pushEntity(Ent) }
+}
+YAW = 0
+Place = 0
+Break = 0
+GridSize = 47.5
+BoxSize  = 47.5
+MaxRange = 400
+#SplitTimes = 2
+Delay      = 0.1 #second
+
+BlockMdl = "models/hunter/blocks/cube1x1x1.mdl"
+SlopeMdl = "models/hunter/triangles/1x1x1.mdl"
+StairMdl = "models/hunter/misc/stair1x1.mdl"
+
+Materials = table(
+    array("brick", "brick/brick_model", vec(255,255,255), 255),
+    array("stone", "models/props_canal/rock_riverbed01a", vec(255,255,255), 255),
+    array("wood", "phoenix_storms/wood", vec(255,255,255), 255),
+    array("concrete", "models/props_debris/concretewall019a", vec(255,255,255), 255),
+    array("dirt", "models/props_wasteland/dirtwall001a", vec(255,255,255), 255),
+    array("metal", "phoenix_storms/Future_vents", vec(255,255,255), 255),
+    array("glass", "models/debug/debugwhite", vec(255), 50),
+    array("slope", "brick/brick_model", vec(255,255,255), 255),
+    array("stair", "brick/brick_model", vec(255,255,255), 255)
+    
+)
+
+Lookup = table(
+    "brick"     = 1,
+    "stone"     = 2,
+    "wood"      = 3,
+    "concrete"  = 4,
+    "dirt"      = 5,
+    "metal"     = 6,
+    "glass"     = 7,
+    "slope"     = 8
+)
+
+Default = 5
+Choice  = Default
+Mat   = Materials[Choice, array][2, string]
+Color = Materials[Choice, array][3, vector]
+Alpha = Materials[Choice, array][4, number]
+
+Mdl = BlockMdl
+
+holoCreate(1, vec(), vec(1.01), ang(0, 0, 0), vec4(Color, 25), Mdl)
+holoMaterial(1, Mat)
+#holoCreate(2, vec(), vec(0.1), ang(), vec(255), "models/editor/axis_helper_thick.mdl")
+holoCreate(2, vec(), vec(0.5), ang(), vec(255), "models/editor/axis_helper.mdl")
+holoAlpha(2, 0)
+holoMaterial(2, "debug/debugdrawflat")
+
+if (Owner:weapon():getClass() == "weapon_physcannon") {
+    timer("ready", 0.25, 1, function() {
+        Ready = 1
+        print(_HUD_PRINTCENTER, "BLOCKS READY")
+    })
+}
+WeapCheck = 0
+
+Bound = table(
+    48 = array(vec(-47.5/2,-47.5/2,-47.5/2),vec(47.5/2,47.5/2,47.5/2)),
+    96 = array(vec(-96.5/2,-96.5/2,-96.5/2),vec(96.5/2,96.5/2,96.5/2))
+)
+
+function vector entity:getAimOnGrid(GridSize:number) {
+    local Aim = This:aimPos()
+    local Ent = This:aimEntity()
+    local X = Aim:x() 
+    local Y = Aim:y()
+    local Z = Aim:z() + (GridSize/2) * Ent:isValid()
+    local Pos = vec(X, Y, Z)
+    
+    return round(Pos/GridSize) * GridSize
+}
+
+function number entity:press(Key:string) {
+    return changed(This:keyPressed(Key)) & This:keyPressed(Key)
+}
+
+#snapping
+#for each x/y/z axis, round(TheAxis / SnapResolution) * SnapResolution
+
+function number snap(Num:number, Res:number) {
+    return round(Num/Res) * Res
+}
+
+function vector getConstructPosOnEntity(Ent:entity, At:vector, SplitTimes:number) {
+    # toLocal, but using the bounding box position instead of pos()
+    local Pos = toLocal(At, ang(0), Ent:boxCenterW(), Ent:angles())
+
+    local Size = Ent:aabbSize()
+    local SnapSize = (Size / SplitTimes)
+
+    Pos[1] = snap(Pos[1], SnapSize[1])
+    Pos[2] = snap(Pos[2], SnapSize[2])
+    Pos[3] = snap(Pos[3], SnapSize[3])
+
+    # toWorld, but using the bounding box position instead of pos()
+    return toWorld(Pos, ang(0), Ent:boxCenterW(), Ent:angles())
+}
+
+function number isOverlapping1D(Plane1:vector2, Plane2:vector2) {
+    return Plane1:y() >= Plane2:x() & Plane2:y() >= Plane1:x()
+}
+
+function number isOverlapping3D(Box1:array, Box2:array) {
+    return isOverlapping1D(Box1[1, vector2], Box2[1, vector2]) & isOverlapping1D(Box1[2, vector2], Box2[2, vector2]) & isOverlapping1D(Box1[3, vector2], Box2[3, vector2])
+}
+
+event tick() {
+    PITCH = owner():eyeAngles():pitch()
+    YAW   = owner():eyeAngles():yaw()
+    try {
+        if (Owner:isAlive() & opcounter() < softQuota()) { 
+            if ((Owner:weapon():getClass() == "weapon_physcannon") & !WeapCheck) {
+            #if ((Owner:weapon():getClass() == "weapon_physgun") & !WeapCheck) {
+                WeapCheck = 1
+                timer("ready", 0.25, 1, function() {
+                    Ready = 1
+                    print(_HUD_PRINTCENTER, "BLOCKS READY")
+                })
+            }
+            elseif ((Owner:weapon():getClass() != "weapon_physcannon") & WeapCheck) {
+            #elseif ((Owner:weapon():getClass() != "weapon_physgun") & WeapCheck) {
+                WeapCheck = 0
+                Ready = 0
+                
+                holoPos(1, vec())
+                holoPos(2, vec())
+                holoAlpha(1, 0)
+                #holoAlpha(2, 0)
+            }
+        } else {
+            WeapCheck = 0
+            Ready = 0
+            
+            holoPos(1, vec())
+            holoPos(2, vec())
+            holoAlpha(1, 0)
+            #holoAlpha(2, 0)
+        }
+    
+        if (Ready) {
+            local AimEnt = owner():aimEntity()
+            local AimPos = owner():aimPos()
+            local AimNor = owner():aimNormal()
+            local Offset = Choice == 9 ? vec(0,0,-BoxSize/2) : vec()
+            local Calc = round(AimPos / GridSize) * GridSize + Offset
+            #local Calc   = AimPos + owner():aimNormal() * BoxSize/2
+
+            AimDist = AimPos:distance(owner():shootPos())
+
+            holoPos(2, Calc)
+            holoAlpha(1, 100)
+            #holoAlpha(2, 255)
+            #holoColor(2, vec(255*(AimDist/MaxRange), 255-255*(AimDist/MaxRange), 0))
+            
+            if (AimDist < MaxRange) {
+                local Aim = Calc
+                local P   = 0
+                local Y   = 0
+                local Pitch = owner():eyeAngles():pitch()
+                local Yaw = owner():eyeAngles():yaw()
+                
+                if (Pitch < -35) {
+                    P = 90
+                }
+                
+                if (Yaw >= 45 & Yaw < 135) {
+                    Y = 0
+                }
+                if (Yaw >= 0 & Yaw >= 135 | Yaw < 0 & Yaw < -135) {
+                    Y = 90
+                }
+                if (Yaw < 45 & Yaw >= -45) {
+                    Y = -90
+                }
+                if (Yaw < -45 & Yaw >= -135) {
+                    Y = 180
+                }
+                
+                if (Choice != 9) {
+                    holoAng(1, ang(0, Y, 90 + P))
+                } else {
+                    holoAng(1, ang(P, Y-90, 0))
+                }
+                                
+                if (!AimEnt | !AimEnt:owner() | AimEnt:owner() != Owner) {
+                    holoPos(1, Aim)
+                    holoColor(1, vec(255))
+                    holoMaterial(1, Mat)
+                } else {
+                    holoPos(1, AimEnt:boxCenterW() + AimNor*(BoxSize+(Choice == 9 ? -BoxSize/2 : 0)))
+                    holoColor(1, hsv2rgb(35*curtime()%360, 1, 1))
+                    holoMaterial(1, "models/wireframe")
+                }
+            }
+        }
+    } catch (Error:string) {
+        print(Error)
+    }
+}
+
+event keyPressed(Player:entity, Key:string, Down:number, _:string) {
+    if (Player != owner()) { exit() }
+    if (Key == "left" & Down) {
+        Choice -= (Choice > 1)
+    }
+    if (Key == "right" & Down) {
+        Choice += (Choice < Materials:count())
+    }
+    
+    if ((Key == "left" | Key == "right") & Down) {
+        Mat   = Materials[Choice, array][2, string]
+        Color = Materials[Choice, array][3, vector]
+        Alpha = Materials[Choice, array][4, number]
+        if (Choice == 8) {
+            Mdl = SlopeMdl
+        } elseif (Choice == 9) {
+            Mdl = StairMdl
+        } else {
+            Mdl = BlockMdl
+        }
+        holoModel(1,Mdl)
+        holoMaterial(1, Mat)
+        print(_HUD_PRINTCENTER, format("Block changed to: %s", Materials[Choice, array][1, string]))
+    }
+    
+    if (Ready) {
+        local AimPos = owner():aimPos()
+        local Calc = round(AimPos / GridSize) * GridSize
+        #local Calc   = AimPos + owner():aimNormal() * BoxSize/2
+        
+        if (owner():aimEntity():isValid() & owner():aimEntity():owner() == owner()) {
+            Calc = owner():aimEntity():boxCenterW() + owner():aimNormal() * (BoxSize)
+        }
+        
+        AimDist = owner():aimPos():distance(owner():shootPos())
+        
+        if (AimDist < MaxRange) {
+            local Aim = Calc
+            if (Key == "mouse_right" & Down & !Place) {
+                local Check = 0
+                    
+                local BoxMin = Owner:pos() + Owner:boxMin()
+                local BoxMax = Owner:pos() + Owner:boxMax()
+                local AimBoxMin = Aim + Bound[GridSize, array][1, vector]
+                local AimBoxMax = Aim + Bound[GridSize, array][2, vector]
+                    
+                if (!isOverlapping3D(array(vec2(BoxMin:x(), BoxMax:x()), vec2(BoxMin:y(), BoxMax:y()), vec2(BoxMin:z(), BoxMax:z())), array(vec2(AimBoxMin:x(), AimBoxMax:x()), vec2(AimBoxMin:y(), AimBoxMax:y()), vec2(AimBoxMin:z(), AimBoxMax:z())))) {
+                    Check = 1
+                }
+                
+                if (Check) {
+                    Place = 1
+                    timer("Place_delay", Delay, 1, function() { Place = 0 })
+                    
+                    try {
+                        local Mdl = Choice == 8 ? SlopeMdl : Choice == 9 ? StairMdl : BlockMdl
+                        
+                        local Block = propSpawn(Mdl, holoPos(1), holoAng(1), 1)
+                        if (Block) {
+                            if (Mat:length() > 0) { Block:setMaterial(Mat) }
+                            Block:setMass(50000)
+                            Block:setColor(Color)
+                            Block:setAlpha(Alpha)
+                            Block:propPhysicalMaterial("concrete")
+                            Block:propStatic(1)
+                            Blocks:pushEntity(Block)
+                        }
+                    } catch (_:string) {}
+                }
+            }
+    
+            if (Key == "mouse_left" & Down & !Break) {
+                Break = 1
+                timer("Break_delay", Delay, 1, function() { Break = 0 })
+                local Block = Owner:aimEntity()
+                foreach (ID:number, Ent:entity = Blocks) {
+                    if (Ent == Block) {
+                        Ent:propDelete()
+                        Blocks:remove(ID)
+                    }
+                }
+            }
+        }
+    }
+}
+
+event chat(E:entity, S:string, _:number) {
+    if (E == owner() & S[1] == ".") {
+        Last = S:explode(" ")
+
+        switch (Last[1, string]) {
+            case ".cls",
+            case ".clr",
+            case ".clear",
+                hideChat(1)
+                foreach (_:number, Block:entity = Blocks) {
+                    if (Block:isValid()) {
+                        Block:propDelete()
+                    }
+                }
+                #propDeleteAll()
+                Blocks:clear()
+                print(_HUD_PRINTCENTER, "Cleared All Spawned Props")
+                break
+            case ".done",
+                hideChat(1)
+                print(_HUD_PRINTCENTER, "E2 Deleted")
+                selfDestruct()
+                break
+#[
+            case ".bsize",
+                hideChat(1)
+                local Num = Last[2, string]:toNumber()
+                BoxSize = Num
+                if (BoxSize < GridSize) { GridSize = BoxSize }
+                BlockMdl = "models/sprops/cuboids/height" + format("%02d", BoxSize) + "/size_1/cube_" + BoxSize + "x" + BoxSize + "x" + BoxSize + ".mdl"
+                holoModel(1, BlockMdl)
+                print(_HUD_PRINTCENTER, format("Box Size changed to: %d", BoxSize))
+                break
+            case ".grid",
+                hideChat(1)
+                local Num = Last[2, string]:toNumber()
+                GridSize = Num
+                print(_HUD_PRINTCENTER, format("Grid Size changed to: %d", GridSize))
+                break
+]#
+            case ".block",
+                hideChat(1)
+                local Str = Last[2, string]
+                if (Lookup[Str, number]) {
+                    Choice = Lookup[Str, number]
+                }
+                if (Materials[Choice, array]) {
+                    Mat   = Materials[Choice, array][2, string]
+                    Color = Materials[Choice, array][3, vector]
+                    Alpha = Materials[Choice, array][4, number]
+                    print(_HUD_PRINTCENTER, format("Block changed to: %s", Materials[Choice, array][1, string]))
+                } else {
+                    print(_HUD_PRINTCENTER, "Block name is not found!")
+                }
+                break
+            default,
+                hint("No Command Found", 1)
+                break
+        }
+    }
+}

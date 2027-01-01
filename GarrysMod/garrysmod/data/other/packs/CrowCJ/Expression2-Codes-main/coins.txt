@@ -1,0 +1,112 @@
+@name Coins
+@inputs 
+@outputs OpsUsed
+@persist Props:array Coin:entity [Model Mat PhysM]:string Color:vector Mass Index Tick MaxCoin CurTick
+@trigger 
+@strict
+
+if (first()) {
+    function entity:stablized(Angle:angle, MulVector, MulAngVel) {
+        TarQ = quat(Angle)
+        CurQ = quat(This)    
+        Q = TarQ/CurQ     
+        V = This:toLocal(rotationVector(Q)+This:pos())
+        #Factors 150 and 12 can be adjusted to achieve best effect.
+        This:applyTorque((MulVector*V - MulAngVel*This:angVelVector())*This:inertia())
+    }
+    function entity:moveTo(Pos:vector) {
+        local EntPos = This:pos()
+        local DesPos = Pos
+        local Fin = DesPos - EntPos
+        local Mass = This:mass()
+        
+        This:applyForce((Fin*2 - This:vel() * 0.25)*Mass)
+    }
+    
+    propSpawnUndo(0)
+    
+    R = 3
+    H = 1
+    
+    holoCreate(1, entity():toWorld(vec(0, 0, H*6)), vec(R, R, H), entity():toWorld(ang()), vec(0, 255, 0), "hq_tube")
+    holoMaterial(1, "models/debug/debugwhite")
+    holoParent(1, entity())
+    
+    holoCreate(2, entity():toWorld(vec(0, 0, 0)), vec(R-0.5, R-0.5, 1), entity():toWorld(ang()), vec(0), "hq_cylinder")
+    holoMaterial(2, "models/debug/debugwhite")
+    holoParent(2, entity())
+    
+    Model = "models/props_phx/games/chess/white_dama.mdl"
+    Model = "models/sprops/geometry/fdisc_18.mdl"
+   # Model = "models/sprops/cuboids/height12/size_1/cube_12x12x12.mdl"
+    Mat   = "models/shiny"
+    PhysM = "concrete"
+    Mass  = 5
+    Color = vec(200, 180, 0)
+    
+    MaxCoin = 20
+    
+}
+event tick() {
+    if (perf(50)) {
+        Start = maxquota()#Gives you the ops you have left
+        local CanSpawn = 0
+        
+        CurTick = systime()
+        
+        if (CurTick > Tick + 0.25) {
+            Tick = CurTick
+            CanSpawn = 1
+        }
+        
+        if (CanSpawn & propCanCreate()) {
+            Index++
+            if (Index > 10) {
+                Index = 1
+            }
+            entity():soundPlay(Index, 0, "buttons/button9.wav")
+            Pos = entity():pos() + entity():up()*60
+            #Ang = randvec():toAngle()
+            Ang = ang(0, 0, 0)
+            local Coin = propSpawn(Model, Pos, Ang, 0)
+    
+            Coin:noCollideAll(1)
+            Coin:makeSpherical(18/2)
+            Coin:propPhysicalMaterial(PhysM)
+            Coin:setMaterial(Mat)
+            Coin:setColor(Color)
+            Coin:setMass(Mass)
+            
+            R = 0.5
+            Dir = (entity():right() + entity():forward())*randvec(vec(-R, -R, 0), vec(R, R, 0)) + entity():up()
+            Mul = random(250, 500)
+            Coin:applyForce(Dir*Mul*Coin:mass())
+            
+            Props:pushEntity(Coin)
+            rangerFilter(Coin)
+        }
+        if (perf(50)) {
+            for (I = 1, Props:count()) {
+                local Coin = Props[I, entity]
+                Ranger = rangerOffset(100, Coin:pos() - vec(0, 0, 18/2+1), vec(0, 0, -1))
+                rangerFilter(Coin)
+                
+                if (Ranger:distance() < 25) {
+                    Coin:moveTo(Ranger:pos() + vec(0, 0, 25))
+                }
+                
+                Coin:applyAngForce((ang(-Coin:angles():pitch(), 0, -Coin:angles():roll())*25 + ang(0, 1000, 0) - Coin:angVel()*5)*Coin:inertia():length())
+            }
+        }
+        
+        if (Props:count() > MaxCoin) {
+            local Ent = Props[1, entity]
+            if (Ent:isValid()) {
+                Props:shiftEntity():propDelete()
+            } else {
+                Props:shift()
+            }
+        }
+        OpsUsed=Start-maxquota()
+    }
+}

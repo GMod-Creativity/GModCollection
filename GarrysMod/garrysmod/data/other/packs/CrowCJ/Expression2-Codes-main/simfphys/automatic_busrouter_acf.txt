@@ -1,0 +1,96 @@
+@name simfphys/automatic_busrouter_acf
+@inputs  Bus:entity
+@outputs Throttle Brake Steering NextPos:vector Yaw
+@persist 
+@strict
+@trigger none
+
+if (dupefinished()) { reset() }
+
+local Path = table(
+    "gm_construct_m3_350" = table(
+        #vec(3410,1407,-13272),vec(6196,1406,-13272),vec(6480,1520,-13272),vec(6659,1788,-13272),vec(6670,6540,-13272),vec(6508,6940,-13272),vec(6234,7259,-13272),vec(5827,7433,-13272),vec(2222,7393,-13272),vec(1836,7565,-13272),vec(1737,8041,-13272),vec(1758,11992,-13272),vec(1519,12422,-13272),vec(1094,12791,-13272),vec(-12823,12869,-13272),vec(-14366,12864,-13272),vec(-14671,12603,-13272),vec(-14865,12029,-13272),vec(-14874,3640,-13272),vec(-14887,1927,-13272),vec(-14633,1504,-13272),vec(-14073,1383,-13272)
+        vec(-6534,5500,-12764),vec(-7672,5503,-12764),vec(-10653,5518,-12764),vec(-13761,5532,-12764),vec(-14054,5421,-12764),vec(-14261,5261,-12764),vec(-14407,4843,-12764),vec(-14379,4479,-12764),vec(-14230,4148,-12764),vec(-13933,3869,-12764),vec(-13440,3664,-12764),vec(-12849,3673,-12764),vec(-8580,3775,-12764),vec(-4597,3808,-12764),vec(-2744,3789,-12570),vec(-1368,3803,-12508),vec(-148,3808,-12508),vec(1400,3822,-12626),vec(2512,3849,-12764),vec(3942,3864,-12764),vec(5387,3875,-12764),vec(7415,3881,-12764),vec(9570,3681,-12764),vec(10106,3519,-12764),vec(10707,3515,-12764),vec(10978,3621,-12764),vec(11185,3831,-12764),vec(11355,4171,-12764),vec(11303,4553,-12764),vec(11045,4924,-12764),vec(10273,5163,-12764),vec(9294,5209,-12764),vec(3900,5127,-12764)
+    )
+)
+
+local Stop_Time = 10
+local Stops = table(
+    "gm_construct_m3_350" = table(
+        vec(3410,1407,-13272),vec(-12823,12869,-13272)
+    )
+)
+
+holoCreate(1,entity():pos()+vec(0,0,100),vec(5,1,1))
+holoCreate(2,holoEntity(1):toWorld(vec(24,0,0)),vec(1.2))
+holoColor(2, vec(0,255,0))
+holoParent(1,entity())
+holoParent(2,1)
+
+function table entity:closestPosition(Table:table) {
+    if (Table:count() <= 0 | !This:isValid()) { exit() }
+    local Closest = vec()
+    local MinDist = _INF
+    local Index   = 0
+    for (I = 1, Table:count()) {
+        local Pos      = Table[I,vector]
+        local Distance = This:pos():distance(Pos)
+        if (Distance < MinDist) {
+            MinDist = Distance
+            Closest = Pos
+            Index   = I
+        }
+    }
+    
+    return table(Index, Closest)
+}
+local GetInfo = Bus:closestPosition(Path[map(),table])
+Bus["Next",vector] = GetInfo[2,vector]
+Bus["Indx",number] = GetInfo[1,number]
+Bus["Stop",number] = 0
+#printTable(Bus:getConnectedEntities())
+print(Bus["Next",vector])
+
+event tick() {
+    if (Bus:isValid()) {
+        local Speed    = toUnit("km/h",Bus:vel():length())
+        local Next     = Bus["Next",vector]
+        local Index    = Bus["Indx",number]
+        local Distance = Bus:pos():distance(Next)
+        local CalcAng  = (Next-Bus:pos()):normalized():toAngle()
+                
+        if (Distance <= (200) & !Bus["Stop", number]) {
+            local Stops = Stops[map(),table]
+            for (I = 1, Stops:count()) {
+                if (Next == Stops[I,vector] & !Bus["Stop",number]) {
+                    Bus["Stop",number] = 1
+                    timer(Stop_Time,function() {
+                        Bus["Stop",number] = 0
+                        Index = Index + 1
+                    })
+                    break
+                }
+            }
+            Index = Index + 1
+        }
+        holoAng(1,ang(0,CalcAng:yaw(),0))
+        
+        Yaw            = Bus:toLocal(CalcAng):yaw()/180
+        local Steer    = -Yaw
+        
+        local M = Index+1
+        if (M > Path[map(),table]:count()) { M = 1 }
+        if (Bus:pos():distance(Next) > Bus:pos():distance(Path[map(),table][M,vector]) & abs(CalcAng:yaw()) > 120) {
+            Index = Index + 1
+        }
+        
+        if (Index > Path[map(),table]:count()) { Index = 1 }
+        Bus["Next",vector] = Path[map(),table][Index,vector]
+        Bus["Indx",number] = Index
+        
+        Throttle = !Bus["Stop",number]
+        Steering = Steer * (abs(Steer) < 0.986)
+        NextPos  = Next
+        Brake    = Bus["Stop",number] + (Distance < 3000 & Speed > 40) + (Distance < 2000 & Speed > 30)+ (Distance < 500 & Speed > 20)
+    }
+}

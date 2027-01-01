@@ -1,0 +1,106 @@
+@name SelfExplode
+@inputs 
+@outputs 
+@persist [Seat Prop]:entity Launch Force Mdl:string Desination:vector
+@trigger 
+@strict
+
+if (first()) {
+    Mdl = "models/nova/chair_plastic01.mdl"
+    
+    Launch = 0
+    Force = 0
+    
+    propSpawnUndo(0)
+}
+
+function entity:stablized(Angle:angle, MulVector:number, MulAngVel:number) {
+    TarQ = quat(Angle)
+    CurQ = quat(This)    
+    Q = TarQ/CurQ     
+    V = This:toLocal(rotationVector(Q)+This:pos())
+    #Factors 150 and 12 can be adjusted to achieve best effect.
+    This:applyTorque((MulVector*V - MulAngVel*This:angVelVector())*This:inertia())
+}
+    
+function number entity:press(Key:string) {
+    return changed(This:keyPressed(Key)) & This:keyPressed(Key)
+}
+    
+function vector launch() {
+    local AimPos = owner():eyeTrace():pos()
+    Seat = seatSpawn(Mdl, owner():boxCenterW() + owner():vel()*tickInterval(), owner():eyeAngles() + ang(0, -90, 0), 0)
+    Seat:setTrails(16, 256, 10, "trails/smoke", vec(255), 255)
+    Seat:propDraw(0)
+    Seat:use()
+    
+    holoCreate(1, Seat:toWorld(vec(0, 0, 24)), vec(1), Seat:angles(), vec(255), "models/props_c17/FurnitureWashingmachine001a.mdl")
+    holoParent(1, Seat)
+    
+    Prop = propSpawn("models/sprops/rectangles/size_1/rect_3x3x3.mdl", Seat:pos(), Seat:angles(), 0)
+    Prop:propPhysicalMaterial("ice")
+    Prop:propGravity(0)
+    Prop:propDrag(0)
+    Prop:propDraw(0)
+    Prop:setMass(50000)
+    Seat:parentTo(Prop)
+    
+    Filter = array(Prop, Seat)
+    
+    rangerFilter(Filter)
+    rangerPersist(1)
+    Force = 10
+    return AimPos
+}
+
+interval(50)
+
+event chat(Player:entity, Message:string, Team:number) {
+    if (Player == owner() & !Launch) {
+        local Last = Message:explode(" ")
+        local Prefix = Last[1, string]
+        if (Prefix == ".launch") {
+            hideChat(1)
+            Desination = launch()
+            
+            Launch = 1
+        }
+    }
+}
+
+event keyPressed(Player:entity, Key:string, Down:number, _:string) {
+    if (Player == owner() & Key == "g" & Down & !Launch) {
+        Desination = launch()
+        
+        Launch = 1
+    }
+}
+
+if (Launch) {
+    local Ranger = rangerOffset(1000, Prop:pos(), Desination - Prop:pos())
+    Force = 1
+    
+    if (Prop:isValid()) {
+        Prop:applyForce((Desination - Prop:pos() - Prop:vel()*0.25)*Prop:mass()*Force)
+        
+        Prop:stablized((Desination - Prop:pos()):toAngle(), 250, 25)
+        
+        if (Seat:pos():distance(Desination) < 70 | Ranger:distance() < 70) {
+            Prop:propFreeze(1)
+            Launch = 0
+            timer("explode", 100)
+        }
+    }
+}
+
+if (clk("explode")) {
+    #local Prop = propSpawn("models/props_phx/mk-82.mdl", Seat:pos(), ang(), 0)
+    local Prop = propSpawn("models/props_phx/misc/potato_launcher_explosive.mdl", Seat:pos(), ang(), 0)
+    Prop:propBreak()
+    Seat:killPod()
+    timer("actual", 200)
+}
+
+if (clk("actual")) {
+    propDeleteAll()
+}

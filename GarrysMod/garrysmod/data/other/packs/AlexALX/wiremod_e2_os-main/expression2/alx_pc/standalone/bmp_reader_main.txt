@@ -1,0 +1,222 @@
+@name Standalone BMP Reader Multithreaded Main Process
+@outputs BmpPercent BmpThreads BmpRenderTime BmpRenderRealTime 
+@outputs BmpStep:number BmpMaxSteps:number BmpDrew:number
+@outputs BmpError:string BmpWarning:string BmpCurrentStep:string BmpCurrentStepText:string
+@persist SizeLimit NoKeepAR MaxThreads BmpInitFunc:function BMPMulti:table
+@strict
+
+#[
+    BMP Reader - Multithreaded
+    Created by AlexALX (c) 2018
+    -------------------
+    BMP Parser, specifications:
+    - Max resolution is up to 512x512 (DS limitation) or 1024x1024 (Quad Digital Screen)
+    - Support most common bmp files (32/24/8/4 bits and monochrome, including RGB444/RGB555/RGB565)
+    - Support OS/2 BMP files
+    - Support RLE Compression
+    - Support "flip row order" function
+    - Slow, but multithreaded
+    
+    Usage:
+    - Spawn one BMP Main Process E2 (this file)
+    - Connect this E2 to Digital Screen (this is not EGP screen! located in Wire -> Visuals -> Screens -> Digital Screen)
+    - Or connect "DS" input to Quad Digital Screen E2 VirtualScreen output (this is custom device dupe)
+    - Spawn two or more BMP Sub Process E2's for multithread
+    
+    Chat commands:
+    !bmp http://url_with_bmp_file - open bmp file
+    Note: long url may be cut, use input LongURL instead for such case (via string value) 
+    !bmpfile filename.bmp.txt - open bmp file from a garrysmod/data/e2files/ folder, file extension must be renamed to .txt
+    !bmpabort - abort rendering
+    !bmpsize - set maximum image dimensions before scaling (1 to 512 for DS, 1024 for Quad DS)
+    !bmpkeepar - set image Aspect Ratio mode (0 or 1)
+    
+    If you have own web server with PHP, then you can place 
+    img2bmp.php from https://github.com/AlexALX/wiremod_e2_os/blob/master/php/img2bmp.php
+    and then use it to convert any image to BMP (with auto resize) in url:
+    http://path_to_file/img2bmp.php?http://any_image_path/image.jpg
+    
+]#
+
+#include "alx_pc/standalone/includes/imagereader"
+#include "alx_pc/standalone/bmp_reader/_init_"
+
+if (first()|duped()) {
+    
+    BmpInitFunc = function() {
+        local Data = BmpData["data",string]
+        
+        local I = BmpData[8,number]
+        
+        local Width = BmpData[3,number]
+        local Height = BmpData[4,number]
+        
+        local Bytes = BmpData[10,number]
+        local Data = Data:sub(I,I+Bytes-1)
+        
+        local Max = Data:length()
+        
+        local BitCount = BmpData[26,number]
+        
+        if (BmpData["MULTI_INIT",number] > 0) {            
+            local ChildE2s = BmpData["MULTI_E2_COUNT",number]
+            if (BmpData["MULTI_INIT",number] == 1) {
+                BmpData["MULTI_E2",table] = BMPMulti["MULTI_E2",table]
+                ChildE2s = BmpData["MULTI_E2",table]:count()
+                
+                if (MaxThreads>0 & ChildE2s > MaxThreads) { ChildE2s = MaxThreads }
+                if (ChildE2s>Height) { ChildE2s = Height }
+                
+                BmpThreads = ChildE2s
+                
+                BmpData["MULTI_E2_COUNT",number] = ChildE2s
+                BmpData["MULTI_INIT",number] = 2
+                BmpData["LastIndex",number] = -1
+            }
+            if (!ChildE2s) {
+                BmpWarning = "No child e2 spawned, using main thread."
+                print(_HUD_PRINTTALK,"Warning: "+BmpWarning)
+                
+                BmpThreads = 1
+                
+                bmpInitSingleDraw()                
+            } else {
+                #local Lines = (Width > Height ? Width : Height)
+                local SubLines = ceil(Height / ChildE2s)
+                if (SubLines==0) { SubLines = 1 }
+                local LineDiff = (SubLines * ChildE2s - Height)
+                local StartLine = BmpData["StartLine",number]
+                local C = BmpData["C",number]
+                BmpData["Y",number] = 0
+                
+                local RowBytes = ceil(Width * BmpData[21,number]) + BmpData[13,number]
+                
+                while(perf(80)) {
+                    if (C>ChildE2s) {
+                        break
+                    }
+                    if (LineDiff > 0 & C==ChildE2s) {
+                        SubLines -= LineDiff
+                    }
+                    BmpDataClone = BmpData:clone()
+                    
+                    BmpDataClone["ThreadIndex",number] = C
+                    
+                    BmpDataClone[7,number] = Height-StartLine
+                    if (BmpData[20,number]==1) { BmpDataClone[7,number] = BmpDataClone[7,number] - 1 }
+                     
+                    local FileOffset = StartLine * RowBytes + BmpData[8,number]
+                    BmpDataClone[8,number] = FileOffset
+                    
+                    local FullBlockBytes = SubLines * RowBytes
+                    
+                    local FileRemainder = BmpData["size",number] - FileOffset
+                    if (FullBlockBytes > FileRemainder) {
+                        FullBlockBytes = FileRemainder
+                    }
+                    
+                    BmpDataClone[10,number] = FullBlockBytes
+
+                    BmpDataClone["max",number] = SubLines            
+                    
+                    dsSendDirect("BMP_MULTI_START",BmpData["MULTI_E2",table][C,wirelink]:entity(),BmpDataClone)   
+                    StartLine += SubLines
+                    C++
+                }
+                if (C<=ChildE2s) {
+                    BmpData["C",number] = C
+                    BmpData["StartLine",number] = StartLine
+                    timer("bmp",1)
+                } else {
+                    timer("bmp_stage",100)
+                }
+            }
+            return
+        }
+        
+        BMPMulti = table()
+        BMPMulti["MULTI_E2",table] = table()
+        BMPMulti["BMP_STOP",number] = 0
+        
+        BmpData["MULTI_E2_COUNT",number] = 0
+        BmpData["MULTI_DONE",number] = 0
+        BmpData["MULTI_INIT",number] = 1
+        BmpData["C",number] = 1
+        BmpData["StartLine",number] = 0
+        dsSend("BMP_MULTI_INIT","BMP_SUB",table(BMPMulti,entity()))
+            
+        timer("bmp",50)        
+    }
+    
+    Command = "!bmp"
+    
+    ExtWarning = "File extension must be changed to .txt!\nOr file will not load."
+    
+    Funcs = table()
+    
+    Funcs["readerAbort", function] = function() {
+        print(_HUD_PRINTTALK,"BMP rendering canceled.")     
+        stopAllTimers()
+        #dsSend("BMP_MULTI_STOP","BMP_SUB",entity())
+        BMPMulti["BMP_STOP",number] = 1
+    }
+    
+    Funcs["readerLoad", function] = function(Body:string, Size:number, Path:string) {
+        
+        BMPMulti["BMP_STOP",number] = 1
+        stopAllTimers()
+        
+        #dsSend("BMP_MULTI_STOP","BMP_SUB",entity())        
+        bmpInit(Body, Size, SizeLimit, NoKeepAR)
+        bmpInitCallback(BmpInitFunc)
+        bmpSetDS(DS)
+        bmpRun()
+    }
+    
+    Funcs["readerCheck", function] = function() {
+        return checkScreen(DS)
+    }
+    
+    Funcs["readerError", function] = function(Error:string, Path:string) {
+        print(_HUD_PRINTTALK, Error)
+    }
+
+    BmpPercent = 0
+    MaxThreads = 0 # maximum threads, 0 - unlimited (may crash)
+}
+
+if (clk("bmp_stage")) {
+    local ChildE2s = BmpData["MULTI_E2_COUNT",number]
+    local PercentT = 0
+    for (I = 1, ChildE2s) {
+        PercentT += BmpData["MULTI_E2",table][I,wirelink]["BmpPercent",number]
+    }
+    PercentT = PercentT / ChildE2s
+    BmpPercent = round(PercentT,2)
+    timer("bmp_stage",100)
+    exit()   
+}
+
+#[
+if (dsClk("BMP_MULTI_INIT")) {
+    local Count = BmpData["MULTI_E2",table]:count()
+    if (MaxThreads>0 & Count >= MaxThreads) { exit() }
+    local Height = BmpData[4,number]
+    if (Count>=Height) { exit() }
+    BmpData["MULTI_E2",table]:pushWirelink(dsGetWirelink())
+    exit()
+}]#
+
+if (dsClk("BMP_MULTI_FINISH")) {
+    BmpData["MULTI_DONE",number] = BmpData["MULTI_DONE",number]+1
+    if (BmpData["MULTI_DONE",number] == BmpData["MULTI_E2",table]:count()) {
+        bmpFinish()
+        stopAllTimers()
+    }
+    exit()
+}
+
+if (last()) {
+    #dsSend("BMP_MULTI_STOP","BMP_SUB",entity())
+    BMPMulti["BMP_STOP",number] = 1
+}

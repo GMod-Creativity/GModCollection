@@ -1,0 +1,190 @@
+@name ALX OS Boot menu
+
+#[
+	ALX Wiremod E2 OS
+	Created by AlexALX
+	-------------------
+	Boot menu GUI and handler
+	For now without multiple OS support
+]#
+
+ALXOS_INCLUDED = 0
+#include "alx_pc/gpu/_draw_"
+#include "alx_pc/gpu/alxos/_prog_"
+
+function bootDrawFunc() {
+    InitDrawLine = function(Msg:string) {}
+    if (EGP:entity():isValid()) {
+        InitDrawLine = function(Msg:string) {
+            EGP:egpText(LAST_I,Msg,vec2(BIOS_X,LAST_Y))
+            EGP:egpColor(LAST_I,168,168,168,255) LAST_I++
+            LAST_Y += 20
+            InitLines++
+        }
+        InitMaxLines = 25
+        InitDrawMode = "egp"
+    } elseif (CS:entity():isValid()) {
+        InitDrawLine = function(Msg:string) {
+            csScreenWrite(0,InitLines,Msg,666)
+            InitLines++
+        }
+        InitMaxLines = CsMaxLines-1
+        InitDrawMode = "console"
+    } else {
+        dsInit(DSContainer, 256, 256)
+        dsSetFont(dsFont5x7())
+        InitDrawLine = function(Msg:string) {
+            local Lines = Msg:explode("\n"):count()
+            dsDrawTextStart(0,InitLines*DsFontLineHeight,Msg, vec(168))
+            InitLines += Lines
+        }
+        InitMaxLines = ceil(256 / DsFontLineHeight)
+        InitDrawMode = "ds"
+    }
+}
+
+function alxos_boot_init(Name:string) {
+    initClear()
+    bootDrawFunc()
+    
+    local Info = dsGetTable()
+    
+    if (InitDrawMode!="egp") {
+        initDrawLine("Loading the operating system:")
+        initDrawLine(Name)
+        GpuData[2,number] = 5
+    } else {
+    
+        LAST_Y+=30
+        
+        EGP:egpText(LAST_I,"Please select the operating system to start:",vec2(BIOS_X,LAST_Y))
+        EGP:egpColor(LAST_I,168,168,168,255) LAST_I++ LAST_Y+=40
+        
+        EGP:egpBox(LAST_I,vec2(4,LAST_Y),vec2(432,20))
+        EGP:egpColor(LAST_I,168,168,168,255) LAST_I++
+        
+        EGP:egpText(LAST_I,Name,vec2(BIOS_X,LAST_Y))
+        EGP:egpColor(LAST_I,0,0,0,255) LAST_I++ LAST_Y+=40
+        
+        EGP:egpText(LAST_I,"Use the up and down arrow keys to move the highlight.",vec2(BIOS_X,LAST_Y))
+        EGP:egpColor(LAST_I,168,168,168,255) LAST_I++ LAST_Y+=20
+        
+        EGP:egpText(LAST_I,"Press Enter to choice.",vec2(BIOS_X,LAST_Y))
+        EGP:egpColor(LAST_I,168,168,168,255) LAST_I++ LAST_Y+=20
+        
+        EGP:egpText(LAST_I,"Seconds until highlighted choice will be started automatically:",vec2(BIOS_X,LAST_Y))
+        EGP:egpColor(LAST_I,168,168,168,255) LAST_I++
+    
+        GpuData[1,number] = LAST_I
+        GpuData[2,number] = 1
+        EGP:egpText(LAST_I,"5",vec2(480,LAST_Y))
+        EGP:egpColor(LAST_I,168,168,168,255) LAST_I++
+        
+    }
+    
+    KeyHandler = "alxos_boot_key"
+    DsHandler = "alxos_boot_ds"
+    
+    runCmd("alxos_boot_post",1000)
+}
+
+function alxos_boot_ds(Name:string) {
+    if (Name=="alxos_msg") {
+        local Typ = dsGetType()
+        if (Typ=="string") {
+            "alxos_msg"(dsGetString())  
+        } else {
+            local Info = dsGetArray()
+            "alxos_msg"(Info[2,string])
+            "alxos_msgup_stage"(Info[1,string])  
+        } 
+    } elseif (Name=="alxos_msgup") {
+        local Info = dsGetArray()
+        "alxos_msgup_stage"(Info[1,string])
+        if (Info[2,string]!="") {
+            "alxos_msgup"(Info[2,string])
+        }
+    } elseif (Name=="alxos_fail") {
+        "alxos_fail"(dsGetString())  
+    } elseif (Name=="alxos_runprog") {
+        local Info = dsGetTable()
+        if (ALXOS_PROGS:exists(Info[1,string])) {
+            Info[1,string](Info)   
+        } else {
+            "alxos_fail"("Function "+Info[1,string]+" is missing. Press F1 to reboot.")
+        }
+    }  
+}
+
+function alxos_boot_run() {
+    stoptimer("cmd")
+    egpClear()
+    GpuData[1,table] = table()
+    GpuData[2,number] = 0
+    dsSendDirect("alxos_init",E2_CPU,0)
+}
+
+function alxos_boot_key(Key:string,Pressed) {
+    if (!Pressed) { return }
+    if (Key=="enter") {
+        alxos_boot_run() 
+    }
+}
+
+function alxos_msg(Str:string) {
+    local Num = GpuData[2,number]
+    local Arr = Str:explode(NL)
+    for (I=1,Arr:count()) {   
+        GpuData[1,table][Num,array] = array(LAST_I,Arr[I,string])
+        GpuData[2,number] = Num+1
+        
+        initDrawLine(Arr[I,string])
+    }
+}
+
+function alxos_msgup(Str:string) {
+    local Num = GpuData[2,number]
+    local Item = GpuData[1,table][Num-1,array]
+    
+    InitLines--
+    initDrawLine(Item[2,string]+Str)
+}
+
+function alxos_msgup_stage(Str:string) {
+    if (InitDrawMode=="console") {
+        csScreenWrite(CsMaxChars-Str:length(),InitLines-1,Str,666)
+    } elseif (InitDrawMode=="ds") {
+        dsDrawTextStart(256-Str:length()*DsFontCharWidth,(InitLines-1)*DsFontLineHeight,Str, vec(168))
+    } else {    
+        EGP:egpText(LAST_I,Str,vec2(512-BIOS_X,LAST_Y-20))
+        EGP:egpAlign(LAST_I,2)
+        EGP:egpColor(LAST_I,168,168,168,255) LAST_I++
+    }
+}
+
+function alxos_fail(Str:string) {
+    #egpClear()
+    GpuData[1,table]:pushArray(array(LAST_I,Str))
+    initDrawLine(Str)
+    KeyHandler = "alxos_fail_key"
+}
+
+function alxos_fail_key(Key:string,Pressed) {
+    if (!Pressed) { return }
+    if (Key=="f1") {
+        reboot()
+    }
+}
+
+function alxos_boot_post() {
+    local ID = GpuData[1,number]
+    local Cur = GpuData[2,number]
+    
+    if (Cur==5) {
+        alxos_boot_run()
+    } else {
+        GpuData[2,number] = Cur+1
+        EGP:egpText(ID,(5-Cur):toString(),EGP:egpPos(ID))
+        runCmd("alxos_boot_post",1000)
+    }
+}

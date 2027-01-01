@@ -1,0 +1,190 @@
+@name ProjectileLauncher[Manual Aim]
+@inputs 
+@outputs Name:string
+@persist Mdl:string Drag Trail CanShoot Ps:array Target:entity HOLD
+@trigger 
+@strict
+
+function vector calcLaunchVector(Start:vector, Target:vector, AddHeight:number){
+    #Detailed version
+    # Height difference, positive if target is higher than start
+    local TargetHeight=Target:z()-Start:z()
+    
+    # Height at the maximum of the trajectory
+    local GetHeight = max(TargetHeight+3000,0)
+    
+    local PeakHeight= GetHeight + AddHeight
+    
+    # first assume we fire straight up, with start being at height 0
+    # Formula for peak height given upwards speed: `h_peak = v^2 / 2g`
+    # Solving for v gives `v = sqrt(2g*h_peak)`
+    local VerticalSpeed=sqrt(2*gravity()*PeakHeight)
+    
+    # This is the vertical speed we need to lauch at to reach the target peak height
+    # Formula for distance fallen given starting velocity and elapsed time: `h = v*t - 1/2 * g*t^2`
+    # Solving for t gives `t = (v+sqrt(v^2-2gh))/g`
+    local Airtime = (VerticalSpeed+sqrt((VerticalSpeed^2) - (2*gravity()*TargetHeight)))/gravity()
+    
+    #timer("dedonate", Airtime * 1000)
+    # This is the time we spend from launching to reaching the *height* of the target, using our vertical launch speed
+    # Note that how far we move horizontally during that time doesn't affect the result, so we can adjust horziontal speed indepentently
+    # Now use the airtime to calculate the horizonal launch velocity
+    local HorizontalDiff=vec2(Target-Start) # ignore z axis (height)
+    local HorizontalVel=HorizontalDiff/Airtime # cover the whole horizontal distance during the flight time
+    
+    # This is adjusted to the projectile moves the exact horizontal difference to the target in the time it needs to reach the target height
+    # So after the airtime, both height and horzontal position will be at the target, which means the projectile arrives perfectly 
+    # finally combine horizontal speed (2d vector), and vertical speed (1d "vector") into a 3d vector
+    return vec(HorizontalVel, VerticalSpeed)
+    
+    # Compact version
+    #local VerticalSpeed = sqrt(2*gravity()*AddHeight + max(Target:z() - Start:z(), 0))
+    #return vec(vec2(Target - Start)/(VerticalSpeed + sqrt(VerticalSpeed^2 - 2*gravity()*(Target:z() - Start:z()))/gravity()), VerticalSpeed)
+}
+
+holoCreate(1, entity():toWorld(vec(0, 0, 6)), vec(0.5, 0.5, 1), entity():toWorld(ang()), vec(255), "models/sprops/misc/alphanum/alphanum_arrow_b.mdl")
+holoParent(1, entity())
+holoMaterial(1, "debug/debugdrawflat")
+
+holoCreate(2, entity():toWorld(vec(0, 0, 72)), vec(1), entity():toWorld(ang(-90, 0, 0)))
+holoModel(2, "models/props_phx/box_amraam.mdl")
+holoParent(2, entity())
+
+propSpawnUndo(0)
+Ps     = array()
+
+Mdl   = "models/props_phx/misc/potato_launcher_explosive.mdl"
+Mdl   = "models/props_phx/mk-82.mdl"
+Mdl   = "models/props_phx/amraam.mdl"
+#Mdl   = "models/props_phx/misc/potato_launcher_explosive.mdl"
+#Mdl   = "models/props_phx/misc/flakshell_big.mdl"
+#Mdl   = "models/props_phx/torpedo.mdl"
+Drag  = 0
+Trail = 1
+CanShoot = 1
+
+HOLD = 0
+
+Target = _NO_ENTITY
+
+#entity():setPos(entity():pos() + vec(0, 0, 64))
+entity():propFreeze(1)
+
+#Target = findPlayerByName("Eno")
+#Target = owner()
+
+function entity:stablized(Angle:angle, MulVector:number, MulAngVel:number) {
+    TarQ = quat(Angle)
+    CurQ = quat(This)    
+    Q = TarQ/CurQ     
+    V = This:toLocal(rotationVector(Q)+This:pos())
+    #Factors 150 and 12 can be adjusted to achieve best effect.
+    This:applyTorque((MulVector*V - MulAngVel*This:angVelVector())*This:inertia())
+}
+
+event keyPressed(Player:entity, Key:string, Down:number, _:string) {
+    if (Player == owner() & Key == "mouse_left") {
+        HOLD = Down
+    }
+    #if (Player == owner() & Key == "g" & Down) {
+        
+#[
+        if (propCanCreate() & CanShoot) {
+            CanShoot = 0
+            timer("r", 0.1, 1, function() { CanShoot = 1 })
+            local Init     = entity():toWorld(vec(12, 0, 96))
+            #local Distance = Init:distance(Player:aimPos())
+            
+            P = propSpawn(Mdl, Init, entity():toWorld(ang(-90, 0, 0)), 0)
+            #P:propNotSolid(1)
+            #P:makeSpherical(10)
+            P:setMass(50)
+            P:propDrag(Drag)
+            if (Trail & (trailsLeft() > 0)) {
+                #P:setTrails(128, 0, 3, "trails/laser", hsv2rgb(curtime() * 25 % 360, 1, 1), 255)
+                P:setTrails(0, 128, 0.5, "trails/smoke", vec(255), 255)
+            }
+            local Calc = calcLaunchVector(Init, Player:aimPos() + vec(sinr(curtime() * random(0, 10)) * random(50, 250), cosr(curtime() * random(0, 10)) * random(50, 250), 3), 5000)
+            entity():setAng(Calc:toAngle() + ang(90, 0, 0))
+            P:applyForce(Calc * P:mass())
+            #trackCollision(P, function(This:entity, _:entity, _:collision){ This:propBreak() })
+            
+            Ps:pushEntity(P)
+        }
+    }
+]#
+}
+
+event tick() {
+    if (propCanCreate() & CanShoot & HOLD) {
+        CanShoot = 0
+        timer("r", 0.25, 1, function() { CanShoot = 1 })
+        local Init     = entity():toWorld(vec(12, 0, 96))
+        #local Distance = Init:distance(Player:aimPos())
+        
+        P = propSpawn(Mdl, Init, entity():toWorld(ang(-90, 0, 0)), 0)
+        trackCollision(P, function(Ent:entity, _:entity, _:collision) {
+            timer(0.15, function() {
+                if (Ent:isValid()) {
+                    #Ent:propBreak()
+                }
+            })
+        })
+        #P:propNotSolid(1)
+        #P:makeSpherical(10)
+        P:setMass(200)
+        P:propDrag(Drag)
+        #P:propGravity(0)
+        if (Trail & (trailsLeft() > 0)) {
+            #P:setTrails(128, 0, 3, "trails/laser", hsv2rgb(curtime() * 25 % 360, 1, 1), 255)
+            P:setTrails(0, 128, 3, "trails/smoke", vec(255), 255)
+        }
+        local Dist = 30000/(owner():aimPos() - entity():pos()):length()
+        local Calc = calcLaunchVector(Init, owner():aimPos() + vec(sinr(curtime() * random(0, 10)) * random(50, 100), cosr(curtime() * random(0, 10)) * random(50, 100), 0), Dist)
+        entity():setAng(Calc:toAngle() + ang(90, 0, 0))
+        if (Target:isValid()) {
+            P:applyForce(P:forward() * P:mass() * 1500)
+            P:applyForce(vec(0, 0, gravity()) * P:mass() * _TICKINTERVAL)
+        } else {
+            P:applyForce(Calc * P:mass())
+        }
+        #trackCollision(P, function(This:entity, _:entity, _:collision){ This:propBreak() })
+        
+        Ps:pushEntity(P)
+    }
+    
+    if (Ps:count() > 0) {
+        foreach (K:number, P:entity = Ps) {
+            if (P:isValid()) {
+                if (Target:isValid() & Target:isAlive()) {
+                    let Dist = Target:pos():distance(P:pos())
+                    P:applyForce(P:forward() * P:mass() * (Dist/50))
+                    P:stablized((Target:pos() + Target:vel() * _TICKINTERVAL * 1.5 - P:pos() - P:vel() * _TICKINTERVAL):toAngle(), 500, 20)
+                    
+                    #P:applyForce((Target:pos() + Target:vel() * tickInterval() * 1.5 - P:pos() - P:vel() * 0.5):normalized() * P:mass() * 50)
+                    
+                    if (P:pos():distance(Target:pos()) < 400) { P:propBreak() }
+                } else {
+                    P:stablized((P:pos() + P:vel() - P:pos()):toAngle() + ang(0, 0, P:angles():roll() + 120), 200, 25)
+                }
+            } else {
+                Ps:remove(K)
+            }
+        }
+    }
+}
+
+#[
+event tick() {
+    if (!P:isValid()) {
+        stoptimer("dedonate")
+    }
+}
+
+if (clk("dedonate")) {
+    if (P:isValid()) {
+        P:propBreak()
+    }
+}
+]#
+

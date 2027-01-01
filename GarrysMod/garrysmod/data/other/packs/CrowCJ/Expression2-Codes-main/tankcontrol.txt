@@ -1,0 +1,122 @@
+@name TankControl
+@inputs [WHEEL_L WHEEL_R SEAT BASE TURRET]:entity W A S D Space Shift Active
+@outputs Brake_L Brake_R SOUND_START SOUND_STOP SOUNDPITCH
+@persist Force GoLeft GoRight BoostMul Pitch Final_Left Final_Right Speed AngSpeed Res Low High Rev YawArray
+@persist TurnMultiplier
+@persist 
+
+if (first() | duped() | ~BASE | ~TURRET) {
+    
+    if (BASE) {
+        BASE:propSetBuoyancy(0)
+        BASE:propDrag(0)
+        BASE:propInertia(vec(200))
+        BASE:soundPlay(1,0,"simulated_vehicles/leopard/tracks.wav")
+
+        soundVolume(4, 0)
+        soundVolume(5, 0)
+        soundPitch(1,100)
+    }
+    
+    if (TURRET) {
+        TURRET:soundPlay(10, 0, "simulated_vehicles/blower_gearwhine.wav")        
+        soundVolume(10, 0)
+    }
+    
+    Force    = 2500
+    BoostMul = 5
+    
+    TurnMultiplier = 2
+}
+
+if (dupefinished()) { reset() }
+
+if (BASE) {
+    if (~Active & Active) {
+        SOUND_START = 1
+        SOUND_STOP = 0
+    }
+    if (~Active & !Active) {
+        SOUND_START = 0
+        SOUND_STOP = 1
+        
+        BASE:soundPlay(5, 0, "simulated_vehicles/leopard/stop.wav")
+        Rev = 0
+    }
+}
+
+event tick() {
+    Speed    = round(toUnit("mph",BASE:vel():length()))
+    AngSpeed = round(BASE:angVelVector():length())
+    Vel      = BASE:vel()
+    
+    soundVolume(1, Speed/25)
+    
+    if (Active) {
+        if (TURRET) {
+            local Yaw = TURRET:angles():yaw()
+            if (changed(Yaw)) {
+                soundVolume(10, 1)
+            } else {
+                soundVolume(10, 0)
+            }
+        } else {
+            soundVolume(10, 0)
+        }
+        
+        if (BASE) {
+            Rev += clamp((W|S + Shift)*100 - Rev, -1, 1)
+            
+            if (Rev < 40) {
+                SOUNDPITCH = 0.7
+            }
+            if (Rev >= 40 & Rev < 80) {
+                SOUNDPITCH = 0.9
+            }
+            if (Rev >= 80) {
+                SOUNDPITCH = 1.5
+            }
+        }
+    }
+        
+    Brake_L = Space + (!W&!A&!S&!D)
+    Brake_R = Space + (!W&!A&!S&!D)
+    
+    if(SEAT:driver()) {
+        local TurnLeft  = (D - A) * TurnMultiplier
+        local TurnRight = (A - D) * TurnMultiplier
+        
+        if (S) {
+            TurnLeft  = -TurnLeft
+            TurnRight = -TurnRight
+        }
+        
+        GoLeft  = (W - S + TurnLeft)
+        GoRight = (W - S + TurnRight)
+
+        Res += clamp((!W&!S&!A&!D)*5-Res,-0.25,0.1)
+        
+        #BASE:applyForce(-vec(Vel:x()*0,Vel:y(),Vel:z())*BASE:inertia()*Res)
+        
+        Final_Left  = GoLeft  * (1 + BoostMul * Shift)
+        Final_Right = GoRight * (1 + BoostMul * Shift)
+        
+        if(AngSpeed > 50) {
+            Ov = 0.1
+        }
+        else {
+            Ov = 1
+        }
+        
+        WHEEL_L:applyTorque( vec(0,Force*WHEEL_L:mass(),0) * ( Final_Left  * Ov ) * 2)
+        WHEEL_R:applyTorque(-vec(0,Force*WHEEL_R:mass(),0) * ( Final_Right * Ov ) * 2)
+        
+        if (!Final_Left & !Final_Right) {
+            WHEEL_L:applyAngForce(-WHEEL_L:angVel()*WHEEL_L:inertia():length()*16)
+            WHEEL_R:applyAngForce(-WHEEL_R:angVel()*WHEEL_R:inertia():length()*16)
+        }
+    } else {
+        WHEEL_L:applyAngForce(-WHEEL_L:angVel()*WHEEL_L:inertia():length()*16)
+        WHEEL_R:applyAngForce(-WHEEL_R:angVel()*WHEEL_R:inertia():length()*16)
+    }
+}

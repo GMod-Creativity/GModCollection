@@ -1,0 +1,153 @@
+@name TheEye
+@inputs [Outer Core TopLid BotLid]:entity
+@outputs Name:string
+@persist 
+@strict
+@trigger none
+
+function entity:stablized(Angle:angle, MulVector:number, MulAngVel:number) {
+    TarQ = quat(Angle)
+    CurQ = quat(This)    
+    Q = TarQ/CurQ     
+    V = This:toLocal(rotationVector(Q)+This:pos())
+    #Factors 150 and 12 can be adjusted to achieve best effect.
+    This:applyTorque((MulVector*V - MulAngVel*This:angVelVector())*This:inertia())
+}
+
+function number normAngAxis(A:number) {
+    return (A + 180) % 360 - 180
+}
+
+function angle lerpAngle(Angle1:angle, Angle2:angle, Progress:number){
+    let NormalizeAngle = function(A:number){
+        return (A + 180) % 360 - 180
+    }
+
+    let LerpAngleComponent = function(P:number, A1:number, A2:number){
+        local Delta = NormalizeAngle(A2 - A1)[number]
+        return A1 + P * Delta
+    }
+
+    const P = NormalizeAngle(LerpAngleComponent(Progress, NormalizeAngle(Angle1:pitch())[number], NormalizeAngle(Angle2:pitch())[number])[number])[number]
+    const Y = NormalizeAngle(LerpAngleComponent(Progress, NormalizeAngle(Angle1:yaw())[number], NormalizeAngle(Angle2:yaw())[number])[number])[number]
+    const R = NormalizeAngle(LerpAngleComponent(Progress, NormalizeAngle(Angle1:roll())[number], NormalizeAngle(Angle2:roll())[number])[number])[number]
+
+    return ang(P,Y,R)
+}
+
+#Pp = 0
+#Yy = 0
+#Rr = 0
+
+Nearest = _NO_ENTITY
+Target  = _NO_ENTITY
+Blink   = 0
+
+Min     = 50
+Max     = 150
+Tick    = randint(Min, Max)
+
+States = array(50, 30, 25, 15, 5)
+Num  = 0
+Init = 0
+Stun = 0
+LidState = 25
+Force = vec()
+
+T = 0
+I = 0.01
+
+FollowMode = 0
+
+if (FollowMode) {
+    Target = owner()
+}
+
+
+event keyPressed(Player:entity, Key:string, Down:number, KeyBind:string) {
+    if (Player != Nearest) { exit() }
+    if (Player:isValid() & Player:weapon():isValid() & Player:weapon():getClass() == "gmod_camera" & KeyBind == "attack" & Down) {
+        NDir        = (Player:shootPos() - Core:pos()):normalized()
+        Force = -NDir * 1000
+        LidState    = 0
+        Stun        = 1
+        Core:emitSound("buttons/button_synth_negative_01.wav")
+        timer(random(3, 6), function() { Stun = 0 })
+        
+        Core:applyForce((Force)*Core:mass())
+        TopLid:stablized(Core:angles(), 100, 20)
+        BotLid:stablized(Core:angles(), 100, 20)
+    }
+}
+
+event tick() {
+    local C = curtime()
+    if (C < T + I) { exit() }
+    T = C
+    if (!Core | !Outer | !BotLid | !TopLid) { exit() }
+    if (!Init) {
+        local Constraints = Core:getConnectedEntities()
+        while (perf(80) & Num < Constraints:count()) {
+            Num++
+            
+            local Prop = Constraints[Num, entity]
+            Prop:propGravity(0)
+            Prop:noCollideAll((Prop == Core) ? 0 : 1)
+        }
+        
+        if (Num >= Constraints:count()) { Init = 1 }
+    }
+    
+    MinDist = 9999999999
+    foreach (_:number, V:entity = players()) {
+        if (FollowMode & V == Target) { continue }
+        if (!V:isValid()) { continue }
+        if (!V:isAlive()) { continue }
+        local Dist = V:shootPos():distance(Core:pos())
+        
+        if (Dist < MinDist) {
+            Nearest = V
+            MinDist = Dist
+        }
+    }
+    
+    if (!Nearest) { exit() }
+
+    Name = Nearest:name()
+        
+    local Dir   = (Nearest:shootPos() - Core:pos())
+    local NDir  = Dir:normalized()
+    local L     = Dir:length()
+    
+    if (!FollowMode) {
+        Force = (L >= 100) ? NDir * (Dir:length()/5) : (L < 50) ? -NDir * 10 : vec()
+    } else {
+        Force = (Target:toWorld(vec(-12, -36, Target:height() + 36)) - Core:pos())
+    }
+    
+    local C_Ang = Core:angles()
+    local LerpC = lerpAngle(C_Ang, Stun == 1 ? ang(0,sinr(curtime())*180,0) : NDir:toAngle(), 1)
+    
+    local O_Ang = Outer:angles()
+    local LerpO = O_Ang
+    
+    if (abs(C_Ang:pitch() - O_Ang:pitch()) >= 15 | abs(C_Ang:yaw() - O_Ang:yaw()) >= 15) {
+        LerpO = lerpAngle(O_Ang, C_Ang, 1)
+    }
+    
+    Core:applyForce((Force*!Stun-Core:vel()*0.25)*Core:mass())
+    Core:stablized(LerpC + ang(0,0,0), 100, 20)
+    Outer:stablized(LerpO, 100, 20)
+    TopLid:stablized(LerpO + ang(-LidState * (!Blink & !Stun),0,0), 100, 20)
+    BotLid:stablized(LerpO + ang( LidState * (!Blink & !Stun),0,0), 100, 20)
+    
+    if (Nearest:isFlashlightOn()) { LidState = 4 }
+    
+    Tick--
+    if (Tick <= 0 & !Blink) {
+        Blink = 1
+        timer(random(0.1, 1), function() { Blink = 0 })
+        LidState = States[randint(1, States:count()), number]
+        Tick = randint(Min, Max)
+    }
+}

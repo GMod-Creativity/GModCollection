@@ -1,0 +1,81 @@
+@name OrbitPlane
+@inputs [Plane1 Plane2 Plane3 Base]:entity
+@outputs 
+@persist T:table
+@trigger 
+@strict
+
+if (first() | ~Plane1 | ~Plane2 | ~Plane3) {
+    #Plane1:setPos(entity():pos())
+    function entity:stablized(Angle:angle, MulVector, MulAngVel) {
+        TarQ = quat(Angle)
+        CurQ = quat(This)    
+        Q = TarQ/CurQ     
+        V = This:toLocal(rotationVector(Q)+This:pos())
+        #Factors 150 and 12 can be adjusted to achieve best effect.
+        This:applyTorque((MulVector*V - MulAngVel*This:angVelVector())*This:inertia())
+    }
+    
+    T = table()
+    T = table(
+        "move"     = 0,
+        "lerp"     = 0,
+        "minRange" = 50,
+        "maxRange" = 300,
+        "range"    = 0,
+        "height"   = 100,
+                
+        "planes" = array(Plane1, Plane2, Plane3),
+        "tick" = 0,
+        "interval" = 0.1,
+        "rtick" = 0,
+        "rinterval" = 3
+    )
+}
+
+event tick() {
+    local Curtick = curtime()
+    local Tick = T["tick", number]
+    local Interval = T["interval", number]
+    local RTick = T["rtick", number]
+    local RInterval = T["rinterval", number]
+    local MaxH = T["height", number]
+    
+    if (Curtick > Tick + Interval) {
+        T["tick", number] = Curtick
+        if (->Base & Base:isValid()) {
+            local Lerp = T["lerp", number]
+            
+            Lerp += clamp(T["move", number] - Lerp, -1, 1)
+            
+            T["lerp", number] = Lerp            
+            local Move = T["lerp", number]
+            
+            foreach (Num, Plane:entity = T["planes", array]) {
+                if (Plane:isValid() & !Plane:isPlayerHolding()) {
+                    local Dist = Plane:pos():distance(Base:pos() + vec(0, 0, MaxH))
+                    local Force = 500 + clamp(-(Dist/T["maxRange", number]), -1, 0)*250
+                    
+                    #Plane:applyForce((Plane:right()*-Force - Plane:vel()*0.25) * Plane:mass())
+                    Plane:applyForce((Plane:right()*-Force - Plane:vel()*0.25) * Plane:mass())
+                    Plane:applyForce((vec(0, 0, Base:pos():z() + MaxH + Num * 100) - vec(0, 0, Plane:pos():z())) * Plane:mass())
+                    
+                    local Dir = Base:pos() + vec(0, 0, MaxH + Num*100 - 100) - Plane:pos() + Plane:vel()*tickInterval()*1.5
+                    local Ang = Dir:toAngle()
+                    #Plane:applyForce((Dir - Plane:vel()*0.2)*Plane:mass())
+                    
+                    local Turn = clamp(-(Dist/T["maxRange", number]), -1, 0) * Move
+                    #local ControlAngle = Ang + ang(-Turn, Turn + 90, 0)                    
+                    local ControlAngle = Ang + ang(-Turn, Turn, 0)
+                    Plane:stablized(ControlAngle, 250, 25)
+                }
+            }
+        }
+    }
+    
+    if (Curtick > RTick + RInterval) {
+        T["rtick", number] = Curtick
+        
+        T["move", number] = randint(25, 90)
+    }
+}

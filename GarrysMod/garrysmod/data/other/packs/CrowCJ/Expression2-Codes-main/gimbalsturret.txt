@@ -1,0 +1,104 @@
+@name GimbalsTurret
+@inputs  [YawGimbal PitchGimbal CamController]:wirelink MouseRight MouseLeft Active Reset
+@inputs  [Base Seat]:entity
+@outputs Fire
+@persist [SightOffsetBase SightOffsetAim SeatOffset]:vector Wired Aim Heat MaxHorizontal MaxVertical
+@persist [Delay Time BaseFOV AimFOV]
+@strict
+
+if (first() | dupefinished()) {
+    Delay = 0.1
+    Time  = 0
+    Heat  = 0
+    MaxHorizontal = 0.8
+    MaxVertical   = 3
+    Aim   = 0
+    Wired = 0
+    SightOffsetBase = vec(-48, 0, -24)
+    SightOffsetAim  = vec(-18, 0, -24)
+    SeatOffset      = vec(0, 0, -32)
+    
+    BaseFOV = 90
+    AimFOV  = 40
+    if (->YawGimbal & ->PitchGimbal & ->CamController & ->Base & ->Seat) {
+        PitchGimbal["On", number] = 0
+        YawGimbal["On", number] = 0
+        Wired = 1
+        CamController["Parent", entity] = PitchGimbal:entity()
+        CamController["Position", vector] = PitchGimbal:entity():toWorld(SightOffsetBase)
+    }
+}
+
+if (~Active & Active) {
+    PitchGimbal["On", number] = 1
+    YawGimbal["On", number] = 1
+    
+    CamController["FOV", number] = BaseFOV
+    Seat:setAlpha(0)
+}
+        
+if (~Active & !Active) {
+    PitchGimbal["On", number] = 0
+    YawGimbal["On", number] = 0
+    Aim  = 0
+    Fire = 0
+    
+    Seat:setAlpha(255)
+}
+
+if (~MouseRight & MouseRight) {
+    Aim = !Aim
+    
+    CamController["FOV", number] = (Aim == 1) ? AimFOV : BaseFOV
+}
+
+if (~Reset & Reset & !Active) {
+    local Ang = Base:toWorld(ang(0, 0, 0))
+    
+    PitchGimbal["On", number] = 1
+    YawGimbal["On", number] = 1
+    
+    PitchGimbal["Angle", angle] = Ang
+    YawGimbal["Angle", angle]   = Ang
+}
+
+if (~Reset & !Reset & !Active) {
+    PitchGimbal["On", number] = 0
+    YawGimbal["On", number] = 0
+}
+
+event tick() {
+    if (Wired) {
+        Seat:setPos(PitchGimbal:entity():toWorld(SeatOffset))
+        
+        if (Active) {
+            Fire = MouseLeft
+            
+            local CurTime = curtime()
+            
+            if (CurTime > Time + Delay) {
+                Time = CurTime
+                Heat += clamp(Fire * 10 - Heat, -1, 0.2)
+            }
+            
+            local AddY = Heat/10 * MaxVertical
+            local AddX = Heat/10 * Fire * randint(-MaxHorizontal, MaxHorizontal)
+                        
+            if (Aim) {
+                CamController["Position", vector] = PitchGimbal:entity():toWorld(SightOffsetAim)
+            } else {
+                CamController["Position", vector] = PitchGimbal:entity():toWorld(SightOffsetBase)
+            }
+            
+            if (Seat:driver()) {
+                local Driver = Seat:driver()
+                local Angle = Seat:toLocal(Driver:eyeAngles())
+                local Pitch = Angle:pitch() - AddY
+                local Yaw   = Angle:yaw()   + AddX
+                
+                YawGimbal["Angle", angle]   = Base:angles():setYaw(Yaw)
+                PitchGimbal["Angle", angle] = ang(Pitch, Yaw, Base:angles():roll())
+            }
+        }
+    }
+}

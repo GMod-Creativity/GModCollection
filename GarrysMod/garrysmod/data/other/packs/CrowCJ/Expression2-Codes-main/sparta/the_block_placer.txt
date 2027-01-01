@@ -1,0 +1,179 @@
+@name Sparta/The Block Placer
+@outputs Pitch Yaw Roll
+@strict
+@trigger none
+
+function number normalizedAng(A:number) {
+    return (A + 180) % 360 - 180
+}
+
+function angle rotatedBy(A:angle) {
+    local P = 0
+    local Y = 0
+    local R = 0
+    
+    Pitch = normalizedAng(A:pitch())
+    if (Pitch <= -15) {
+        R = -90
+    }
+    
+    Yaw = normalizedAng(A:yaw())
+    if (Yaw < 45 & Yaw >= -45) {
+        Y = 90
+    } elseif (Yaw < -45 & Yaw >= -135) {
+        Y = 0
+    } elseif (Yaw < 135 & Yaw >= 45) {
+        Y = 180
+    } elseif (Yaw < -135 | Yaw >= 135) {
+        Y = -90
+    }
+    
+    return ang(P,Y,R)
+}
+#Define Grid Size
+local Grid_Size = 47*2
+
+#Define Blocks
+#Block Info: Block/Stair/Slope, Full/Half, ModelPath, Bounding Box
+local Blocks = table(
+    array("block", "full", "models/hunter/blocks/cube2x2x2.mdl",  vec(Grid_Size,Grid_Size,Grid_Size)),
+    array("block", "half", "models/hunter/blocks/cube1x1x05.mdl", vec(Grid_Size,Grid_Size,Grid_Size/2)),
+    array("slope", "full", "models/hunter/triangles/2x2x2.mdl",   vec(Grid_Size,Grid_Size,Grid_Size)),
+    array("slope", "half", "models/hunter/triangles/1x05x1.mdl",  vec(Grid_Size,Grid_Size,Grid_Size/2)),
+    array("stair", "full", "models/hunter/misc/stair1x1.mdl",     vec(Grid_Size,Grid_Size,Grid_Size))
+)
+
+local Shapes   = array("block","slope","stairs")
+local Variants = array("full","half")
+local Materials = table(
+    "concrete" = "models/props/de_nuke/nukconcretewalla"
+)
+
+local LookUp    = table(
+    1 = "concrete"
+)
+
+local DefaultM = 1
+local DefaultS = 1
+local DefaultV = 1
+
+local Material_Choice = DefaultM
+local Shape_Choice    = DefaultS
+local Variant_Choice  = DefaultV
+local Material = Materials[LookUp[Material_Choice,string],string]
+local Shape    = Shapes[Shape_Choice,string]
+local Variant  = Variants[Variant_Choice,string]
+
+foreach (_:number, Player:entity = players()) {
+    Player["Shape",string] = Shape
+    Player["Varia",string] = Variant
+}
+
+#How we create blocks
+local Model  = ""
+function place(Shape:string,Variant:string,Position:vector,Angles:angle) {
+    local Bound   = vec(0,0,0)
+    local Block   = _NO_ENTITY
+    local Offset  = vec()
+    for (I=1,Blocks:count()) {
+        local Array      = Blocks[I,array]
+        local GetShape   = Array[1,string]
+        local GetVariant = Array[2,string]
+        local GetModel   = Array[3,string]
+        local GetBound   = Array[4,vector]
+        if (GetShape == Shape & GetVariant == Variant) {
+            Model = GetModel
+            Bound = GetBound
+            Offset  = (GetShape == "stair") ? vec(0,0,-Grid_Size/2) : vec()
+            break
+        }
+    }
+    
+    if (propCanCreate() & Model:length() > 0) {
+        local Pos = round(Position/Bound)*Bound + Offset
+        Block = propSpawn(Model,Pos,rotatedBy(Angles),1)
+        if (!Block:isValid()) { exit() }
+        Block:setMaterial(Material)
+        Block:propStatic(1)
+    }
+}
+
+event chat(Player:entity,Message:string,_:number) {
+    if (Player != owner()) { exit() }
+    local GetMessageExp = Message:explode(" ")
+    switch (GetMessageExp[1,string]) {
+        case ".clear",
+        case ".cls",
+        case ".clr",
+            hideChat(1)
+            propDeleteAll()
+            print(_HUD_PRINTCENTER,"Deleted All Current E2s' props")
+            break
+        case ".shape",
+            hideChat(1)
+            local S = Shape
+            if (Shapes:indexOf(GetMessageExp[2,string])) {
+                Shape_Choice = Shapes:indexOf(GetMessageExp[2,string])
+            }
+            local Shape = Shapes[Shape_Choice,string]
+            Player["Shape",string] = Shape
+            if (Shape != S) {
+                print(_HUD_PRINTCENTER,"Changed Shape to: ",Shape)
+            } else {
+                print(_HUD_PRINTCENTER,"Shape is not changed, stayed: ",Shape)
+            }
+            break
+        case ".variant",
+            hideChat(1)
+            local V = Variant
+            if (Variants:indexOf(GetMessageExp[2,string])) {
+                Variant_Choice = Variants:indexOf(GetMessageExp[2,string])
+            }
+            local Variant = Variants[Variant_Choice,string]
+            Player["Varia",string] = Variant
+            if (Variant != V) {
+                print(_HUD_PRINTCENTER,"Changed Variant to: ",Variant)
+            } else {
+                print(_HUD_PRINTCENTER,"Variant is not changed, stayed: ",Variant)
+            }
+            break
+    }
+}
+
+event keyPressed(Player:entity,Key:string,Down:number,_:string) {
+    if (Player != owner()) { exit() }
+    if (Player:weapon():isValid() & Player:weapon():getClass() != "weapon_stunstick") { exit() }
+    if (Player:aimPos():distance(Player:pos()) > 1000) { exit() }
+    if (Key == "mouse_right" & Down) {
+        local PlacePos  = vec()
+        local GetAimPos = Player:aimPos()
+        local GetAimNor = Player:aimNormal()
+        local GetAimEnt = Player:aimEntity()
+        local Angle     = Player:eyeAngles()
+        
+        if (GetAimEnt:isValid() & GetAimEnt:owner() == owner()) {
+            local Pos = GetAimPos + GetAimNor*Grid_Size/2
+            Pos = round(Pos/Grid_Size)*Grid_Size
+        if (Pos:distance(GetAimEnt:boxCenterW()) > Grid_Size/2) {
+                PlacePos = Pos
+            }
+        } else {
+            PlacePos = GetAimPos
+        }
+        
+        if (PlacePos != vec()) {
+            local Shape   = Player["Shape",string]
+            local Variant = Player["Varia",string]
+            place(Shape,Variant,PlacePos,Angle)
+        }
+    } elseif (Key == "mouse_left" & Down) {
+        local GetAimEnt = Player:aimEntity()
+        if (GetAimEnt:isValidPhysics() & GetAimEnt:owner() == owner()) {
+            GetAimEnt:propDelete()
+        }
+    }
+}
+
+event tick() {
+    Pitch = normalizedAng(owner():eyeAngles():pitch())
+}

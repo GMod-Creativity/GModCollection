@@ -1,0 +1,72 @@
+@name HDD
+@inputs PlugSocket:wirelink InA Bank1:wirelink Bank2:wirelink Bank3:wirelink Bank4:wirelink
+@outputs EntID
+@persist HDD_BANK_SIZE HDD_SECTOR_SIZE HDD_SIZE HDD_BANK_MAX HDD_TYPE HDD_NAME:string
+@persist HDD_Banks:array HDD_IO:entity HDD_ID
+@trigger 
+#@model models/expression 2/cpu_controller.mdl
+
+#[
+    ALX Wiremod E2 PC
+    Created by AlexALX
+    -------------------
+    HDD Bios - Handle HDD Banks 
+    For Wire Dupeable HDD (DHDD)
+]#
+
+if (first()|duped()) {
+    
+#include "alx_pc/shared/_main_"
+    
+HDD_IO = getentity(InA)
+
+HDD_BANK_SIZE = 256*1024 # limitation of DHDD
+HDD_SECTOR_SIZE = 4
+HDD_BANK_MAX = 4
+
+HDD_TYPE = 0
+HDD_NAME = "Wire DHDD" # vendor name
+
+PlugSocket["A",number] = entity():id()
+EntID = entity():id()
+
+function sendData() {
+    local Check = array()
+    HDD_Banks = array()
+    for (I=1,HDD_BANK_MAX) {
+        local WEnt = ioGetInputWirelink("Bank"+I)
+        local Ent = WEnt:entity()
+        if (Ent:type()!="gmod_wire_dhdd" | Check[Ent:id(),number]) { continue }
+        Check[Ent:id(),number] = 1
+        HDD_Banks:pushWirelink(WEnt)
+    }
+
+    HDD_SIZE = HDD_BANK_SIZE*HDD_Banks:count()
+
+    dsSendDirect("hddinit",HDD_IO,table(wirelink(),HDD_TYPE,HDD_ID,HDD_NAME,HDD_SIZE,HDD_BANK_SIZE,HDD_SECTOR_SIZE,HDD_Banks))   
+}
+
+}
+
+if (~PlugSocket | dupefinished()) {
+    PlugSocket["A",number] = entity():id()
+}
+
+if (~InA) {
+    HDD_IO = getentity(InA)    
+}
+
+if (dsClk("sata_init") & (HDD_IO==noentity() | dsGetTable()[1,entity]==HDD_IO)) {
+    local Info = dsGetTable()
+    #HDD_IO = Info[1,entity]
+    HDD_ID = Info[3,number]
+    if (Info[2,number]==0) {
+        sendData()
+    } else {
+        timer("sendData",Info[2,number])
+    }
+}
+
+if (clk("sendData")) {
+    sendData()   
+}

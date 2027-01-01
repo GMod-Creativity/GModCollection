@@ -1,0 +1,74 @@
+@name WeldSim
+@inputs 
+@outputs 
+@persist [E1 E2]:entity Welded State:table
+@trigger 
+@strict
+
+if (first()) {
+    enableConstraintUndo(0)
+    E1 = noentity()
+    E2 = noentity()
+    State  = table()
+    Welded = 0
+}
+
+function entity:stablized(Angle:angle, MulVector:number, MulAngVel:number) {
+    TarQ = quat(Angle)
+    CurQ = quat(This)    
+    Q = TarQ/CurQ     
+    V = This:toLocal(rotationVector(Q)+This:pos())
+    #Factors 150 and 12 can be adjusted to achieve best effect.
+    This:applyTorque((MulVector*V - MulAngVel*This:angVelVector())*This:inertia())
+}
+
+event keyPressed(Player:entity, Key:string, Down:number, _:string) {
+    if (Player == owner() & Key == "mouse_middle" & Down) {
+        if (!E1 & Player:aimEntity():isValid()) {
+            E1 = Player:aimEntity()
+            #E1:propGravity(0)
+            print("Entity 1")
+        }
+        elseif (E1 & !E2 & Player:aimEntity():isValid()) {
+            E2 = Player:aimEntity()
+            #E2:propGravity(0)
+            print("Entity 2")
+        }
+        
+        if (E1 & E2 & !Welded) {
+            E1:noCollide(E2)
+            State["E1", table] = table(E2:toLocal(E1:pos()), E2:toLocal(E1:angles())),
+            State["E2", table] = table(E1:toLocal(E2:pos()), E1:toLocal(E2:angles()))
+            State["Distance", number] = E1:pos():distance(E2:pos())
+            Welded = 1
+            print("Welded!")
+        }
+    }
+}
+
+event tick() {
+    if (!E1) { E1 = noentity() }
+    if (!E2) { E2 = noentity() }
+    if (!E1 | !E2) { Welded = 0 }
+    if (Welded) {
+        local Mul  = 32
+        local Pos1 = E2:toWorld(State["E1", table][1, vector])
+        local Ang1 = E2:toWorld(State["E1", table][2, angle])
+        
+        local Pos2 = E1:toWorld(State["E2", table][1, vector])
+        local Ang2 = E1:toWorld(State["E2", table][2, angle])
+        
+        local Vel1 = E1:vel():length()
+        local Vel2 = E2:vel():length()
+        
+        E1:applyForce(((Pos1-E1:pos())*Mul-E1:vel())*E1:mass())
+        E1:stablized(Ang1, 350, 25)
+        E2:applyForce(((Pos2-E2:pos())*Mul-E2:vel())*E2:mass())
+        E2:stablized(Ang2, 350, 25)
+    }
+}
+
+event removed(_:number) {
+    if (E1) { E1:constraintBreak() }
+    if (E2) { E2:constraintBreak() }
+}

@@ -1,0 +1,153 @@
+@name Book
+@inputs 
+@outputs 
+@persist [E Main]:entity Pages Range X Z N Throw Flip Idle Fade Ult Mat:string Hit:table
+@persist Color:vector Interval Weapon
+@trigger 
+
+if(first() | duped()) {
+    E = entity()
+    propSpawnUndo(0)
+    holoCreate(1000,E:toWorld(vec(0,0,25)),vec(0.1,0.1,1),E:toWorld(ang(-45,0,0)),vec(255),"hq_cylinder")
+    holoCreate(1001,owner():shootPos(),vec(0),owner():eyeAngles(),vec(255),"hq_cylinder")
+    
+    Main  = holoEntity(1000)
+    Mat   = "models/debug/debugwhite"
+    Pages = 10
+    Range = 180
+    N     = 1
+    Throw = 1
+    Ult   = 1
+    Hit   = table()
+    X = 0
+    Z = 0
+    Fade = 0
+    Idle = 1
+    for(I = 1, Pages) {
+        holoCreate(I,Main:toWorld(vec(sin(I*(Range/Pages))*0.5,cos(I*(Range/Pages))*-0.5,0)),vec(0.05,0.15,0.11),Main:toWorld(ang(0,180+I*(Range/Pages),0)),vec(255),"models/props_c17/door01_left.mdl")
+        holoMaterial(I,Mat)
+        holoParent(I,Main)
+    }
+    
+    Interval = 50
+    timer("update", Interval)
+}
+
+interval(100)
+
+Weapon = owner():weapon():type() == "none"
+
+event keyPressed(Player:entity, Key:string, Down:number, _:string) {
+    if(Player != owner()) { exit() }
+    
+    if(Key == "mouse_left" & Down & Throw & Weapon) {
+        Aim = owner():shootPos() + owner():eye()*50
+        N++
+        Hit[N,entity] = propSpawn("models/props_phx/ball.mdl",Aim,ang(),0)
+        Hit[N,entity]:propPhysicalMaterial("metal_bouncy")
+        Hit[N,entity]:applyForce(vec(owner():eye():x(),owner():eye():y(),1)*Hit[N,entity]:mass()*200)
+        Hit[N,entity]:setMaterial(Mat)
+        holoCreate(500,Hit[N,entity]:toWorld(vec(0,0,20)),vec(4),Hit[N,entity]:toWorld(ang()),vec(255,0,0),"hq_torus")
+        holoParent(500,Hit[N,entity])
+        holoCreate(501,Hit[N,entity]:toWorld(vec(0,0,48)),vec(0.25,0.25,2),Hit[N,entity]:toWorld(ang()),vec(255),"hq_cylinder")
+        holoParent(501,Hit[N,entity])
+        holoCreate(502,Hit[N,entity]:toWorld(vec(0,0,60)),vec(3,3,0.1),Hit[N,entity]:toWorld(ang()),vec(255,0,0),"hq_cylinder")
+        holoParent(502,Hit[N,entity])
+        Throw = 0
+        timer("boom",1500)
+        timer("flip",100)
+        stoptimer("stopflip")
+        stoptimer("idle")
+        stoptimer("fade")
+    }
+    if(Key == "g" & Down & Ult & Weapon) {     
+        Hit["UltPos",vector] = owner():aimPos() + owner():aimNormal()*25
+        
+        Hit["Ult",entity] = propSpawn("models/props_phx/mk-82.mdl", Hit["UltPos",vector],1)
+        Hit["Ult",entity]:setAlpha(0)
+        Hit["Ult",entity]:setMaterial(Mat)
+        
+        Ult = 0
+        timer("explode",1000)
+        timer("ult",10000)
+        timer("flip",100)
+        stoptimer("stopflip")
+        stoptimer("idle")
+        stoptimer("fade")
+    }
+}
+
+if(clk("boom")) {
+    Throw = 1
+    Hit[N,entity]:propBreak()
+}
+elseif(clk("explode")) {
+    Hit["Ult",entity]:propBreak()
+}
+elseif(clk("ult")) {
+    Ult = 1
+}
+elseif(clk("flip")) {
+    Flip = 1
+    Idle = 0
+    timer("stopflip",5000)
+}
+elseif(clk("stopflip")) {
+    Flip = 0
+    timer("idle",1000)
+}
+elseif(clk("idle")) {
+    Idle = 1
+    timer("fade",5000)
+}
+elseif(clk("fade")) {
+    Flip = 0
+    Idle = 0
+}
+
+event tick() {
+    X += clamp(Flip*180-X,-25,25)
+    Z += clamp(!Flip*90-Z,-90,90)
+    Fade += clamp((Flip|Idle)*255-Fade,-25,25)
+
+    Color = vec(255*Fade,200*Fade,0)*(Fade<255) + vec(Fade)
+
+    holoAlpha(1000,Fade)
+    holoColor(1000,Color)
+    holoPos(1001,owner():shootPos() + owner():vel()*tickInterval()*1.5)
+    holoAng(1001,ang(0,owner():eyeAngles():yaw(),0))
+    
+    if(!Flip & !Idle & Fade >= 0) {
+        for(I = 1, Pages) {
+            holoAng(I,Main:toWorld(ang(0,-90,0)))
+            holoColor(I,Color)
+            holoAlpha(I,Fade)
+        }
+    }
+    
+    if(Flip) {
+        Range = X
+        holoPos(1000,holoEntity(1001):toWorld(vec(25,20,sin(curtime()*45)*5-25+owner():isCrouch()*10)))
+        holoAng(1000,ang(-45,owner():eyeAngles():yaw()+210,0))
+        holoAng(1,Main:toWorld(ang(0,180,0)))
+        holoAng(Pages,Main:toWorld(ang(0,0,0)))
+        
+        for(I = 2, Pages-1) {
+            holoAng(I,Main:toWorld(ang(0,180+Z+I*randint(0,1)*(Range/Pages),0)))
+            holoColor(I,Color)
+            holoAlpha(I,Fade)
+        }
+    }
+    if(Idle) {
+        Range = 0
+        holoPos(1000,owner():toWorld(vec(-15,-15,sin(curtime()*45)*5+45-owner():isCrouch()*20)))
+        holoAng(1000,owner():toWorld(ang(0,0,0)))
+        for(I = 1, Pages) {
+            holoAng(I,Main:toWorld(ang(0,0,0)))
+            holoColor(I,Color)
+            holoAlpha(I,Fade)
+        }
+    }
+}
+
+

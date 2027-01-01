@@ -1,0 +1,85 @@
+@name TrainWhat
+@inputs 
+@outputs 
+@persist H Max Props:array Model:string Count Seat:entity
+@trigger 
+@strict
+
+if (first()) {
+    propSpawnUndo(0)
+    enableConstraintUndo(0)
+    
+    function entity:stablized(Angle:angle, MulVector, MulAngVel) {
+        TarQ = quat(Angle)
+        CurQ = quat(This)    
+        Q = TarQ/CurQ     
+        V = This:toLocal(rotationVector(Q)+This:pos())
+        #Factors 150 and 12 can be adjusted to achieve best effect.
+        This:applyTorque((MulVector*V - MulAngVel*This:angVelVector())*This:inertia())
+    }
+    
+    Model = "models/hunter/blocks/cube1x1x1.mdl"
+    H = 47.950001
+    
+    Max = 10
+}
+
+event tick() {
+    if (Props:count() < Max) {
+        if (propCanCreate()) {
+            Count++
+            local Prop = propSpawn(Model, entity():pos() + vec(-H * Count, 0, H), ang(), 1)
+            Prop:propGravity(0)
+            Props:pushEntity(Prop)
+        }
+    } else {
+        local ThisProp = Props[1, entity]
+        
+        if (!Seat) {
+            Seat = seatSpawn("models/nova/airboat_seat.mdl", ThisProp:pos() + vec(0, 0, H/2), ThisProp:angles() + ang(0, -90, 0), 0)
+            #weld(Seat, ThisProp)
+            Seat:parentTo(ThisProp)
+        }
+        
+        if (Seat:driver() & ThisProp:isFrozen()) {
+            ThisProp:propFreeze(0)
+        }
+        
+        W = Seat:driver():keyForward()
+        S = Seat:driver():keyBack()
+        A = Seat:driver():keyLeft()
+        D = Seat:driver():keyRight()
+        Shift = Seat:driver():keySprint()
+        Space = Seat:driver():keyJump()
+        Alt   = Seat:driver():keyWalk()
+        
+        local Pos = (W - S)*(1 + Shift)*ThisProp:forward() + (Space - Alt)*ThisProp:up()*0
+        local Ang = ang((Space - Alt)*(1 + Shift)*-5, ThisProp:angles():yaw(), 0)
+        ThisProp:applyForce((Pos*100 - ThisProp:vel()*0.25)* ThisProp:mass())
+        ThisProp:stablized(Ang + ang(0, A - D, 0)*5, 250, 50)
+                
+        for (I = 2, Max) {
+            local ThatProp = Props[I-1, entity]
+            local ThisProp = Props[I, entity]
+            local Dist = ThatProp:pos():distance(ThisProp:pos())
+            
+            if (ThisProp:isValid()) {
+                if (ThisProp:isFrozen()) {
+                    ThisProp:propFreeze(0)
+                }
+                
+                Pos = vec()
+                   
+                if (Dist > H*1.5) {
+                    Pos = (ThatProp:toWorld(vec(-H*1.5, 0, 0)) - ThisProp:pos() - ThisProp:vel()*0.25)*ThisProp:mass()
+                } else {
+                    Pos = (-ThisProp:vel()*0.25)*ThisProp:mass()
+                }
+                
+                local Ang = (ThatProp:pos() - ThisProp:pos()):toAngle()
+                ThisProp:stablized(Ang, 250, 50)
+                ThisProp:applyForce(Pos)
+            }
+        }
+    }
+}

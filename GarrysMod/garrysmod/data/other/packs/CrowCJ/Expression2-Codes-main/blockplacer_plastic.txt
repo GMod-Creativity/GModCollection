@@ -1,0 +1,198 @@
+@name BlockPlacer_Plastic
+@inputs 
+@outputs 
+@persist GridSize BoxSize Place Break Delay MaxRange SplitTimes Ready WeapCheck
+@persist [Owner]:entity [BlockMdl PlateMdl Mat]:string BlockMode
+
+if (first()) {
+    Place = 0
+    Break = 0
+    #In Grid formula
+    #round( Pos / GridSize ) * GridSize + vec(0, 0, GridSize/2)
+    #round( vec(X, Y, Z + GridSize/2)
+    
+    propSpawnEffect(0)
+        
+    function vector entity:getAimOnGrid(GridSize:number) {
+        local Aim = This:aimPos()
+        local Ent = This:aimEntity()
+        local X = Aim:x() 
+        local Y = Aim:y()
+        local Z = Aim:z() + (GridSize/2)*Ent:isValid()
+        
+        local Rnd = vec()
+        local Pos = vec(X, Y, Z)
+                
+#[
+        if (This:aimEntity()) {
+            local Ent = This:aimEntity()
+            Rnd = Ent:boxCenterW() + This:aimNormal() * GridSize
+        } else {
+            Rnd = round( Aim / GridSize ) * GridSize + This:aimNormal() * GridSize/4
+        }
+]#
+        
+        Rnd = round( Pos / GridSize ) * GridSize
+        
+        return Rnd
+    }
+    
+    function number entity:press(Key:string) {
+        return changed(This:keyPressed(Key)) & This:keyPressed(Key)
+    }
+    
+    function number snap(Num:number, Res:number) {
+        return round(Num / Res) * Res
+    }
+    
+    function vector getConstructPosOnEntity(Ent:entity, At:vector, SplitTimes:number) {
+        # toLocal, but using the bounding box position instead of pos()
+        local Pos = toLocal(At, ang(0), Ent:boxCenterW(), Ent:angles())
+    
+        local Size = Ent:aabbSize()
+        local SnapSize = (Size / SplitTimes)
+    
+        Pos[1] = snap(Pos[1], SnapSize[1])
+        Pos[2] = snap(Pos[2], SnapSize[2])
+        Pos[3] = snap(Pos[3], SnapSize[3])
+    
+        # toWorld, but using the bounding box position instead of pos()
+        return toWorld(Pos, ang(0), Ent:boxCenterW(), Ent:angles())
+    }
+    Owner = owner()
+    
+    GridSize = 380
+    BoxSize  = 8
+    MaxRange = 1000
+    SplitTimes = 2
+    Delay    = 0.3 #second
+    
+    BlockMode = 1
+    
+    BlockMdl = format("models/hunter/blocks/cube%dx%dx%d.mdl", BoxSize, BoxSize, BoxSize)
+    
+    #BlockMdl = "models/hunter/blocks/cube05x05x05.mdl"
+    PlateMdl = "models/hunter/blocks/cube05x05x05.mdl"
+     
+    Mat = "brick/brick_model"
+    #Mat = "models/debug/debugwhite"
+    
+    Mdl = BlockMode == 1 ? BlockMdl : PlateMdl
+    
+    holoCreate(1, vec(), vec(1.01), ang(0, 0, 0), vec(255), Mdl)
+    #holoMaterial(1, "debug/debugdrawflat")
+    #holoMaterial(1, "models/wireframe")
+    holoMaterial(1, Mat)
+    holoAlpha(1, 150)
+    holoCreate(2, vec(), vec(2), ang(), vec(255), "models/editor/axis_helper_thick.mdl")
+    holoMaterial(2, "debug/debugdrawflat")
+    #holoMaterial(2, "models/wireframe")
+    
+#   for each x/y/z axis, round(TheAxis / SnapResolution) * SnapResolution
+    
+    if ((Owner:weapon():getClass() == "weapon_physcannon")) {
+        timer("ready", 250)
+    }
+    WeapCheck = 0
+}
+    
+event tick() {    
+    if ((Owner:weapon():getClass() == "weapon_physcannon") & !WeapCheck) {
+        WeapCheck = 1
+        timer("ready", 500)
+    }
+    if ((Owner:weapon():getClass() != "weapon_physcannon") & WeapCheck) {
+        WeapCheck = 0
+        Ready = 0
+    }    
+    if (Ready) {
+        AimDist = owner():aimPos():distance(owner():shootPos())
+    
+        local AimEnt = owner():aimEntity()
+        local AimPos = owner():aimPos()
+        
+        local Calc   = vec()
+        
+        if (AimEnt:isValid() & AimEnt:owner() == owner()) {
+            Calc = getConstructPosOnEntity(AimEnt, AimPos, SplitTimes)
+        } else {
+            Calc = round(AimPos / GridSize) * GridSize
+        }
+        
+        holoPos(2, Calc)
+        holoAlpha(1, 100)
+        holoAlpha(2, 255)
+        #holoColor(2, vec(255*(AimDist/MaxRange), 255-255*(AimDist/MaxRange), 0))
+        
+        local Aim = Calc
+        if (BlockMode  & AimDist < MaxRange) {
+            if (!AimEnt || AimEnt:owner() != Owner) {
+                holoPos(1, Aim)
+                holoMaterial(1, Mat)
+            } else {
+                holoPos(1, AimEnt:pos())                                
+                holoMaterial(1, "models/wireframe")
+            }
+            
+            if (Owner:press("mouse_right") & !Place) {
+                Place = 1
+                local D = vec()
+                if (AimEnt & AimEnt:owner() == Owner) {
+                    D = (Aim - AimEnt:boxCenterW()) - vec(0, 0, GridSize/2.291)
+                }
+                local Block = propSpawn(BlockMdl, Aim + D, ang(0, 0, 0), 1)
+                  if (Mat:length() > 0) {
+                   Block:setMaterial(Mat)
+                }
+                Block:setMass(50000)
+                Block:propPhysicalMaterial("concrete")
+                Block:propStatic(1)
+                Block:propMakePersistent(1)
+                timer("Place_delay", Delay*1000)
+            }
+            if (Owner:press("mouse_left") & !Break) {
+                Break = 1
+                local Block = Owner:aimEntity()
+                Block:propDelete()
+                timer("Break_delay", Delay*1000)
+            }
+        }        
+    } else {
+        holoPos(1, vec())
+        holoPos(2, vec())
+        holoAlpha(1, 0)
+        holoAlpha(2, 0)
+    }
+}
+
+if (clk("ready")) {
+    Ready = 1
+    print(_HUD_PRINTCENTER, "BLOCKS READY")
+}
+
+event chat(Player:entity, Message:string, _:number) {
+    if (Player != owner()) { exit() }
+    Last = Message:explode(" ")
+    if (Last[1, string] == "/clear") {
+        hideChat(1)
+        print(_HUD_PRINTCENTER, "Cleared All Spawned Props")
+        propDeleteAll()
+    } elseif (Last[1, string] == "/box") {
+        hideChat(1)
+        local Num = Last[2, string]:toNumber()
+        BoxSize = Num
+        BlockMdl = format("models/hunter/blocks/cube%dx%dx%d.mdl", BoxSize, BoxSize, BoxSize)
+        holoModel(1, BlockMdl)
+        
+        print(_HUD_PRINTCENTER, format("Box Size changed to: %d", BoxSize))
+    } elseif (Last[1, string] == "/grid") {
+        hideChat(1)
+        local Num = Last[2, string]:toNumber()
+        GridSize = Num
+        
+        print(_HUD_PRINTCENTER, format("Grid Size changed to: %d", GridSize))
+    }
+}
+
+if (clk("Place_delay")) { Place = 0 }
+if (clk("Break_delay")) { Break = 0 }

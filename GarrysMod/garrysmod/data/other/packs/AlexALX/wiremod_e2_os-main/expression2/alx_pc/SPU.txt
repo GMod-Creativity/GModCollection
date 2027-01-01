@@ -1,0 +1,161 @@
+@name SPU
+#@model models/beer/wiremod/gate_e2_mini.mdl
+
+#[
+    ALX Wiremod E2 PC
+    Created by AlexALX
+    -------------------
+    E2 SPU, purpose:
+    - play sounds
+    - alxos e2 spu programs
+]#
+
+if (first()|duped()) {
+    
+#include "alx_pc/shared/_main_"
+#include "alx_pc/spu/_main_"
+
+#include "alx_pc/spu/alxos/_prog_"
+
+setColor(200,255,255)
+
+BIOS = getentity(InA)
+Board["A",number] = entity():id()
+if (!duped()) {
+    dsSendDirect("reload",BIOS,"spu")
+}
+
+Init = 0
+
+ShutHandler = ""
+DsHandler = ""
+
+Device_Name = "Mono 1-channel Card"
+
+Speaker = getentity(SpeakerSocketD)
+ 
+function shutdown() {
+    if (!Init) { return }
+    
+    if (ShutHandler!="") {
+        ShutHandler()   
+        ShutHandler = ""
+    }
+    stopAllTimers()
+    spuClear()
+    #dsSendDirect("SHUTDOWN",E2_CPU,dsGetNumber())
+    DsHandler = ""
+    Init = 0
+    #ifdef soundPurge()
+    soundPurge()
+    #endif
+    
+    dsSendDirect("SHUTDOWN",Speaker,1)
+}
+
+function pci_init() {
+    dsSendDirect("pci",BIOS,table("spu",entity(),Device_Name))
+}
+
+function usb_init() {
+    Init = 1
+    local Info = dsGetTable()
+    local USB_Device = Info[2,entity]
+    dsSendDirect("usbcontroller",USB_Device,table("spu",wirelink(),table()))
+}
+
+function findMidiPlayer(Step:number) {
+    if (Step==0) {
+        local Caller = dsGetSender()
+        
+        SpuData["midiCaller",entity] = Caller
+    
+        if (Speaker:type()=="gmod_wire_expression2") {
+            dsSendDirect("isMidiPlayer",Speaker,Caller)
+            SpuData["findMidiTimer",string] = timer(0.2,function() {
+                dsSendDirect("findMidiPlayer",Caller,0)     
+            })
+        } else {
+            dsSendDirect("findMidiPlayer",Caller,0)
+        }
+    } else {
+        stoptimer(SpuData["findMidiTimer",string])
+        dsSendDirect("findMidiPlayer",SpuData["midiCaller",entity],dsGetTable())
+    }
+}
+
+}
+
+if (dupefinished()) {
+    Board["A",number] = entity():id()
+    BIOS = getentity(InA)
+}
+
+if (~SpeakerSocketD) {
+    if (!SpeakerSocketD) {
+        dsSendDirect("SPEAKER_UNPLUG",Speaker,1)
+    }
+    
+    Speaker = getentity(SpeakerSocketD)
+    #ifdef soundPurge()
+    soundPurge()
+    #endif
+}
+
+if (~InA) {
+    local New_BIOS = entity(InA)
+    if (BIOS!=New_BIOS & Init) {
+        shutdown()
+    }
+    BIOS = New_BIOS
+}
+
+if (!BIOS:isValid()) { exit() }
+
+if (dsClk()) {
+    local Name = dsClkName()
+    
+    if (Name=="init") {
+        local Info = dsGetTable()
+        NB = Info[1,string]
+        Devices = Info[2,table]
+        E2_CPU = Devices["cpu",entity]
+        E2_GPU = Devices["gpu",entity]
+        Keyboard = Devices["keyboard",wirelink]
+        HDD_IO = Devices["hdd_io",array]
+        HDDS = Info[5,table]
+        FS_TYPES = Info[6,table]
+        TickQuota = Info[7,number]
+        Init = 1
+        if (!Info[4,number]) {
+            dsSendDirect(Name,BIOS,"spu")
+        }
+    } elseif (Name=="pci") {
+        pci_init()
+    } elseif (Name=="usbcontroller") {
+        usb_init()
+    } elseif (Name=="playgmsound") {
+        local Info = dsGetTable()
+        playgmsound(Info[1,number],Info[2,number],Info[3,string])
+    } elseif (Name=="stopgmsound") {
+        local Info = dsGetTable()
+        stopgmsound(Info[1,number],Info[2,number])
+    } elseif (Name=="SHUTDOWN") {
+        shutdown()
+    } elseif (Name=="findMidiPlayer") {
+        findMidiPlayer(0)
+    } elseif (Name=="isMidiPlayer") {
+        findMidiPlayer(1)
+    } elseif (Name=="alxos_runprog") {
+        local Info = dsGetTable()
+        if (ALXOS_PROGS:exists(Info[1,string])) {
+            Info[1,string](Info[2,table])
+        }
+    } elseif (DsHandler!="") {
+        DsHandler(Name)
+    }
+}
+
+if (clk("cmd")) {
+    cmdClk()
+}

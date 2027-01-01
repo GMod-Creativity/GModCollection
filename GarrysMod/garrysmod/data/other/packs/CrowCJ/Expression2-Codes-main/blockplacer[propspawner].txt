@@ -1,0 +1,282 @@
+@name BlockPlacer[PropSpawner]
+@inputs  PropSpawner:wirelink
+@persist GridSize Place Break Delay MaxRange Ready WeapCheck #SplitTimes
+@persist [Owner]:entity [Mat]:string Blocks:array Color:vector Bound:table
+@strict
+
+if (first()) {
+    propSpawnEffect(0)
+    #In Grid formula
+    #round( Pos / GridSize ) * GridSize + vec(0, 0, GridSize/2)
+    #round( vec(X, Y, Z + GridSize/2)
+
+    Owner  = owner()
+    Blocks = array()
+
+    findByClass("prop_physics")
+    local Temp = findToArray()
+
+    foreach (_:number, Ent:entity = Temp) {
+        if (Ent:owner() == Owner) { Blocks:pushEntity(Ent) }
+    }
+
+    Place = 0
+    Break = 0
+    GridSize = 48
+    MaxRange = 400
+    #SplitTimes = 2
+    Delay      = 0.1 #second
+    
+    Mat = "brick/brick_model"
+    Mat = "models/debug/debugwhite"
+    Mat = "models/props_wasteland/dirtwall001a"
+    #Mat = "models/props_debris/concretewall019a"
+    #Mat = "models/props_lab/door_klab01"
+    #Mat = "phoenix_storms/Future_vents"
+    #Mat = "sprops/textures/sprops_wood2"
+    #Mat = "models/XQM/WoodPlankTexture"
+    #Mat = "sprops/textures/sprops_metal6"
+    Color = vec(255)
+
+    holoCreate(1, vec(), vec(1.01), ang(0, 0, 0), vec4(Color, 150), "models/sprops/cuboids/height48/size_1/cube_48x48x48.mdl")
+    holoMaterial(1, Mat)
+    #holoCreate(2, vec(), vec(0.1), ang(), vec(255), "models/editor/axis_helper_thick.mdl")
+    holoCreate(2, vec(), vec(0.5), ang(), vec(255), "models/editor/axis_helper.mdl")
+    holoAlpha(2, 0)
+    holoMaterial(2, "debug/debugdrawflat")
+
+    if (Owner:weapon():type() == "weapon_physcannon") { timer("ready", 250) }
+    WeapCheck = 0
+    
+    Bound = table(
+        48 = array(),
+        96 = array(vec(-96.5/2, -96.5/2, -96.5/2), vec(96.5/2, 96.5/2, 96.5/2))
+    )
+}
+
+function vector entity:getAimOnGrid(GridSize:number) {
+    local Aim = This:aimPos()
+    local Ent = This:aimEntity()
+    local X = Aim:x() 
+    local Y = Aim:y()
+    local Z = Aim:z() + (GridSize/2) * Ent:isValid()
+    local Pos = vec(X, Y, Z)
+    
+    return round(Pos/GridSize) * GridSize
+}
+
+function number entity:press(Key:string) {
+    return changed(This:keyPressed(Key)) & This:keyPressed(Key)
+}
+
+#snapping
+#for each x/y/z axis, round(TheAxis / SnapResolution) * SnapResolution
+
+function number snap(Num:number, Res:number) {
+    return round(Num/Res) * Res
+}
+
+function vector getConstructPosOnEntity(Ent:entity, At:vector, SplitTimes:number) {
+    # toLocal, but using the bounding box position instead of pos()
+    local Pos = toLocal(At, ang(0), Ent:boxCenterW(), Ent:angles())
+
+    local Size = Ent:aabbSize()
+    local SnapSize = (Size / SplitTimes)
+
+    Pos[1] = snap(Pos[1], SnapSize[1])
+    Pos[2] = snap(Pos[2], SnapSize[2])
+    Pos[3] = snap(Pos[3], SnapSize[3])
+
+    # toWorld, but using the bounding box position instead of pos()
+    return toWorld(Pos, ang(0), Ent:boxCenterW(), Ent:angles())
+}
+
+function number isOverlapping1D(Plane1:vector2, Plane2:vector2) {
+    return Plane1:y() >= Plane2:x() & Plane2:y() >= Plane1:x()
+}
+
+function number isOverlapping3D(Box1:array, Box2:array) {
+    return isOverlapping1D(Box1[1, vector2], Box2[1, vector2]) & isOverlapping1D(Box1[2, vector2], Box2[2, vector2]) & isOverlapping1D(Box1[3, vector2], Box2[3, vector2])
+}
+
+event tick() {
+    try {
+        if (Owner:isAlive() & opcounter() < softQuota()) { 
+            if ((Owner:weapon():type() == "weapon_physcannon") & !WeapCheck) {
+            #if ((Owner:weapon():type() == "weapon_physgun") & !WeapCheck) {
+                WeapCheck = 1
+                timer("ready", 250)
+            }
+            elseif ((Owner:weapon():type() != "weapon_physcannon") & WeapCheck) {
+            #elseif ((Owner:weapon():type() != "weapon_physgun") & WeapCheck) {
+                WeapCheck = 0
+                Ready = 0
+                
+                holoPos(1, vec())
+                holoPos(2, vec())
+                holoAlpha(1, 0)
+                #holoAlpha(2, 0)
+            }
+        } else {
+            WeapCheck = 0
+            Ready = 0
+            
+            holoPos(1, vec())
+            holoPos(2, vec())
+            holoAlpha(1, 0)
+            #holoAlpha(2, 0)
+        }
+    
+        if (Ready) {
+            local AimEnt = owner():aimEntity()
+            local AimPos = owner():aimPos()
+            local Calc = round(AimPos / GridSize) * GridSize
+
+            AimDist = owner():aimPos():distance(owner():shootPos())
+
+            holoPos(2, Calc)
+            holoAlpha(1, 100)
+            #holoAlpha(2, 255)
+            #holoColor(2, vec(255*(AimDist/MaxRange), 255-255*(AimDist/MaxRange), 0))
+            
+            if (AimDist < MaxRange) {
+                local Aim = Calc
+                local Y   = 0
+                local Yaw = owner():eyeAngles():yaw()
+
+                if (Yaw < -135 | (Yaw > -45 & Yaw < 0) | (Yaw < 45 & Yaw > 0) | Yaw > 135) {
+                    Y = 90
+                } else {
+                    Y = 0
+                }
+
+                holoAng(1, ang(0, Y, 90))
+
+                if (!AimEnt | !AimEnt:owner() | AimEnt:owner() != Owner) {
+                    holoPos(1, Aim)
+                    holoMaterial(1, Mat)
+                } else {
+                    holoPos(1, AimEnt:pos())                                
+                    holoMaterial(1, "models/wireframe")
+                }
+            }
+        }
+    } catch (Error:string) {
+        print(Error)
+    }
+}
+
+event keyPressed(Player:entity, Key:string, Down:number, _:string) {
+    if (Player == owner() & Ready) {
+        local AimPos = owner():aimPos()
+        local Calc = round(AimPos / GridSize) * GridSize
+        AimDist = owner():aimPos():distance(owner():shootPos())
+        
+        if (AimDist < MaxRange) {
+            local Aim = Calc
+            local Y   = 0
+            local Yaw = owner():eyeAngles():yaw()
+            if (Yaw < -135 | (Yaw > -45 & Yaw < 0) | (Yaw < 45 & Yaw > 0) | Yaw > 135) {
+                Y = 90
+            } else {
+                Y = 0
+            }
+            
+            if (Key == "mouse_right") {
+                PropSpawner["Spawn", number] = Down
+            }
+            
+            if (Key == "mouse_right" & Down & !Place) {
+                local Check = 0
+                    
+                local BoxMin = Owner:pos() + Owner:boxMin()
+                local BoxMax = Owner:pos() + Owner:boxMax()
+                local AimBoxMin = Aim + Bound[GridSize, array][1, vector]
+                local AimBoxMax = Aim + Bound[GridSize, array][2, vector]
+                    
+                if (!isOverlapping3D(array(vec2(BoxMin:x(), BoxMax:x()), vec2(BoxMin:y(), BoxMax:y()), vec2(BoxMin:z(), BoxMax:z())), array(vec2(AimBoxMin:x(), AimBoxMax:x()), vec2(AimBoxMin:y(), AimBoxMax:y()), vec2(AimBoxMin:z(), AimBoxMax:z())))) {
+                    Check = 1
+                }
+                
+                if (Check) {
+                    #PropSpawner["Spawn", number] = 1
+                    timer("Place_delay", Delay*1000)
+                    Place = 1
+                    local Block = PropSpawner["LastSpawned", entity]
+                    if (Block) {
+                        #Block:propFreeze(1)
+                        Block:propStatic(1)
+                        Block:setPos(Calc)
+                        Block:setAng(ang(0, Y, 0))
+                        if (Mat:length() > 0) { Block:setMaterial(Mat) }
+                        Block:setMass(50000)
+                        Block:setColor(Color)
+                        Block:propPhysicalMaterial("concrete")
+                        Blocks:pushEntity(Block)
+                    }
+                }
+            }
+    
+            if (Key == "mouse_left" & Down & !Break) {
+                timer("Break_delay", Delay*1000)
+                Break = 1
+                local Block = Owner:aimEntity()
+                foreach (ID:number, Ent:entity = Blocks) {
+                    if (Ent == Block) {
+                        Ent:propDelete()
+                        Blocks:remove(ID)
+                    }
+                }
+            }
+        }
+    }
+}
+
+event chat(E:entity, S:string, _:number) {
+    if (E == owner()) {
+        Last = S:explode(" ")
+
+        switch (Last[1, string]) {
+            case "-cls",
+            case "-clr",
+            case "-clear",
+            case ".cls",
+            case ".clr",
+            case ".clear",
+            case "/cls",
+            case "/clr",
+            case "/clear",
+                hideChat(1)
+                foreach (_:number, Block:entity = Blocks) {
+                    if (Block:isValid()) {
+                        Block:propDelete()
+                    }
+                }
+                #propDeleteAll()
+                Blocks:clear()
+                print(_HUD_PRINTCENTER, "Cleared All Spawned Props")
+                break
+            case ".done",
+                hideChat(1)
+                print(_HUD_PRINTCENTER, "E2 Deleted")
+                selfDestruct()
+                break
+            case ".grid",
+                hideChat(1)
+                local Num = Last[2, string]:toNumber()
+                GridSize = Num
+                print(_HUD_PRINTCENTER, format("Grid Size changed to: %d", GridSize))
+                break
+            default,
+                hint("No Command Found", 1)
+                break
+        }
+    }
+}
+
+if (clk("ready")) {
+    Ready = 1
+    print(_HUD_PRINTCENTER, "BLOCKS READY")
+}
+if (clk("Place_delay")) { Place = 0 }
+if (clk("Break_delay")) { Break = 0 }

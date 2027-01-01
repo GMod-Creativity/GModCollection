@@ -1,0 +1,146 @@
+@name simfphys/automatic_busrouter
+@inputs  
+@outputs Steering NextPos:vector
+@persist 
+@strict
+@trigger none
+
+local Path = table(
+    "gm_construct_m3_350" = table(
+        vec(3410,1407,-13272),vec(6196,1406,-13272),vec(6480,1520,-13272),vec(6659,1788,-13272),vec(6670,6540,-13272),vec(6508,6940,-13272),vec(6234,7259,-13272),vec(5827,7433,-13272),vec(2222,7393,-13272),vec(1836,7565,-13272),vec(1737,8041,-13272),vec(1758,11992,-13272),vec(1519,12422,-13272),vec(1094,12791,-13272),vec(-12823,12869,-13272),vec(-14366,12864,-13272),vec(-14671,12603,-13272),vec(-14865,12029,-13272),vec(-14874,3640,-13272),vec(-14887,1927,-13272),vec(-14633,1504,-13272),vec(-14073,1383,-13272)
+    )
+)
+
+local Stop_Time = 10
+local Stops = table(
+    "gm_construct_m3_350" = table(
+        vec(3410,1407,-13272),vec(-12823,12869,-13272)
+    )
+)
+
+local Wirelink_Init = table(
+    table("Ignition", 1),
+    table("Engine Start", 1)
+)
+
+local Wirelink_Remove = table(
+    table("Ignition", 0),
+    table("Engine Stop", 1),
+    table("Steer", 0),
+    table("Throttle", 0)
+)
+
+local Wirelink_Control = table(
+    table("Steer", 0),
+    table("Throttle", 0),
+    table("Brake/Reverse", 0)
+)
+
+local Bus = entity():isWeldedTo()
+if (!Bus:isValid() | !Bus:isVehicle()) {
+    print("Invalid Type!")
+    selfDestruct()
+}
+holoCreate(1,Bus:pos()+vec(0,0,100),vec(5,1,1))
+holoCreate(2,holoEntity(1):toWorld(vec(24,0,0)),vec(1.2))
+holoColor(2, vec(0,255,0))
+holoParent(1,Bus)
+holoParent(2,1)
+function table entity:closestPosition(Table:table) {
+    if (Table:count() <= 0) { exit() }
+    local Closest = vec()
+    local MinDist = _INF
+    local Index   = 0
+    for (I = 1, Table:count()) {
+        local Pos      = Table[I,vector]
+        local Distance = This:pos():distance(Pos)
+        if (Distance < MinDist) {
+            MinDist = Distance
+            Closest = Pos
+            Index   = I
+        }
+    }
+    
+    return table(Index, Closest)
+}
+local GetInfo = Bus:closestPosition(Path[map(),table])
+Bus["Next",vector] = GetInfo[2,vector]
+Bus["Indx",number] = GetInfo[1,number]
+Bus["Stop",number] = 0
+#printTable(Bus:getConnectedEntities())
+print(Bus["Next",vector])
+
+function wirelink:wirelinkControl(Table:table) {
+    if (Table:count() <= 0) { exit() }
+    for (_ = 1, Table:count()) {
+        local WL   = This
+        local Name = Table[1,string]
+        local Trig = Table[2,number]
+        WL[Name,number] = Trig
+    }
+}
+
+event tick() {
+    local Speed    = toUnit("km/h",Bus:vel():length())
+    local Next     = Bus["Next",vector]
+    local Index    = Bus["Indx",number]
+    local CalcAng  = (Next-Bus:pos()):toAngle()
+            
+    if (Bus:pos():distance(Next) <= 400 & !Bus["Stop", number]) {
+        local Stops = Stops[map(),table]
+        for (I = 1, Stops:count()) {
+            if (Next == Stops[I,vector] & !Bus["Stop",number]) {
+                Bus["Stop",number] = 1
+                timer(Stop_Time,function() {
+                    Bus["Stop",number] = 0
+                    Index = Index + 1
+                })
+                break
+            }
+        }
+        Index = Index + 1
+    }
+    holoAng(1,ang(0,CalcAng:yaw(),0))
+    
+    local Bus_WL   = Bus:wirelink()
+    local Steer    = -Bus:toLocal(CalcAng):yaw()*tickInterval()*2
+    local Throttle = (1 - abs(Steer))*!Bus["Stop",number]*(Speed<20)
+    local Brake    = Bus["Stop",number] * (Speed > 5) * 10
+    if (Speed < 2 & Bus["Stop", number]) {
+        Brake = 0
+    }
+    local Ctrl  = table(Steer,Throttle,Brake)
+    local Tabl  = Wirelink_Control
+    for (I = 1, Tabl:count()) {
+        Tabl[I,table][2,number] = Ctrl[I,number]
+        Bus_WL:wirelinkControl(Tabl[I,table])
+    }
+    
+    local M = Index+1
+    if (M > Path[map(),table]:count()) { M = 1 }
+    if (Bus:pos():distance(Next) > Bus:pos():distance(Path[map(),table][M,vector]) & abs(CalcAng:yaw()) > 120) {
+        Index = Index + 1
+    }
+    
+    if (Index > Path[map(),table]:count()) { Index = 1 }
+    Bus["Next",vector] = Path[map(),table][Index,vector]
+    Bus["Indx",number] = Index
+    Steering = Steer
+    NextPos  = Next
+}
+
+local Table = Wirelink_Init
+for (I = 1, Table:count()) {
+    local Table    = Table[I,table]
+    local Wirelink = Bus:wirelink()
+    Wirelink:wirelinkControl(Table)
+}
+
+event removed(_:number) {
+    local Table = Wirelink_Remove
+    for (I = 1, Table:count()) {
+        local Table    = Table[I,table]
+        local Wirelink = Bus:wirelink()
+        Wirelink:wirelinkControl(Table)
+    }
+}

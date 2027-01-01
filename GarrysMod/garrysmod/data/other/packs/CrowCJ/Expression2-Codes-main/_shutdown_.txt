@@ -1,0 +1,228 @@
+@name Sparta/The Block Placer v2.0
+@trigger none
+@strict
+
+#[
+    The Block Placer
+    Author: Spartanoises/Crow
+    Version: 2.0
+    
+    Changelog:
+    Refactored code, removed unused parts
+    Weapon option added for enabling place/destroy
+    Hotkey option added for placing, destroying, picking shape and shape/material changing
+]#
+
+#-----------------#
+# Hotkeys Options #
+#-----------------#
+
+# Quick take:
+# Mouse Keys: mouse_left, mouse_right, mouse_middle
+# Arrow Keys: up, down, left, right
+# Numpad Keys: pad_[Number] E.g: pad_0
+# Weapon: Go to Weapon tab in Spawnmenu, Right-click and Click "Copy to Clipboard" and paste into corresponding field
+
+PlaceShape_Key    = "mouse_right"
+BreakShape_Key    = "mouse_left"
+PickShape_Key     = "mouse_middle"
+PrevShape_Key     = "left"
+NextShape_Key     = "right"
+PrevMaterial_Key  = "up"
+NextMaterial_Key  = "down"
+Activation_Weapon = "weapon_stunstick"
+
+#------------------------#
+# End of Hotkeys Options #
+#------------------------#
+
+#------------------------------------------------------------#
+# Do not change code below unless you know what you're doing #
+#------------------------------------------------------------#
+
+#Define Shapes
+#Block Info: Block/Stair/Slope, Full/Half, ModelPath, Bounding Box
+Shapes = table(
+    array("cube", "models/hunter/blocks/cube2x2x2.mdl"),
+    array("wedge", "models/hunter/triangles/2x2x2.mdl"),
+    array("tube", "models/hunter/tubes/tube2x2x2.mdl")
+)
+
+#Define Materials
+Materials = table(
+    array("concrete","phoenix_storms/concrete0", vec(255,255,255), 255, "Concrete.ImpactSoft", "Breakable.Concrete"),
+    array("plastic", "hunter/myplastic", vec(255,255,255), 255, "Plastic_Box.ImpactSoft", "Plastic_Barrel.Break"),
+    array("glass",   "models/debug/debugwhite", vec(255,255,255), 60, "Glass.ImpactSoft", "Breakable.Glass")
+)
+
+#Define Functions
+function number wrapAxis(Axis:number) {
+    return (Axis + 180) % 360 - 180
+}
+
+function angle blockRotationByAngle(A:angle) {
+    local P = 0
+    local Y = 0
+    local R = 0
+    
+    local Wrapped_Pitch = wrapAxis(A:pitch())
+    if (Wrapped_Pitch <= -5) {
+        R = -90
+    }
+    
+    local Yaw = wrapAxis(A:yaw())
+    if (Yaw < 45 & Yaw >= -45) {
+        Y = 90
+    } elseif (Yaw < -45 & Yaw >= -135) {
+        Y = 0
+    } elseif (Yaw < 135 & Yaw >= 45) {
+        Y = 180
+    } elseif (Yaw < -135 | Yaw >= 135) {
+        Y = -90
+    }
+    
+    return ang(P,Y,R)
+}
+
+CurrentShape = 1 #Default 1
+CurrentMats  = 1 #Default 1
+
+Owner    = owner()
+GridSize = 95
+MaxReach = 5  #Times of the GridSize
+Delay    = 0.25
+HintTime = 3
+
+#How we create and place block
+function void placeBlock(Num_Shape:number,Num_Material:number) {
+    if (!propCanCreate()) { exit() }
+    local MdlInfo = Shapes[Num_Shape,array]
+    local MdlPath = MdlInfo[2,string]
+    
+    local MatInfo = Materials[Num_Material,array]
+    #local MatName = MatInfo[1,string]
+    local MatPath = MatInfo[2,string]
+    local MatColr = MatInfo[3,vector]
+    local MatAlph = MatInfo[4,number]
+    local MatPSnd = MatInfo[MatInfo:count()-1,string]
+    local MatBSnd = MatInfo[MatInfo:count(),string]
+    
+    local P  = Owner:aimPos() + (Owner:aimEntity():isValid() ? Owner:aimNormal()*GridSize/2 : vec())
+    local V  = round(P/GridSize)*GridSize
+    local A  = blockRotationByAngle(Owner:eyeAngles())
+    local Reach = V:distance(Owner:pos() + vec(0,0,Owner:height()/2))
+    
+    if (Reach > MaxReach*GridSize | Reach < GridSize/1.2) { return }
+    
+    local Block = propSpawn(MdlPath,V,A,1)
+    Block:setMaterial(MatPath)
+    Block:setColor(MatColr)
+    Block:setAlpha(MatAlph)
+    Block:propStatic(1)
+    Block:emitSound(MatPSnd)
+    
+    #Marked Block for further usage
+    Block["CustomPlaced",number] = 1
+    Block["Num_Shape",number]    = Num_Shape
+    Block["Num_Mat",number]      = Num_Material
+    Block["BreakSound",string]   = MatBSnd
+}
+
+#How we destroy block
+function void breakBlock() {
+    local Ent = Owner:aimEntity()
+    if (Ent:isValid() & Ent:owner() == Owner & Ent["CustomPlaced",number]) {
+        local Reach = Ent:pos():distance(Owner:pos() + vec(0,0,Owner:height()/2))
+        if (Reach > MaxReach*GridSize) { return }
+        Ent:emitSound(Ent["BreakSound",string],100,10,100)
+        Ent:propDelete()
+    }
+}
+
+#How we pick the shape
+function void pickBlock() {
+    local Ent = Owner:aimEntity()
+    if (Ent:isValid() & Ent:owner() == Owner & Ent["CustomPlaced",number]) {
+        local Reach = Ent:pos():distance(Owner:pos() + vec(0,0,Owner:height()/2))
+        if (Reach > MaxReach*GridSize) { return }
+        
+        local Num_Shape = Ent["Num_Shape",number]
+        local Num_Mat   = Ent["Num_Mat",number]
+        
+        CurrentShape = Num_Shape
+        CurrentMats  = Num_Mat
+        hint(format("Shape Changed to %s", Shapes[CurrentShape,array][1,string]), HintTime)
+        hint(format("Material Changed to %s", Materials[CurrentMats,array][1,string]), HintTime)
+    }
+}
+
+#What to do on chat event
+event chat(Player:entity,Message:string,_:number) {
+    if (Player != owner()) { exit() }
+    #TO DO#
+}
+
+#What to do on key press/release
+event keyPressed(Player:entity,Key:string,Down:number,_:string) {
+    if (Player != owner()) { exit() }
+    if (Player:isTyping()) { exit() }
+    if (!Player:weapon():isValid() | Player:weapon():getClass() != Activation_Weapon) { exit() }
+    
+    #Changing Shape/Material Handle
+    if (Key == PrevShape_Key & Down) {
+        CurrentShape--
+        if (CurrentShape < 1) { CurrentShape = Shapes:count() }
+        hint(format("Shape Changed to %s", Shapes[CurrentShape,array][1,string]), HintTime)
+    }
+    elseif (Key == NextShape_Key & Down) {
+        CurrentShape++
+        if (CurrentShape > Shapes:count()) { CurrentShape = 1 }
+        hint(format("Shape Changed to %s", Shapes[CurrentShape,array][1,string]), HintTime)
+    }
+    elseif (Key == PrevMaterial_Key & Down) {
+        CurrentMats--
+        if (CurrentMats < 1) { CurrentMats = Materials:count() }
+        hint(format("Material Changed to %s", Materials[CurrentMats,array][1,string]), HintTime)
+    }
+    elseif (Key == NextMaterial_Key & Down) {
+        CurrentMats++
+        if (CurrentMats > Materials:count()) { CurrentMats = 1 }
+        hint(format("Material Changed to %s", Materials[CurrentMats,array][1,string]), HintTime)
+    }
+    
+    #Picking Shape Handle
+    if (Key == PickShape_Key & Down) {
+        pickBlock()
+    }
+    
+    #Placing/Destroy Handle
+    if (Key == PlaceShape_Key & Down) {        
+        if (timerExists("PLACE")) { stoptimer("PLACE") }
+        placeBlock(CurrentShape,CurrentMats)
+        timer("PLACE", Delay, 0, function() {
+            placeBlock(CurrentShape,CurrentMats)
+        })
+    }
+    elseif (Key == PlaceShape_Key & !Down) {
+        if (timerExists("PLACE")) { stoptimer("PLACE") }
+    }
+    elseif (Key == BreakShape_Key & Down) {
+        if (timerExists("BREAK")) { stoptimer("BREAK") }
+        breakBlock()
+        timer("BREAK", Delay, 0, function() {
+            breakBlock()
+        })
+    }
+    elseif (Key == BreakShape_Key & !Down) {
+        if (timerExists("BREAK")) { stoptimer("BREAK") }
+    }
+}
+
+#What to do each tick
+event tick() {
+    #Enforcers
+    if (!Owner:isAlive() | !Owner:weapon():isValid() | Owner:weapon():isValid() & Owner:weapon():getClass() != Activation_Weapon) {
+        if (timerExists("BREAK")) { stoptimer("BREAK") }
+        if (timerExists("PLACE")) { stoptimer("PLACE") }
+    }
+}

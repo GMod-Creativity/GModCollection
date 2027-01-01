@@ -1,0 +1,110 @@
+@name Torque Rewrite
+@inputs [FrontLeft FrontRight BackLeft BackRight Base]:entity W S A D Space Shift Active
+@outputs Control
+@persist Settings:table Wheels:array Interval Tick
+@trigger none
+@strict
+@model models/sprops/rectangles/size_1_5/rect_6x6x3.mdl
+
+if (dupefinished()) { reset() }
+Settings = table(
+    "drivemode"   = "rwd",
+    "Vector"      = vec(),
+    "BoostMul"    = 1.0,
+    "Multipliers" = 2000,
+    "Wheel_Mass"  = 500
+)
+Interval = 0.025
+Tick    = 0
+Control = 0
+Wheels  = array(FrontLeft, FrontRight, BackLeft, BackRight)
+
+local Mass = Settings["Wheel_Mass", number]
+foreach (_:number, Wheel:entity = Wheels) {
+    if (Wheel:isValid()) {
+        Wheel:setMass(Mass)
+        Wheel:setCollisionGroup(_COLLISION_GROUP_WEAPON)
+    }
+}
+
+if (->FrontLeft) {
+    local GetModel = FrontLeft:model()
+    local Find1 = GetModel:find("g")
+    local Find2 = GetModel:find("f")
+    
+    if (Find1 | Find2) {
+        print(_HUD_PRINTCENTER, "Found f/g")
+        Settings["Vector", vector] = vec(1, 0, 0)
+    } else {
+        Settings["Vector", vector] = vec(0, 1, 0)
+    }
+}
+
+function entity:applytorque(Vector:vector, Multipliers:number) {
+    local Wheel = This
+    Wheel:applyTorque(Vector * Multipliers * Wheel:mass())
+}
+
+event tick() {
+    local Curtime = curtime()
+    if (->Base & Curtime > Tick + Interval) {
+        Tick = Curtime
+        local Mul = Settings["Multipliers", number]
+        local Boost = Settings["BoostMul", number]
+        local Speed = toUnit("km/h", Base:vel():length())
+        
+        Control = ((W - S)*(!A & !D))*4 + ((A - D)*(!W & !S))*3
+        #Base:applyForce(Base:forward() * Base:mass() * (Control))
+        if (Space | !Active) {
+            Control = 0
+            Base:applyForce(-Base:vel():setZ(0) * Base:mass() * tickInterval() * 4)
+        }
+
+        local Mag = -Control * (1 + Shift*Boost) * tickInterval()
+        
+        local M = 0
+        local N = 0
+        local Mode = 0
+        
+        if (Settings["drivemode", string] == "rwd") {
+            Mode = 1
+            M = 3
+            N = 4
+        }
+        if (Settings["drivemode", string] == "fwd") {
+            Mode = 2
+            M = 1
+            N = 2
+        }
+        if (Settings["drivemode", string] == "awd") {
+            Mode = 3
+            M = 1
+            N = 4
+        }
+        for (I = 1, 4) {
+            local Wheel = Wheels[I, entity]
+            if (Wheel:isValid()) {
+                #Wheel:applytorque(Direction, -Mul * Control * (1 + Settings["BoostMul", number]*Shift))
+                local Torque = Settings["Vector", vector] * Mag * Wheel:mass()
+                if (Mode != 3 & (I == M | I == N)) {
+                    Wheel:applyTorque((Torque * Mul)*Wheel:inertia() * (A | D ? ((-1)^I) : 1))
+                }
+                if (Mode == 3) {
+                    Wheel:applyTorque((Torque * Mul)*Wheel:inertia() * (A | D ? ((-1)^I) : 1))
+                }
+                
+                #qWheel:applyForce(-vec(0, 0, 1) * Wheel:mass() * (abs(Wheel:angVel():roll())) * tickInterval())
+                #Wheel:applyAngForce(-Wheel:angVel() * Wheel:inertia():length() * 2)
+                
+                if (Space) {
+                    if (Speed < 3) {
+                        Wheel:applyForce(-Wheel:vel() * Wheel:mass()*1.5)
+                        Base:applyForce(-Base:vel() * Base:mass()*1.5)
+                    }
+                    Wheel:applyTorque((vec() - Wheel:angVelVector()*25)*Wheel:inertia())
+                }
+            }
+        }
+
+    }
+}

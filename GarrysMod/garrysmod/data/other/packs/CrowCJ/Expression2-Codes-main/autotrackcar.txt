@@ -1,0 +1,102 @@
+@name AutoTrackCar
+@inputs 
+@outputs 
+@persist Car:wirelink Ent:entity BackTurn Stuck
+@trigger 
+@strict
+
+if (first()) {
+    Car = entity():isWeldedTo():wirelink()
+    Ent = Car:entity()
+    entity():parentTo(Ent)
+    entity():setAlpha(0)
+    
+    runOnTick(1)
+    runOnLast(1)
+    
+    holoCreate(1)
+    holoCreate(2)
+    
+    holoModel(1, "hq_icosphere")
+    holoModel(2, "hq_icosphere")
+    
+    holoColor(1, vec(0, 255, 0))
+    holoColor(2, vec(255, 0, 0))
+    
+    holoScale(1, vec())
+    holoScale(2, vec())
+    
+    Car["Engine Stop", number] = 0
+    Car["Engine Start", number] = 1
+    Car["Lock", number] = 1
+    
+    rangerFilter(Ent:getConnectedEntities())
+    rangerPersist(1)
+}
+
+if (tickClk()) {
+    local Speed = toUnit("km/h", round(Ent:vel():length()))
+    local Angle = Ent:angles()
+    local L_Ranger = rangerOffset(1000, Ent:pos() + vec(0, 0, 10) - Ent:right()*25, Ent:forward())
+    local R_Ranger = rangerOffset(1000, Ent:pos() + vec(0, 0, 10) + Ent:right()*25, Ent:forward())
+    
+    holoPos(1, L_Ranger:pos())
+    holoPos(2, R_Ranger:pos())
+
+    local LDist = L_Ranger:distance()
+    local RDist = R_Ranger:distance()
+    
+    local LHitNorm = L_Ranger:hitNormal()
+    local RHitNorm = R_Ranger:hitNormal()
+    
+    local Up = Ent:up()
+
+    local LDiff = LHitNorm:normalized():toAngle()
+    local RDiff = RHitNorm:normalized():toAngle()
+    
+    #print(format("LP: %02d, RP: %02d", LDiff:pitch(), RDiff:pitch()))
+    
+    local Bx = Ent:boxSize():x()/2
+    local InRange = Bx + 50
+    
+    if (Speed < 1 & (LDist > InRange | LDist < InRange  | RDist > InRange | RDist < InRange) & !Stuck) {
+        Stuck = 1
+    }
+    
+    if (Speed < 2 & (LDist < InRange | RDist < InRange) & (abs(LDiff:pitch()) < 90 | abs(RDiff:pitch()) < 90) | Stuck) {
+        Car["Throttle", number] = 0
+        Car["Brake/Reverse", number] = 1
+        if (!BackTurn) {
+            BackTurn = randint(1, 2)
+        }
+        if (BackTurn == 1) {
+            Car["Steer", number] = -1
+        }
+        elseif (BackTurn == 2) {
+            Car["Steer", number] = 1
+        }
+    }
+    
+    if (LDist >= InRange & RDist >= InRange) {
+        Stuck = 0
+        BackTurn = 0
+        local Dist = (LDist + RDist)/2
+        Car["Throttle", number] = Dist/100
+        Car["Brake/Reverse", number] = 0
+        Car["Steer", number] = (-(RDist < LDist)*(RDist/(1+Dist)) + (LDist < RDist)*LDist/(1+Dist))*(abs(LDiff:pitch())%90 == 0 | abs(LDiff:pitch()) > 290 | abs(RDiff:pitch())%90 == 0| abs(RDiff:pitch()) > 290)
+    }
+    
+    local Flip = 0
+    if (Speed < 1 & (abs(Angle:pitch()) > 90 | abs(Angle:roll()) > 90)) {
+        Flip = 1
+        #Ent:applyAngForce(ang(0, 0, Ent:mass()))
+        Ent:setAng(ang(0, Angle:yaw(), 0))
+    }
+}
+
+if (last()) {
+    Car["Throttle", number] = 0
+    Car["Engine Start", number] = 0
+    Car["Engine Stop", number] = 1
+    Car["Lock", number] = 0
+}

@@ -19,6 +19,16 @@
 - Pack Type: adv_duplicator
 - GModCollection Comment: The dupes come from download packs of other people. The author is the creator that is named in the dupe. The date is that of the oldest dupe.
 
+### 2. Expression2
+
+- Title: Expression 2 chips by Blaziken584
+- Description: 4 chips: Phantom Follower, Black Background, Money Printer Finder and Shipment Finder.
+- Date (dd-mm-yyyy): 14-11-2010
+- Source: https://gmods.org/view/54216
+- Source Accessed (dd-mm-yyyy): 02-01-2027
+- Pack Type: expression2
+- GModCollection Comment: The chips come from a download pack of other people. They say "Made by {sAr} Blaziken584" in the code. The date is that of the download pack.
+
 ## Dupes
 
 | Dupe | Date | Description in the dupe |

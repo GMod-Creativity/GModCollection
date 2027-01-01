@@ -11,7 +11,7 @@
 ### 1. Dupes
 
 - Title: Dupes from the download packs on gmods.org
-- Description: 1015 dupes of 622 creators, with a folder for each creator.
+- Description: 1030 dupes of 632 creators, with a folder for each creator.
 - Date (dd-mm-yyyy): 01-04-2007
 - Source: https://gmods.org/view/54216
 - Source: https://gmods.org/view/16994
@@ -25,6 +25,7 @@
 - Source: https://gmods.org/view/36942
 - Source: https://gmods.org/view/54689
 - Source: https://gmods.org/view/7238
+- Source: https://gmods.org/view/5549
 - Source Accessed (dd-mm-yyyy): 02-01-2027
 - Pack Type: adv_duplicator
 - GModCollection Comment: The creator is the player that is named in the dupe. Dupes with a name such as "Generic Default", "MingeBag" or "unknown" are in the folder Unknown creators. The date is that of the oldest dupe.
@@ -207,6 +208,9 @@
 | \[TB\] Hennius | e2_3rd_person_v2 | 14-02-2010 |  |
 | \[TB\] Hennius | wire_roadbike | 02-04-2008 |  |
 | \[TC\] lt. Timbles | The Ship of Wonders! | 10-05-2008 | CONTROLS: |
+| \[TCC\] nick \[NL\] | bumper cars v2 | 14-09-2009 |  |
+| \[TCC\] nick \[NL\] | cazy dance v1 | 12-09-2009 | crazy dance v1 |
+| \[TCC\] nick \[NL\] | sky flyer v1 | 12-09-2009 | sky flyer v1 |
 | \[TEC\] Cλ‎R 7 | - jeep - by car 7 | 01-10-2010 |  |
 | \[TT\] Beer | holo_analog_clock | 25-06-2009 |  |
 | \[TTR\] Styks | stykship1 | 26-01-2008 |  |
@@ -236,6 +240,7 @@
 | _Strike_ | hovercraft_v1.5 | 19-04-2008 | Hovercraft_v1.5 |
 | a1.6677 | cannon | 23-04-2008 |  |
 | Aaron Carter | flatbed tt11 | 15-05-2009 |  |
+| Adadr | bakura's amazing automatic gunstore | 22-05-2009 |  |
 | Advduper | advduper,s cop voice car! | 03-08-2008 |  |
 | agentspin101 | tower house | 01-11-2009 | / Controls the elevator |
 | AirPump(\<) | candyland_board | 03-05-2009 | fasdf |
@@ -355,6 +360,7 @@
 | denzero86 | the bomb v1.02 | 06-09-2008 |  |
 | derbershit | base04 | 12-10-2009 |  |
 | Dk KillingSpree | popup | 07-06-2010 |  |
+| Don Vergil Sutherland | kronophonix autogunshop | 02-09-2009 | Flawless design. BT: 5hrs |
 | Donny \[-YAD-\] | canadian fireworks _3 | 04-09-2010 |  |
 | DreameR' | car3 | 19-04-2009 |  |
 | Drunkie \<{BT}> | Skee ball | 25-06-2009 |  |
@@ -382,6 +388,7 @@
 | Evilcrystal | wwii_tank_v1 | 02-08-2008 |  |
 | F/A-18 FIGHTING FALCON | Mouse aimed turret | 23-12-2008 |  |
 | FanTom a.s. \<CZ> | meloun kanon | 14-12-2008 |  |
+| FanTom a.s. \<CZ> | Anti-Mingebag Sky base | 06-12-2008 | Safe place |
 | farmerbill (HCM) | boeing 747 (made by portal) | 12-05-2008 | A REALISTIC BOEING 747 PLANE |
 | farmerbill (HCM) | jerm_s smart house adv dupe v2 | 17-06-2010 |  |
 | Fatal Dragon 56 | anti minge | 02-11-2010 |  |
@@ -456,6 +463,7 @@
 | Hi, its Vince, with WhamPow!! | biplane 1 | 10-07-2009 |  |
 | Hi, its Vince, with WhamPow!! | small shuttle fighter | 10-07-2009 |  |
 | Hiro311 | drivable cargo truck | 23-12-2009 |  |
+| Homer Simpson | Pimped Comine Fort | 03-05-2009 |  |
 | How do i fly? | Bumble Bee | 09-01-2008 |  |
 | How do i fly? | CameroGT | 09-01-2008 |  |
 | How do i fly? | Mazda Rx-8 | 09-01-2008 |  |
@@ -514,6 +522,7 @@
 | Kyrioss | spacestationdupe2 | 24-06-2008 |  |
 | l3ull | bimg_01 | 06-08-2009 | Bulls Interactive Maze Generator |
 | l3ull | bulls_tetris_release | 23-08-2009 | Bulls tetris featuring Masogirs music player. |
+| Lawl Lolz | Zombie Hideout | 04-07-2009 |  |
 | laytz94 | floating tug1 | 18-01-2008 |  |
 | laytz94 | floating tug2 | 18-01-2008 |  |
 | left4you | striker_mechwarrior | 29-08-2009 |  |
@@ -777,6 +786,7 @@
 | Thewarmen | radiotube | 08-07-2010 |  |
 | thewhitish | drivable combine apc_1 | 07-06-2008 |  |
 | thewhitish | Rouge Combine Airship | 07-06-2008 | droppable APCs!!! |
+| Thomas | Mega store | 24-07-2009 | Gunstore mainly |
 | TiMeX | tower | 23-09-2009 |  |
 | Tizzyler | hr-min-sec counter | 11-08-2007 | Read File Name |
 | TKS nokillnando | hobo house(better)_1 | 25-04-2010 |  |
@@ -864,6 +874,7 @@
 | {MF} Leader | cashcab | 08-03-2008 | a NYC taxi, wasd, headlights1,tailights0,toplite . |
 | {TC}Nerple | monster truck2 | 11-03-2008 |  |
 | {TS} davidortiz246 | ovaloffice | 05-02-2008 | For the State Fair... |
+| {ШıRЗĐ}Saheeb Jihad | 5 Floor Elevator | 18-09-2007 | By: Saheeb Jihad |
 | {•\<LC>•} Wolve365 | the top _60 phx3 roller coaster | 22-07-2009 | Collorfull quick coaster with an awesome track and to start it its, 5 on numpad |
 | \|			DB\|\| GKuba | base | 15-05-2010 |  |
 | \|=ÎžGMGÎž=\| ÄŽÄ…Å™Ä·ÄŽÅ—Ä | combine_sniper_no_shoot | 01-04-2007 |  |
@@ -944,7 +955,9 @@
 | Леопард | ipod | 01-04-2010 |  |
 | Рlαγζr | playzr_lagometerv2 | 15-03-2009 |  |
 | яун●ãTøMÍxX | toast | 14-05-2008 | R |
+| ї®ØΒΦ†335 | all-in-one shop + house | 01-09-2009 |  |
 | ЌίϊϊεŗŴĕęĐ;\<) | office (frame works) | 29-03-2008 |  |
+| Қāмpїпפ ҚāяĿ | Last Chances Bank or Gunshop | 26-04-2009 |  |
 | ๑۩†Holy†۩๑ | holy auto gunshop final | 14-06-2010 | The auto gunshop King. |
 | ๑۩†Holy†۩๑ | holy drug gunshop 3 | 21-08-2010 | Sells drugs/guns and plays music. By: Holywiremod. |
 | ๖ۣۜCandy๖ | roof car | 13-09-2009 |  |
@@ -1027,6 +1040,9 @@
 | Unknown creators | slammer | 07-03-2008 |  |
 | Unknown creators | slinkey size 1 | 28-04-2008 |  |
 | Unknown creators | slinkey size 2 | 28-04-2008 |  |
+| Unknown creators | slinkey size 3 | 28-04-2008 |  |
+| Unknown creators | slinkey size 4 | 28-04-2008 |  |
+| Unknown creators | slinkey size 5 | 28-04-2008 |  |
 | Unknown creators | slinkey size 6 | 28-04-2008 |  |
 | Unknown creators | small fighter | 01-04-2010 | A small fighter with a non-enterable cockpit |
 | Unknown creators | sniper tower 1 | 20-06-2008 |  |

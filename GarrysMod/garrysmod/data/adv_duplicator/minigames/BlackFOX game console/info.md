@@ -5,6 +5,7 @@
 ### Author
 
 - Author: Black Phoenix
+- Steam Profile: https://steamcommunity.com/profiles/76561197982559015
 - YouTube: https://www.youtube.com/@cvant
 - Github: https://github.com/PhoenixBlack
 - Moddb: https://www.moddb.com/members/blackphoenix1

@@ -31,22 +31,22 @@
 ### 3. Expression2 Pack!!
 
 - Title: Expression2 Pack!!
-- Description: 22 chips that are not in the rest of the collection.
+- Description: 24 chips that are not in the rest of the collection.
 - Date (dd-mm-yyyy): 03-01-2011
 - Source: https://gmods.org/view/8765
-- Source Accessed (dd-mm-yyyy): 01-01-2027
+- Source Accessed (dd-mm-yyyy): 02-01-2027
 - Pack Type: expression2
-- GModCollection Comment: Uploaded by Optical 3D, who calls it a package by SKY.
+- GModCollection Comment: Uploaded by Optical 3D, who calls it a package by SKY. The chip balls of steel is a version by Sky, partly in Korean, of Balls of Steel by Moglizorz.
 
 ### 4. 2,278 adv dups and e2s
 
 - Title: 2,278 adv dups and e2s
-- Description: 7 chips that are not in the rest of the collection.
+- Description: 19 chips that are not in the rest of the collection.
 - Date (dd-mm-yyyy): 14-11-2010
 - Source: https://gmods.org/view/54216
-- Source Accessed (dd-mm-yyyy): 01-01-2027
+- Source Accessed (dd-mm-yyyy): 02-01-2027
 - Pack Type: expression2
-- GModCollection Comment: The uploader and the original description were not archived.
+- GModCollection Comment: The uploader and the original description were not archived. The chip disguise_cube is a changed version of [Holo Disguise Cube](../../../expression2/skins/owner/Holo%20Disguise%20Cube/info.md) by CATNIP7.
 
 ### 5. expression2
 
@@ -117,4 +117,10 @@
 | rctu | ComradeBigT and Relikie | expression 2 |
 | resource_display | ComradeBigT | expression 2 |
 | soveit-sea-foghter | ComradeBigT | expression 2 |
+| balls of steel | Moglizorz, changed by Sky | Expression2 Pack!! |
+| blob_92's_hover_chip | Blob 92 | 2,278 adv dups and e2s |
+| maso's_minimap_-_flatgrass_2008 | Masogir | 2,278 adv dups and e2s |
+| minimap | Masogir | 2,278 adv dups and e2s |
+| portalgun_NoTele_nikokun | NikoKun | 2,278 adv dups and e2s |
+| sword | Mr.Bigglesworth | 2,278 adv dups and e2s |
 | ozzytron | Ozzy Greyman | expression2 |

@@ -49,9 +49,9 @@
 ### 4. E2 Pack
 
 - Title: e2 pack by failcake
-- Description: 7 chips of FailCake that are not in the packs above.
+- Description: 8 chips of FailCake that are not in the packs above.
 - Date (dd-mm-yyyy): 04-02-2011
 - Source: https://gmods.org/view/54216
-- Source Accessed (dd-mm-yyyy): 01-01-2027
+- Source Accessed (dd-mm-yyyy): 02-01-2027
 - Pack Type: expression2
 - GModCollection Comment: The chips name FailCake as their author. The chips of others in this download are in the pack E2 chips from gmods.org.

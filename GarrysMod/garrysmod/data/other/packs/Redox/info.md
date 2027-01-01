@@ -17,3 +17,11 @@
 - Source: https://github.com/wrefgtzweve/starfall-e2-scripts
 - Source Accessed (dd-mm-yyyy): 06-09-2025
 - Pack Type: expression2, starfall
+
+### 2. starfall-e2-scripts-main 09-06-2026
+
+- Date (dd-mm-yyyy): 09-06-2026
+- Source: https://github.com/wrefgtzweve/starfall-e2-scripts
+- Source Accessed (dd-mm-yyyy): 01-01-2027
+- Pack Type: starfall
+- GModCollection Comment: A later version of the same repository. Only the five new chips and the four changed chips are here.

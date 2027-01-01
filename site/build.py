@@ -298,7 +298,10 @@ def content_names(value):
 
 
 def tidy_pack(rendered):
-    """Turns the 'Date, Source, Pack Type' lists of packs into tags and one readable line."""
+    """Turns the 'Date, Source, Pack Type' lists of packs into tags and one readable line.
+    Also returns the dates and sources of each part, for the details of the page."""
+    published = []
+
     def written(value):
         date = find_date(value)
         return f"{date.day} {date:%B} {date.year}" if date else value
@@ -309,6 +312,12 @@ def tidy_pack(rendered):
         if not all(items) or not {"Source", "Pack Type"} & {item[1] for item in items}:
             return match[0]
         text, tags, facts, sources, seen = [], "", [], [], collections.Counter()
+        heads = re.findall(r"<h\d[^>]*>(?:\d+\. )?(.*?)</h\d>", match.string[:match.start()], re.S)
+        part = html.unescape(re.sub(r"<[^>]+>", "", heads[-1])) if heads else ""
+        published.append((part, [
+            [item[1], html.unescape(re.sub(r"<[^>]+>", "", link[1] if link else item[2])).strip()]
+            for item in items for link in [re.fullmatch(r'<a href="([^"]+)"[^>]*>.*?</a>', item[2].strip(), re.S)]
+            if re.search(r"date|source|released", item[1], re.I)]))
         for item in items:
             key, value = item[1], item[2].strip()
             link = re.fullmatch(r'<a href="([^"]+)"([^>]*)>.*?</a>', value, re.S)
@@ -344,7 +353,11 @@ def tidy_pack(rendered):
     # the same tags are already below the title of the page
     if rendered.count('<p class="types">') == 1:
         rendered = re.sub(r'<p class="types">.*?</p>', "", rendered)
-    return rendered
+    # with one part, everything in the readable line is already in the details
+    if len(published) == 1:
+        rendered = re.sub(r'<p class="pack-facts">.*?</p>', "", rendered, flags=re.S)
+    return rendered, [["Publication Info" + (f": {part}" if len(published) > 1 and part else ""), key, value]
+                      for part, facts in published for key, value in facts]
 
 
 def recognise(files):
@@ -467,9 +480,9 @@ def parse_info(rel, files, warn):
 
     md = Markdown(folder, files)
     rendered = md.render(body)
-    pack_types = {}
+    pack_types, pack_meta = {}, []
     if pack:
-        rendered = tidy_pack(rendered)
+        rendered, pack_meta = tidy_pack(rendered)
         part = ""
         for line in text.split("\n"):
             head = re.match(r"^#{2,4} (?:\d+\. )?(.+?)\s*$", line)
@@ -489,7 +502,7 @@ def parse_info(rel, files, warn):
     if not pack and len(prose) < 15:
         warn(rel, "has little or no description")
     return {
-        "dir": folder, "title": title.strip(), "authors": authors, "meta": meta,
+        "dir": folder, "title": title.strip(), "authors": authors, "meta": meta, "pack_meta": pack_meta,
         "date": date.isoformat() if date else None, "year": year, "pack": pack,
         "html": rendered.replace(NO_DESCRIPTION, '<span class="none">No description by the author</span>'), "plain": plain, "images": md.images, "files": [],
         "sites": find_sites(text), "pack_types": pack_types, "no_pack_link": "<!-- no pack link -->" in text,
@@ -893,7 +906,7 @@ def collect():
             "id": pid, "folder": folder, "target": target, "main": versions.index(main),
             "versions": [{
                 "label": os.path.basename(v["dir"]), "title": v["title"], "dir": v["dir"],
-                "meta": v["meta"], "html": v["html"], "files": sorted(v["files"]),
+                "meta": v["meta"] + v["pack_meta"], "html": v["html"], "files": sorted(v["files"]),
                 "shown": sorted(set(v["images"])),
                 "locks": find_locks(sorted(v["files"])),
             } for v in versions],
@@ -1023,8 +1036,11 @@ def static_version(version):
     text = re.sub(r'href="(?:' + re.escape(SITE) + r')?#/p/([\w-]+)"', r'href="../\1/"', text)
     files = [f'<li><a href="{github_url("blob", path)}">{html.escape(path[len(version["dir"]) + 1:])}</a></li>'
              for path, _ in version["files"][:STATIC_FILES]]
-    details = []
-    for _, key, value in version["meta"]:
+    details, part = [], ""
+    for section, key, value in version["meta"]:
+        if section.startswith("Publication Info: ") and section != part:
+            part = section
+            details.append(f"</dl><h2>{html.escape(section)}</h2><dl>")
         shown = html.escape(value)
         if is_web(value):
             shown = f'<a href="{html.escape(value, True)}" rel="noopener nofollow">{shown}</a>'

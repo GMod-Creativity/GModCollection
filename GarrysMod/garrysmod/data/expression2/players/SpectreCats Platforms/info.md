@@ -5,6 +5,7 @@
 ### Author
 
 - Author: SpectreCat
+- Aliases: \<{BT}> Spectre {Cat}
 - Steam Profile: https://steamcommunity.com/profiles/76561197994706868
 - YouTube: https://www.youtube.com/@MadCatVII
 

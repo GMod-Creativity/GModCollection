@@ -6,6 +6,8 @@
 
 - Author: FailCake
 - Steam Profile: https://steamcommunity.com/profiles/76561198001836909
+- YouTube: https://www.youtube.com/@edunad
+- Github: https://github.com/edunad
 
 ### Publication Info
 

@@ -6,6 +6,7 @@
 
 - Author: StrawWagen
 - Steam Profile: https://steamcommunity.com/profiles/76561198049324138
+- YouTube: https://www.youtube.com/@strawwagen
 
 ### Publication Info
 

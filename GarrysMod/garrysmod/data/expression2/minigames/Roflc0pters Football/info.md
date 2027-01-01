@@ -5,6 +5,7 @@
 ### Author
 
 - Author: Roflc0pter
+- Aliases: Roflc0pter -CS-
 
 ### Publication Info
 

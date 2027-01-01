@@ -5,6 +5,7 @@
 ### Author
 
 - Author: Jacbo
+- Aliases: Jacbo1
 - Steam Profile: https://steamcommunity.com/profiles/76561198247542006
 - Github: https://github.com/Jacbo1
 - YouTube: https://www.youtube.com/@Jacbo1

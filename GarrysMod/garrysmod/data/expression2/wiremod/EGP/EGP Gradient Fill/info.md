@@ -5,6 +5,8 @@
 ### Author
 
 - Author: Jack37
+- Steam Profile: https://steamcommunity.com/profiles/76561198010514822
+- Github: https://github.com/Jack37
 
 ### Publication Info
 

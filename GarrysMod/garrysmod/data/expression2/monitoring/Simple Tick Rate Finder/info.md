@@ -5,6 +5,7 @@
 ### Author
 
 - Author: Ryno630
+- Steam Profile: https://steamcommunity.com/profiles/76561198044476687
 
 ### Publication Info
 

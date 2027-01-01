@@ -1,0 +1,1 @@
+Upload this into C:\Program Files\Steam\steamapps\"your account"\garrysmod\garrysmod\data\adv_duplicator

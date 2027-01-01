@@ -5,6 +5,7 @@
 ### Author
 
 - Author: Rekondo
+- Steam Profile: https://steamcommunity.com/profiles/76561197993421468
 
 ### Publication Info
 

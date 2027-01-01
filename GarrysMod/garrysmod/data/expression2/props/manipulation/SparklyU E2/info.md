@@ -7,6 +7,7 @@
 - Author: Spoom
 - Aliases: SpoomWolf, Spoon God
 - Steam Profile: https://steamcommunity.com/profiles/76561197997700900
+- YouTube: https://www.youtube.com/@IRASpoon
 
 ### Publication Info
 

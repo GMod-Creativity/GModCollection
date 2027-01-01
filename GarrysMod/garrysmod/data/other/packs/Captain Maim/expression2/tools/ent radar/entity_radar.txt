@@ -1,0 +1,700 @@
+@name Entity Radar
+@inputs Targets:array Input:string IHE:wirelink #Interactable Holographic Emitter
+@outputs [Output]:table [Output1 Datum]:array Data:table B P P1 Outputs:string T Decoded
+@persist T B P P1 X Y Pi Yaw [MCD Ent Data Based]:table [Base Ents Value Comp Inputs Numeric Paths]:array Decoded Chunk Path:string
+@persist Past
+@trigger 
+
+Local=1
+#Sender=0
+Sender=!->Input
+Freq=800
+Extended=0 #use base 100 else use base 75 for numeric compression
+
+if(Extended){
+    Block=10100 #using base 100 instead of the above base 75.
+}else{
+    Block=8550  #This should be the maximum number you wish to use as in, say a number equal to 2 of the highest value characters in the base array.
+}
+Scale=10 #Accuracy and size of holographic recreation 10 is 1/10th scale
+Brk="^" #needed for sending the data array
+Range=(Block/2)*Scale  #How far can this device ACTUALLY scan from the origin of the map?
+
+if(first()){Comp=array() P1=1}
+if(Sender){
+    T=1
+    if(!->Targets){
+        timer("scan",3000)
+
+        if((first()|clk("scan"))&0){
+            findInSphere(vec(),Range)
+            findIncludeClass("player")
+            findIncludeClass("prop")
+            Targets=findToArray()
+    
+        
+        }
+        Targets=players()
+        Targets:pushEntity(entity())
+    }   
+    if(T<=Targets:count()){timer("send",Freq)}
+    while(T<=Targets:count()&perf()&clk("send")){
+        Tar=Targets[T,entity]
+        #collect relevant data on each entity
+        if(Targets:count()!=Data:count()){
+            if(Targets:count()<Data:count()){
+                for(C=1,Data:count()){
+                    if(Data[C,array][5,number]!=Targets[C,entity]:id()){
+                        Data:remove(C)
+                    }
+                }
+            }
+        }
+        if((Data[T,array][5,number]!=Tar:id())|(Tar:model()!=Data[T,array][1,string])){
+            Data[T,array]=array(Tar:model():lower(),round(Tar:pos())/Scale,round(Tar:angles())/Scale,Ent[Tar:type(),number],Tar:id())
+            timer("sending",50)
+        }else{
+            Datum=Data[T,array]
+            Datum[2,vector]=round(Tar:pos())/Scale
+            Datum[3,angle]=round(Tar:angles())/Scale
+        }
+        if(T==Targets:count()){P=1}
+        T++
+    }
+    #Datum=Data[1,array]
+    #Datum2=Data[2,array]
+    if(T>Targets:count()){
+        if(P<=Data:count()){timer("send",Freq)}
+        while(P<=Data:count()&perf()&clk("send")){
+            Encode=1
+            
+            ########Numeric data encoder########
+            
+            #if(B==1){Comp[P,string]=Data[P,array][1,string]}
+            Pos=Data[P,array][2,vector]
+            Angle=Data[P,array][3,angle]
+            if(Encode){
+                Numbers=array()
+                for(D=1,8){
+                    if(D==1){Number=Pos:x() Stop=1}
+                    if(D==2){Number=Pos:y() Stop=1}
+                    if(D==3){Number=Pos:z() Stop=1}
+                    if(D==4){Number=Angle:pitch() Stop=0}
+                    if(D==5){Number=Angle:yaw() Stop=0}
+                    if(D==6){Number=Angle:roll() Stop=0}
+                    if(D==7){Number=Data[P,array][4,number] Stop=0}
+                    if(D==8){Number=Data[P,array][5,number] Stop=1}
+                    Value=array()
+                    BASE=Base:count()
+                    if(Number<0){Number=abs(Number) Neg=1}else{Neg=0}
+                    if(Neg){Number+=(Block/2)}
+                    for(C=0,Stop){
+                        Byte=Base[floor(Number/BASE^C)%BASE,string]
+                        if(Byte){Value:pushString(Byte)}
+                    }
+                    Encoded=Value:concat()
+                    Numbers:pushString(Encoded)
+                    
+                }
+                Encode=0
+                
+            }
+            if(Targets[P,entity]){
+                Output[P,string]=Comp[P,string]+Brk+Numbers:concat()+Brk
+                Outputs=Output:concat()
+            }
+            P++
+  
+        }
+        if(P>Data:count()){P=1} 
+    }
+        ########String Compressor#########
+        if(P1<=Data:count()){timer("sending",50)}
+        
+        if(clk("sending")){Compress=1}
+        if(Compress&clk("sending")){    
+                
+
+            
+            #print("freq "+TIME)
+            while(P1<=Data:count()&perf()){
+                Path=Comp[P1,string]
+                if(!Comp[P1,string]){
+                    Comp[P1,string]=Data[P1,array][1,string]
+                }elseif(B<=MCD:count()&Comp[P1,string]:find("/")){
+            
+                    #if(B<=MCD:count()){timer("compress",40)}
+                    while(B<=MCD:count()&perf()){
+                        M=MCD[B,array]
+                        if(M){
+                            Comp[P1,string]=Comp[P1,string]:replace(M[1,string],M[2,string])
+                        }
+                        B++
+                    }
+                    if(B>=MCD:count()){
+                        B=1
+                        P1++
+                    }
+                }
+                
+            }
+           
+            if(P1>Data:count()){
+                #Data=table() 
+                T=1
+                #P1=1
+            }    
+                
+        
+        }
+        
+        
+
+    
+}else{
+    if(clk("3sec")|first()){
+        #print(Input)
+        Inputs=Input:explode("^")
+        Inputs:remove(Inputs:count())
+        Numeric=Inputs:clone()
+        Paths=Inputs:clone()
+        #printTable(Inputs)
+        #separates model paths from entity numeric data
+        for(C=Inputs:count(),1,-2){
+            Paths:remove(C)
+            Numeric:remove(C-1)
+        }
+#        print("=====")
+#        printTable(Paths)
+#        print("------")
+#        printTable(Numeric)
+    }
+    timer("3sec",3000)
+    
+    ICs=Paths:count() #input count
+    ICn=Numeric:count()
+    #print("IC "+IC)
+    if(P1<ICs){timer("decompress",50)}
+    if(P<ICn){timer("decode",Freq)}
+    if(P1>=ICs){P1=1}
+    if(P>=ICn){P=1}
+#        Time=Past
+#        Past=curtime()
+#        Now=Past-Time
+#        print("T "+Now)        
+
+
+    if(clk("decode")){
+        Decode=1
+        while(P<=ICn&perf()){
+
+            if(Decode){
+                #print("Blomp")
+                Datum=Data[P,array]
+                Str=Numeric[P,string]
+                #print(P)
+                for(D=1,8){
+                    if(D==1){String=Str:sub(1,2) Stop=2}
+                    if(D==2){String=Str:sub(3,4) Stop=2}
+                    if(D==3){String=Str:sub(5,6) Stop=2}
+                    if(D==4){String=Str:sub(7,7) Stop=1}
+                    if(D==5){String=Str:sub(8,8) Stop=1}
+                    if(D==6){String=Str:sub(9,9) Stop=1}
+                    if(D==7){String=Str:sub(10,10) Stop=1}
+                    if(D==8){String=Str:sub(11,12) Stop=2}              
+                    #print(String+" "+D+" "+P+" "+Str)
+                    #Based=invert(Base)
+                    #if(String:find("-")){Neg=1 String=String:replace("-","")}else{Neg=0}
+                    for(C=1,Stop){
+                        
+                        #print(String:index(C)+" "+C)
+                        Chunk=Based[String[C],number]
+                        Decoded+=Chunk*Base:count()^(C-1)
+                        #print(String+" C "+C+" D "+D+" Decoded "+Decoded+" Chunk "+Chunk)
+                    }
+                    #print(Decoded+" D "+D)
+                    if(Decoded>(Block/2)){Decoded=(Decoded-(Block/2))*-1}
+                    #if(Neg){Decoded=Decoded*-1}
+                    #print("Decode "+Decoded+" D "+D+" "+String)
+                    if(D==1){X=Decoded}
+                    if(D==2){Y=Decoded}
+                    if(D==3){Z=Decoded Datum[2,vector]=vec(X,Y,Decoded)}
+                    if(D==4){Pi=Decoded}
+                    if(D==5){Yaw=Decoded}
+                    if(D==6){Roll=Decoded Datum[3,angle]=ang(Pi,Yaw,Roll)}
+                    if(D==7){Type=Ents[Decoded,string] Datum[4,string]=Type}
+                    if(D==8){ID=Decode Datum[5,number]=Decoded}
+                     
+                }
+                Output[P,array]=array(vec(X,Y,Z),ang(Pi,Yaw,Roll),Type,ID)
+                #printTable(Output[P,array])
+                
+            }
+            P++   
+        }
+
+    }
+    Output1=array()
+    Output1=Output[1,array]
+    if(clk("decompress")){
+        Decompress=1
+        
+        while(P1<=ICs&perf()){
+    
+
+            if(Decompress){
+                #print("P1 "+P1)
+                
+                
+                Datum=Data[P1,array]
+                Datum[1,string]=Paths[P1,string]
+                #printTable(Datum)
+                #if(B<=MCD:count()){timer("decompress",20)}
+                while(B<=MCD:count()&perf()){
+                    M=MCD[B,array]
+                    Datum[1,string]=Datum[1,string]:replace(M[2,string],M[1,string])
+                    B++
+                 #print("B "+B+"/"+MCD:count())   
+                    #print(Datum[1,string])
+                }
+                if(B>MCD:count()){
+                    #print(Datum[1,string])
+                    #Path="models/"+Datum[1,string]+".mdl"
+                    #Decompress=0
+                    #stoptimer("decompress")
+                    Data[1,string]="models/"+Datum[1,string]+".mdl"
+                    #print(Path)
+                }
+            }
+            if(B>=MCD:count()){
+                B=1
+                P1++
+            }
+        }
+    }
+    
+        
+    if(->IHE){    
+        #Outputs
+        PX=IHE["Pressed X",number]
+        PY=IHE["Pressed Y",number]
+        PZ=IHE["Pressed Z",number]
+        PV=IHE["Pressed Vector",vector]
+        
+        
+        #inputs
+        #IHE["X",number]=X
+        #IHE["Y",number]=Y
+        #IHE["Z",number]=Z
+        #IHE["Vector",vector]=XYZ
+        #IHE["Active",number]=Active
+        #IHE["FadeRate",number]=Fade
+        #IHE["Clear",number]=Clear
+    }
+    
+}
+if(first()){
+    Ents=array()
+    Ents:pushString("player")
+    Ents:pushString("prop_physics")
+    Ents:pushString("gmod_wire_expression2")
+    #in flight weapon entities
+    Ents:pushString("npc_grenade_frag")
+    Ents:pushString("prop_combine_ball")
+    Ents:pushString("rpg_missile")
+    Ents:pushString("grenade_ar2")
+    Ents:pushString("crossbow_bolt")
+    #NPC
+    Ents:pushString("npc_crow")
+    Ents:pushString("npc_monk")
+    Ents:pushString("npc_seagull")
+    Ents:pushString("npc_pigeon")
+    #hostile NPCS
+    Ents:pushString("npc_cscanner")
+    Ents:pushString("npc_combine_s")
+    Ents:pushString("npc_hunter")
+    Ents:pushString("npc_manhack")
+    Ents:pushString("npc_strider")
+    Ents:pushString("npc_rollermine")
+    Ents:pushString("npc_turret_floor")
+    #friendly NPCS
+    Ents:pushString("npc_alyx")
+    Ents:pushString("npc_barney")
+    Ents:pushString("npc_citizen")
+    Ents:pushString("npc_dog")
+    Ents:pushString("npc_kleiner")
+    Ents:pushString("npc_magnusson")
+    Ents:pushString("npc_eli")
+    Ents:pushString("npc_gman")
+    Ents:pushString("npc_metropolice")
+    Ents:pushString("npc_mossman")
+    Ents:pushString("npc_vortigaunt")
+    Ents:pushString("npc_breen")
+    #hostile non combine NPCS
+    Ents:pushString("npc_antlion")
+    Ents:pushString("npc_antlion_grub")
+    Ents:pushString("npc_antlionguard")
+    Ents:pushString("npc_antlion_worker")
+    Ents:pushString("npc_fastzombie_torso")
+    Ents:pushString("npc_fastzombie")
+    Ents:pushString("npc_headcrab")
+    Ents:pushString("npc_headcrab_fast")
+    Ents:pushString("npc_poisonzombie")
+    Ents:pushString("npc_zombie")
+    Ents:pushString("npc_zombie_torso")
+    Ents:pushString("npc_zombine")
+    #vehicles
+    Ents:pushString("prop_vehicle_airboat")
+    Ents:pushString("prop_vehicle_prisoner_pod")
+    Ents:pushString("prop_vehicle_jeep")
+    #sents
+    Ents:pushString("sent_ball")
+#    Ents:pushString("item_ammo_357")
+    Ents:pushString("item_ammo_ar2_altfire")
+#    Ents:pushString("item_ammo_ar2")
+    Ents:pushString("item_battery")
+#    Ents:pushString("combine_mine")
+#    Ents:pushString("item_ammo_crossbow")
+#    Ents:pushString("item_suit")
+    Ents:pushString("item_healthcharger")
+    Ents:pushString("item_healthvial")
+    Ents:pushString("item_healthkit")
+    Ents:pushString("grenade_helicopter")
+#    Ents:pushString("item_ammo_pistol")
+#    Ents:pushString("item_rpg_round")
+#    Ents:pushString("item_ammo_smg1")
+#    Ents:pushString("item_ammo_smg1_grenade")
+#    Ents:pushString("item_suitcharger")
+#    Ents:pushString("npc_grenade_frag")
+    Ents:pushString("weapon_357")
+    Ents:pushString("weapon_annabelle")
+    Ents:pushString("weapon_ar2")
+#    Ents:pushString("weapon_bugbait")
+    Ents:pushString("weapon_crossbow")
+#    Ents:pushString("weapon_crowbar")
+#    Ents:pushString("weapon_frag")
+#    Ents:pushString("gmod_camera")
+#    Ents:pushString("weapon_physcannon")
+#    Ents:pushString("weapon_physgun")
+#    Ents:pushString("weapon_pistol")
+    Ents:pushString("weapon_rpg")
+    Ents:pushString("weapon_shotgun")
+#    Ents:pushString("weapon_slam")
+    Ents:pushString("weapon_stunstick")
+    Ents:pushString("weapon_smg1")
+#    Ents:pushString("gmod_tool")
+#    #CSS weapons
+#    Ents:pushString("weapon_ak47")
+#    Ents:pushString("weapon_deagle")
+#    Ents:pushString("weapon_deagle")
+#    Ents:pushString("weapon_fiveseven")
+#    Ents:pushString("weapon_glock")
+#    Ents:pushString("weapon_m4")
+#    Ents:pushString("weapon_mp5")
+#    Ents:pushString("weapon_para")
+#    Ents:pushString("weapon_pumpshotgun")
+#    Ents:pushString("weapon_tmp")
+#    Ents:pushString("weapon_mac10")
+#    #gmod and wiremod stuff
+    #Ents:pushString("flechette_gun")
+    #Ents:pushString("manhack_welder")
+    #Ents:pushString("laserpointer")
+    #Ents:pushString("remotecontroller")
+    Ent=invert(Ents)
+    
+    Base=array()
+    Base[0,string]="0"
+    Base:pushString("1")
+    Base:pushString("2")
+    Base:pushString("3")
+    Base:pushString("4")
+    Base:pushString("5")
+    Base:pushString("6")
+    Base:pushString("7")
+    Base:pushString("8")
+    Base:pushString("9")
+    Base:pushString("a")
+    Base:pushString("b")
+    Base:pushString("c")
+    Base:pushString("d")
+    Base:pushString("e")
+    Base:pushString("f")
+    Base:pushString("g")
+    Base:pushString("h")
+    Base:pushString("i")
+    Base:pushString("j")
+    Base:pushString("k")
+    Base:pushString("l")
+    Base:pushString("m")
+    Base:pushString("n")
+    Base:pushString("o")
+    Base:pushString("p")
+    Base:pushString("q")
+    Base:pushString("r")
+    Base:pushString("s")
+    Base:pushString("t")
+    Base:pushString("u")
+    Base:pushString("v")
+    Base:pushString("w")
+    Base:pushString("x")
+    Base:pushString("y")
+    Base:pushString("z")
+    Base:pushString("A")
+    Base:pushString("B")
+    Base:pushString("C")
+    Base:pushString("D")
+    Base:pushString("E")
+    Base:pushString("F")
+    Base:pushString("G")
+    Base:pushString("H")
+    Base:pushString("I")
+    Base:pushString("J")
+    Base:pushString("K")
+    Base:pushString("L")
+    Base:pushString("M")
+    Base:pushString("N")
+    Base:pushString("O")
+    Base:pushString("P")
+    Base:pushString("Q")
+    Base:pushString("R")
+    Base:pushString("S")
+    Base:pushString("T")
+    Base:pushString("U")
+    Base:pushString("V")
+    Base:pushString("W")
+    Base:pushString("X")
+    Base:pushString("Y")
+    Base:pushString("Z")
+    Base:pushString("*")
+    Base:pushString("|")
+    Base:pushString("~")
+    Base:pushString("<")
+    Base:pushString(">")
+    Base:pushString("[")
+    Base:pushString("]")
+    Base:pushString("{")
+    Base:pushString("}")
+    Base:pushString("(")
+    Base:pushString(")")
+    Base:pushString(".")
+    Base:pushString("`")
+    #Base:pushString("_")
+    if(Extended){
+        Base:pushString("Ç")
+        Base:pushString("ç")
+        Base:pushString("æ")
+        Base:pushString("Æ")
+        Base:pushString("Ü")
+        Base:pushString("¢")
+        Base:pushString("£")
+        Base:pushString("¥")
+        Base:pushString("?")
+        Base:pushString("ƒ")
+        Base:pushString("ª")
+        Base:pushString("º")
+        Base:pushString("¿")
+        Base:pushString("?")
+        Base:pushString("¬")
+        Base:pushString("½")
+        Base:pushString("¼")
+        Base:pushString("¡")
+        Base:pushString("«")
+        Base:pushString("»")
+        Base:pushString("Å")
+        Base:pushString("Ä")
+        Base:pushString("ì")
+        Base:pushString("î")
+        Base:pushString("ï")
+    }
+    Base:pushString("_")
+    Based=invert(Base)
+#    print("Base "+Base:count())
+
+    MCD=table() #Master Compression Dictionary
+    MCD:pushArray(array("001a","0*"))
+    MCD:pushArray(array("002a","0|"))
+    MCD:pushArray(array("003a","0~"))
+    MCD:pushArray(array("004a","0<"))
+    MCD:pushArray(array("001b","0>"))
+    MCD:pushArray(array("001c","0["))
+    MCD:pushArray(array("01a","1*"))
+    MCD:pushArray(array("001","1|"))
+    MCD:pushArray(array("025","2*"))
+    MCD:pushArray(array("02a","2|"))
+    MCD:pushArray(array("02b","2~"))
+    MCD:pushArray(array("03a","3*"))
+    MCD:pushArray(array("04a","4*"))
+    MCD:pushArray(array("075","7*"))
+    MCD:pushArray(array("angle","a*"))
+    MCD:pushArray(array("antlion","A*"))
+    MCD:pushArray(array("alyx","a|"))
+    MCD:pushArray(array("blocks/","b*"))
+    MCD:pushArray(array("combine","B*"))
+    MCD:pushArray(array("black","b|"))
+    MCD:pushArray(array("props_borealis/","B|"))
+    MCD:pushArray(array("borealis","b~"))
+    MCD:pushArray(array("props_building_details/storefront_template","B~"))
+    MCD:pushArray(array("blue","b<"))
+    MCD:pushArray(array("bridge","B<"))
+    MCD:pushArray(array("breen","b>"))
+    MCD:pushArray(array("barricade","B>"))
+    MCD:pushArray(array("bucket","b<"))
+    MCD:pushArray(array("bar","B<"))
+    MCD:pushArray(array("bevel","b>"))
+    MCD:pushArray(array("combine","B>"))
+    MCD:pushArray(array("barney","b["))
+    MCD:pushArray(array("cube","c*"))
+    MCD:pushArray(array("construct/","C*"))
+    MCD:pushArray(array("cone","c|"))
+    MCD:pushArray(array("chess","C|"))
+    MCD:pushArray(array("corkscrew","c~"))
+    MCD:pushArray(array("coastertrain","C~"))
+    MCD:pushArray(array("canister","c<"))
+    MCD:pushArray(array("props_c17/","C<"))
+    MCD:pushArray(array("chunk","c>"))
+    MCD:pushArray(array("concrete","C>"))
+    MCD:pushArray(array("canal","c["))
+    MCD:pushArray(array("chair","C["))
+    MCD:pushArray(array("cannister","c]"))
+    MCD:pushArray(array("cardboard_box","C]"))
+    MCD:pushArray(array("crate","c{"))
+    MCD:pushArray(array("connection","C{"))
+    MCD:pushArray(array("control","c}"))
+    MCD:pushArray(array("chacters","C}"))
+    MCD:pushArray(array("down","d*"))
+    MCD:pushArray(array("door","D*"))
+    MCD:pushArray(array("drawer","d|"))
+    MCD:pushArray(array("desk","D|"))
+    MCD:pushArray(array("dumpster","d~"))
+    MCD:pushArray(array("explosive","e*"))
+    MCD:pushArray(array("expression 2","E*"))
+    MCD:pushArray(array("cpu_","e|"))
+    MCD:pushArray(array("furniture","f*"))
+    MCD:pushArray(array("fence","F*"))
+    MCD:pushArray(array("filecabinet","f|"))
+    MCD:pushArray(array("fuselage","F|"))
+    MCD:pushArray(array("female","f~"))
+    MCD:pushArray(array("fast","F~"))
+    MCD:pushArray(array("floor","f<"))
+    MCD:pushArray(array("geometric/","g*"))
+    MCD:pushArray(array("gibs/","G*"))
+    MCD:pushArray(array("gib","g|"))
+    MCD:pushArray(array("gear","G|"))
+    MCD:pushArray(array("gravestone","g~"))
+    MCD:pushArray(array("glass","G~"))
+    MCD:pushArray(array("guard","g<"))
+    MCD:pushArray(array("group","G<"))
+    MCD:pushArray(array("gman_high","g>"))
+    MCD:pushArray(array("hunter/","h*"))
+    MCD:pushArray(array("huge","H*"))
+    MCD:pushArray(array("helicopter","h|"))
+    MCD:pushArray(array("headcrab","H|"))
+    MCD:pushArray(array("humans","h~"))
+    MCD:pushArray(array("charple","H~"))
+    MCD:pushArray(array("interior","i*"))
+    MCD:pushArray(array("piece","I*"))
+    MCD:pushArray(array("pinion","i|"))
+    MCD:pushArray(array("jetbody","j*"))
+    MCD:pushArray(array("kleiner","k*"))
+    MCD:pushArray(array("katharsmodels","K*"))
+    MCD:pushArray(array("combatmodels","k|"))
+    MCD:pushArray(array("plastic","l*"))
+    MCD:pushArray(array("large","L*"))
+    MCD:pushArray(array("ladder","l|"))
+    MCD:pushArray(array("classic","L|"))
+    MCD:pushArray(array("misc/","m*"))
+    MCD:pushArray(array("mechanics/","M*"))
+    MCD:pushArray(array("metal","m|"))
+    MCD:pushArray(array("machine","M|"))
+    MCD:pushArray(array("medium","m~"))
+    MCD:pushArray(array("male","M~"))
+    MCD:pushArray(array("mossman","m|"))
+    MCD:pushArray(array("chipstiks_pcmod_models","M|"))
+    MCD:pushArray(array("oildrum","o*"))
+    MCD:pushArray(array("ornament","O*"))
+    MCD:pushArray(array("popcan","o|"))
+    MCD:pushArray(array("plates/","p*"))
+    MCD:pushArray(array("plate","P*"))
+    MCD:pushArray(array("panel","p|"))
+    MCD:pushArray(array("props_canal","P|"))
+    MCD:pushArray(array("props_citizen_tech/","p~"))
+    MCD:pushArray(array("props_combine","P~"))
+    MCD:pushArray(array("props_debris/","p<"))
+    MCD:pushArray(array("props_docks/","P<"))
+    MCD:pushArray(array("pole","p>"))
+    MCD:pushArray(array("props_foliage","P>"))
+    MCD:pushArray(array("props_interiors/","p["))
+    MCD:pushArray(array("player","P["))
+    MCD:pushArray(array("props_junk/","p]"))
+    MCD:pushArray(array("props_lab/","P]"))
+    MCD:pushArray(array("props_trainstation/","p{"))
+    MCD:pushArray(array("props_vehicles/","P{"))
+    MCD:pushArray(array("props_wasteland/","p}"))
+    MCD:pushArray(array("prison","P}"))
+    MCD:pushArray(array("squarecap","q*"))
+    MCD:pushArray(array("roundthing","r*"))
+    MCD:pushArray(array("rails","R*"))
+    MCD:pushArray(array("robotics","r|"))
+    MCD:pushArray(array("props_","R|"))
+    MCD:pushArray(array("propeller","r~"))
+    MCD:pushArray(array("Prison","R~"))
+    MCD:pushArray(array("roller","r|"))
+    MCD:pushArray(array("sphere","s*"))
+    MCD:pushArray(array("straight","S*"))
+    MCD:pushArray(array("slope","s|"))
+    MCD:pushArray(array("special","S|"))
+    MCD:pushArray(array("small","s~"))
+    MCD:pushArray(array("sawblade","S~"))
+    MCD:pushArray(array("sign","s<"))
+    MCD:pushArray(array("station","S<"))
+    MCD:pushArray(array("storage","s>"))
+    MCD:pushArray(array("slider","S>"))
+    MCD:pushArray(array("solid_steel","s["))
+    MCD:pushArray(array("soldier","S["))
+    MCD:pushArray(array("super","s]"))
+    MCD:pushArray(array("coastertrack/","t*"))
+    MCD:pushArray(array("tunnel","T*"))
+    MCD:pushArray(array("turn","t|"))
+    MCD:pushArray(array("tree","T|"))
+    MCD:pushArray(array("trash","t~"))
+    MCD:pushArray(array("track","T~"))
+    MCD:pushArray(array("train","t<"))
+    MCD:pushArray(array("tube","T<"))
+    MCD:pushArray(array("torso","t>"))
+    MCD:pushArray(array("turret","T>"))
+    MCD:pushArray(array("utility","u*"))
+    MCD:pushArray(array("v_models","v*"))
+    MCD:pushArray(array("wood","w*"))
+    MCD:pushArray(array("wire","W*"))
+    MCD:pushArray(array("white","w|"))
+    MCD:pushArray(array("wheel","W|"))
+    MCD:pushArray(array("window","w~"))
+    MCD:pushArray(array("weapon","W~"))
+    MCD:pushArray(array("wing","w<"))
+    MCD:pushArray(array("w_models","W<"))
+    MCD:pushArray(array("props_phx","x*"))
+    MCD:pushArray(array("xqm/","X*"))
+    MCD:pushArray(array("phx","x|"))
+    MCD:pushArray(array("xeon133","X|"))
+    MCD:pushArray(array("zombie","z*"))
+    MCD:pushArray(array("zombine","Z*"))
+    MCD:pushArray(array(" ","z|"))
+    MCD:pushArray(array("models",""))
+    MCD:pushArray(array(".mdl",""))
+    MCD:pushArray(array("/","."))
+    MCD:pushArray(array("a","a")) #null it out
+    B=1
+#    
+#    Compress=0
+#    Decompress=1
+#    Encode=1
+#    Decode=1
+#    Count=MCD:count()
+#    #Path="models\Humans/Group02/Male_05.mdl"
+#    #Path="h~.G<03.f~_07"
+#    Path=Path:lower()
+#    String=".`"
+#    
+#    Number=-5623 #5625 = 00? 5623 is limit
+#    Value=array()
+}

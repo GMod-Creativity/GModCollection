@@ -7,6 +7,7 @@
 - Author: Technicolour
 - Aliases: Techni
 - Steam Profile: https://steamcommunity.com/profiles/76561197983168201
+- YouTube: https://www.youtube.com/@Technicolour777
 
 ### Publication Info
 

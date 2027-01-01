@@ -7,6 +7,7 @@
 - Author: Fozie
 - Aliases: Isaac Duarte
 - Github: https://github.com/Isaac-Duarte
+- YouTube: https://www.youtube.com/@fozie7174
 
 ## Packs
 

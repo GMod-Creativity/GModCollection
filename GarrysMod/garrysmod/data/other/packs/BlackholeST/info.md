@@ -5,7 +5,7 @@
 ### Author
 
 - Author: BlackholeST
-- Aliases: \[ZHS\] BlackholeST
+- Aliases: \[ZHS\] BlackholeST, BlackholeGM
 
 ## Packs
 

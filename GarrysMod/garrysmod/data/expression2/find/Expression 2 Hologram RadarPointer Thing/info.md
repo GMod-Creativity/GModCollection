@@ -5,6 +5,8 @@
 ### Author
 
 - Author: SuperMarioKarter
+- Aliases: Smk
+- YouTube: https://www.youtube.com/@Smk478
 
 ### Publication Info
 

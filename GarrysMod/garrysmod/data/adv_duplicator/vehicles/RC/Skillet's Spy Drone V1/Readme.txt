@@ -1,0 +1,1 @@
+Drop the above folder into your MAIN Gmod folder. Thanks for the download! 

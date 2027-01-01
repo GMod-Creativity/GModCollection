@@ -5,7 +5,7 @@
 ### Author
 
 - Author: imLiaMxo
-- Aliases: Liam
+- Aliases: Liam, [W-G] imLiaMxo [SS]
 - Steam Profile: https://steamcommunity.com/profiles/76561198157318784
 
 ### Publication Info

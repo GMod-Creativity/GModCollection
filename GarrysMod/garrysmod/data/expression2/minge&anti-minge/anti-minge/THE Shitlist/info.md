@@ -5,6 +5,9 @@
 ### Author
 
 - Author: 31337
+- Aliases: Excidium De Corona
+- Steam Profile: STEAM_0:1:7175408 (Deleted Account)
+- YouTube: https://www.youtube.com/@fgdhlololo1887
 
 ### Publication Info
 

@@ -5,6 +5,7 @@
 ### Author
 
 - Author: Drunkie
+- Aliases: DrunKie
 
 ### Publication Info
 
@@ -14,6 +15,8 @@
 - Source Accessed (dd-mm-yyyy): 24-08-2025
 
 ## Description
+
+> GModCollection Comment: The address of the server was removed from the text, because it may be a home server. It is still in the original post.
 
 I present to you... The fastest image loader ever made in Gmod.
 
@@ -43,4 +46,4 @@ And wait till BP figures out how to over-clock this thing. Then we'll be talking
 5. Draw speed can be modified to go faster or slower depending on client preferences
 ```
 
-Thanks to Omicron for helping out with E2 optimizations. <!-- His server is at 71.183.233.66:27017. You can beta test HL-ZASM there; BP has uploaded a recent version there. -->
+Thanks to Omicron for helping out with E2 optimizations. <!-- His server is at [server address removed]. You can beta test HL-ZASM there; BP has uploaded a recent version there. -->

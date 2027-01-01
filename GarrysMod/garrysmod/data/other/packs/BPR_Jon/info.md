@@ -7,6 +7,7 @@
 - Author: BPR_Jon
 - Aliases: BPRJon
 - Github: https://github.com/BPRJon
+- YouTube: https://www.youtube.com/@BPR_Jon
 
 ## Packs
 

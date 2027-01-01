@@ -5,6 +5,7 @@
 ### Author
 
 - Author: Lyinginbedmon
+- YouTube: https://www.youtube.com/@Lyinginbedmon
 
 ### Publication Info
 

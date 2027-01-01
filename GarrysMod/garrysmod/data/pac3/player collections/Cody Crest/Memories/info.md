@@ -6,6 +6,7 @@
 
 - Author: Cody Crest
 - Steam Profile: http://steamcommunity.com/profiles/76561198077799720
+- Steam Profile: https://steamcommunity.com/id/bricksiceweeb
 - YouTube: https://www.youtube.com/@CodyCrestpac3
 
 ### Publication Info

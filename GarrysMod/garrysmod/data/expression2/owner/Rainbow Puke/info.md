@@ -5,6 +5,7 @@
 ### Author
 
 - Author: GalaxyOfWaffles
+- Steam Profile: https://steamcommunity.com/profiles/76561198067777852
 
 ### Publication Info
 

@@ -5,6 +5,7 @@
 ### Author
 
 - Author: gamerpaddy
+- Aliases: CJ\|¯๏̯͡๏)¯\|CJ
 - Steam Profile: https://steamcommunity.com/profiles/76561197997668955
 
 ### Publication Info

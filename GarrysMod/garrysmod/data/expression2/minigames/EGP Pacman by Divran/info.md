@@ -5,6 +5,8 @@
 ### Author
 
 - Author: Divran
+- Steam Profile: https://steamcommunity.com/profiles/76561197979433542
+- Github: https://github.com/Divran
 
 ### Publication Info
 

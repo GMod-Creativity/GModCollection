@@ -5,6 +5,9 @@
 ### Author
 
 - Author: Paper Clip
+- Aliases: glmcd, glmcdona21, glmcdona
+- Steam Profile: https://steamcommunity.com/profiles/76561197990877852
+- YouTube: https://www.youtube.com/@glmcdona21
 
 ### Publication Info
 

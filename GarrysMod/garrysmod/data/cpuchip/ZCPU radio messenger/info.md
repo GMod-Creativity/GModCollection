@@ -7,6 +7,7 @@
 - Author: Bud-lightvirus
 - Aliases: Aiden R., Josephi_G
 - Pastebin: https://pastebin.com/u/Josephi_G
+- YouTube: https://www.youtube.com/@aidenr.5770
 
 ### Publication Info
 

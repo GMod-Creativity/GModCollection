@@ -13,6 +13,7 @@
 - Date (dd-mm-yyyy): 31-07-2009
 - Source: https://web.archive.org/web/20101223104526/http://www.wiremod.com/forum/finished-contraptions/12699-wire-keypad-hacker.html
 - Source: https://www.youtube.com/watch?v=aIlIG-vQBbs
+- Source: https://gmods.org/view/25134
 - Source Accessed (dd-mm-yyyy): 29-12-2026
 
 ## Description

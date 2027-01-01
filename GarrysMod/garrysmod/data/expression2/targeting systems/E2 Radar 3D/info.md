@@ -5,6 +5,7 @@
 ### Author
 
 - Author: chinoto
+- Steam Profile: https://steamcommunity.com/profiles/76561197994454070
 
 ### Publication Info
 

@@ -20,6 +20,8 @@
 
 ## Description
 
+> GModCollection Comment: The address of Omnicron's server was removed from the text, because it may be a home server. It is still in the original post.
+
 ![image1](./image1.jpg)
 
 If you create your own unit tree or ai strategy, please post it!
@@ -46,7 +48,7 @@ A whopping 2000 lines of code, I seem unable to include it in this post because 
 
 <!-- Here are a couple servers it works well on:
 
-Omnicron's server: 173.56.27.170:27017 (The large unit set doesn't work here)
+Omnicron's server: [server address removed] (The large unit set doesn't work here)
 Unsmart's server: 89.238.160.112:27017 -->
 
 Propcore. This is on about 30% of servers. For the large unit set, the server must also have HL2:ep2 props enabled.

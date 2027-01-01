@@ -16,7 +16,7 @@
 
 ## Description
 
-> GModCollection Comment: The two files of the forum post were not saved. This is version 6 as it was found in a pack, so it can be a bit different from the ones in the post. It needs PropCore.
+> GModCollection Comment: The two files of the forum post were not saved. This is version 6 as it was found in a pack, so it can be a bit different from the ones in the post. It needs PropCore. The address of the server was removed from the text, because it is the home server of the author. It is still in the original post.
 
 **UPDATE:** Portal Gun E2 Released!
 
@@ -43,7 +43,7 @@ At the moment, the portals use "models/effects/portalrift_sheet". Portals are fi
 Eventually, after I've made a few more tweaks and improvements, I'll consider releasing it. I'm also open to suggestions, and assistance if you think you can help.
 
 If you'd like to see this Portal Gun in action, I have a home-hosted server that's up most of the day.  
-173.20.163.47:27015  
+[server address removed]  
 My Steam ID: Nikorasu85
 
 ### Credits

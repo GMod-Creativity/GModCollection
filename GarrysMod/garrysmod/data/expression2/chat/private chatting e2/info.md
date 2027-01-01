@@ -5,6 +5,7 @@
 ### Author
 
 - Author: jesse1412
+- Steam Profile: https://steamcommunity.com/profiles/76561197994537305
 
 ### Publication Info
 

@@ -5,7 +5,7 @@
 ### Author
 
 - Author: ZeosPantera
-- Aliases: [VG] ZeosPanter
+- Aliases: [VG] ZeosPanter, \[TT\] ZeosPantera, \[VG\] ZeosPantera
 
 ### Publication Info
 

@@ -1,0 +1,1 @@
+Ok then all you have to do is put this in garrysmod\garrysmod. (not the "read me or die!" file also you have to have wire mod)

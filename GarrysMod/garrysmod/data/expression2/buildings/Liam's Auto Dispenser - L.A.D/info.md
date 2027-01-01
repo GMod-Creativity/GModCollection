@@ -4,7 +4,9 @@
 
 ### Author
 
-- Author: [W-G] imLiaMxo [SS]
+- Author: imLiaMxo
+- Aliases: [W-G] imLiaMxo [SS], Liam
+- Steam Profile: https://steamcommunity.com/profiles/76561198157318784
 
 ### Publication Info
 

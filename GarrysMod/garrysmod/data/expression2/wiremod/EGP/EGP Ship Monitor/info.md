@@ -5,6 +5,8 @@
 ### Author
 
 - Author: x410x
+- Aliases: Codec
+- YouTube: https://www.youtube.com/@joshricker410
 
 ### Publication Info
 

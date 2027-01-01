@@ -1,0 +1,1 @@
+i snowman i made with e2 chip (u need wire for this to work)

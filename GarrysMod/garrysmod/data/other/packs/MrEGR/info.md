@@ -7,6 +7,7 @@
 - Author: MrEGR
 - Aliases: EGR, azot34, EgorBogdanov
 - Github: https://github.com/EgorBogdanov
+- YouTube: https://www.youtube.com/@ais4kraft
 
 ## Packs
 

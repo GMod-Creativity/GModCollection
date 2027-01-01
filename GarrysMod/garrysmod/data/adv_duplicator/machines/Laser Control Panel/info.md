@@ -15,6 +15,8 @@
 
 ## Description
 
+<!-- cover: 01 - Front.png -->
+
 > GModCollection Comment: The author comes from the dupes themselves. The save game is not included.
 
 This is the laser panel we created on our server..  

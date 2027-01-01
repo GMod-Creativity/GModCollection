@@ -6,6 +6,7 @@
 
 - Author: -[FF]- ClockEFF
 - Aliases: ClockEFF, ClockEFFX
+- Steam Profile: https://steamcommunity.com/profiles/76561198029798501
 
 ### Publication Info
 

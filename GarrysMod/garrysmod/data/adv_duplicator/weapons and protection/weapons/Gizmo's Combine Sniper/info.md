@@ -5,7 +5,7 @@
 ### Author
 
 - Author: Gizmoo247
-- Aliases: ^2[CCG] ^0Gizmo247
+- Aliases: ^2[CCG] ^0Gizmo247, Gizmo247, [CCG] Gizmo247
 
 ### Publication Info
 

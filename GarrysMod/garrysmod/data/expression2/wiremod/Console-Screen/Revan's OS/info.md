@@ -5,7 +5,7 @@
 ### Author
 
 - Author: turck3
-- Aliases: Revan
+- Aliases: Revan, Revan Chance, revan168
 
 ### Publication Info
 

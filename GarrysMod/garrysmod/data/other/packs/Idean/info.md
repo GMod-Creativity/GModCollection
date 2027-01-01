@@ -7,6 +7,7 @@
 - Author: Idean
 - Aliases: Clevlandpink
 - Github: https://github.com/Clevlandpink
+- YouTube: https://www.youtube.com/@IdeanClevland
 
 ## Packs
 

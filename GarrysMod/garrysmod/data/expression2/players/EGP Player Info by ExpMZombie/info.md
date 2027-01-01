@@ -5,6 +5,7 @@
 ### Author
 
 - Author: ExpMZombie
+- YouTube: https://www.youtube.com/@expmzombie
 
 ### Publication Info
 

@@ -1,0 +1,1 @@
+Place the contents of the folder(s) in garrysmod/data/adv_duplicator

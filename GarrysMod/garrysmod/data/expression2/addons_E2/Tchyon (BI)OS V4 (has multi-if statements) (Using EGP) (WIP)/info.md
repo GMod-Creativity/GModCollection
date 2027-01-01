@@ -5,6 +5,10 @@
 ### Author
 
 - Author: hoyo321
+- Aliases: airtaxi
+- Steam Profile: https://steamcommunity.com/profiles/76561198009199929
+- YouTube: https://www.youtube.com/@airtaxi
+- Github: https://github.com/airtaxi
 
 ### Publication Info
 

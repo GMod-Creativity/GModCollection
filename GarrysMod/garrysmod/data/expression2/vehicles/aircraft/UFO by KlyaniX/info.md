@@ -6,6 +6,7 @@
 
 - Author: KlyaniX
 - Steam Profile: http://steamcommunity.com/id/KlyaniX/
+- YouTube: https://www.youtube.com/@KlyaniX
 
 ### Publication Info
 

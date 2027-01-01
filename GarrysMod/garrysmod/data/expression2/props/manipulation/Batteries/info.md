@@ -5,6 +5,7 @@
 ### Author
 
 - Author: Magic21
+- Aliases: Magic
 
 ### Publication Info
 

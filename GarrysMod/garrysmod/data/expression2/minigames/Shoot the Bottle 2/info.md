@@ -5,6 +5,7 @@
 ### Author
 
 - Author: Holywiremod
+- Aliases: ๑۩†Holy†۩๑
 - YouTube: https://www.youtube.com/@OmniGamesX
 
 ### Publication Info

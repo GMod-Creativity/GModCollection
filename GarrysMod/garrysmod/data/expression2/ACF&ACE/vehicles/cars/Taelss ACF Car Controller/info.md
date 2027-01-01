@@ -5,6 +5,7 @@
 ### Author
 
 - Author: Taelss
+- Steam Profile: https://steamcommunity.com/id/SevenTeenThoughts
 
 ### Publication Info
 

@@ -5,6 +5,7 @@
 ### Author
 
 - Author: Napalm
+- Steam Profile: https://steamcommunity.com/profiles/76561198006325183
 
 ### Publication Info
 

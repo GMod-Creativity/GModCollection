@@ -5,6 +5,9 @@
 ### Author
 
 - Author: OmicroN
+- Steam Profile: https://steamcommunity.com/profiles/76561197978386457
+- YouTube: https://www.youtube.com/@omicronium
+- Github: https://github.com/OmicroNiuM
 
 ### Publication Info
 

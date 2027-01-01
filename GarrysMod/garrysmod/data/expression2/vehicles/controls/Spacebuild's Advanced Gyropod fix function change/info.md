@@ -5,6 +5,7 @@
 ### Author
 
 - Author: MrStump
+- YouTube: https://www.youtube.com/@MisterStump
 
 ### Publication Info
 

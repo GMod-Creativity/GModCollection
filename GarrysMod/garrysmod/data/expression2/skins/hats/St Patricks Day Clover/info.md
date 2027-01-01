@@ -5,6 +5,7 @@
 ### Author
 
 - Author: Drunkie
+- Aliases: DrunKie
 
 ### Publication Info
 

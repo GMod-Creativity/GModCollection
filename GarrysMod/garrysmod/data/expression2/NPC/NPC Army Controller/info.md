@@ -5,6 +5,7 @@
 ### Author
 
 - Author: Kytuzian
+- YouTube: https://www.youtube.com/@Kytuzian
 
 ### Publication Info
 

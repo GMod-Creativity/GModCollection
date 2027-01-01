@@ -5,6 +5,7 @@
 ### Author
 
 - Author: jacoby6000
+- Steam Profile: https://steamcommunity.com/profiles/76561197993652680
 
 ### Publication Info
 

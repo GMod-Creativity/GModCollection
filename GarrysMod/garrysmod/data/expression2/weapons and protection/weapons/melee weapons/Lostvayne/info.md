@@ -5,6 +5,9 @@
 ### Author
 
 - Author: CrishNate
+- Steam Profile: https://steamcommunity.com/profiles/76561198039998355
+- YouTube: https://www.youtube.com/@CrishNate
+- Github: https://github.com/CrishNate
 
 ### Publication Info
 

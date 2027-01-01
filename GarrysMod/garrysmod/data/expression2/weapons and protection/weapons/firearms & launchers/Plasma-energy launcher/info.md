@@ -8,7 +8,9 @@
 - Aliases: AJ10017
 - Steam Profile: https://steamcommunity.com/profiles/76561198000118795
 - YouTube: https://www.youtube.com/@Seris_/
-<!-- -->
+
+### Publication Info
+
 - Title: [E2 Release] Plasma/energy launcher
 - Date (dd-mm-yyyy): 10-05-2014
 - Source: https://web.archive.org/web/20150501031704/http://www.wiremod.com:80/forum/finished-contraptions/33027-e2-release-plasma-energy-launcher.html

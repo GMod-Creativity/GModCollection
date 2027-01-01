@@ -11,7 +11,7 @@
 ### 1. Dupes
 
 - Title: Dupes from the download packs on gmods.org
-- Description: 992 dupes of 616 creators, with a folder for each creator.
+- Description: 1015 dupes of 622 creators, with a folder for each creator.
 - Date (dd-mm-yyyy): 01-04-2007
 - Source: https://gmods.org/view/54216
 - Source: https://gmods.org/view/16994
@@ -24,7 +24,8 @@
 - Source: https://gmods.org/view/6778
 - Source: https://gmods.org/view/36942
 - Source: https://gmods.org/view/54689
-- Source Accessed (dd-mm-yyyy): 01-01-2027
+- Source: https://gmods.org/view/7238
+- Source Accessed (dd-mm-yyyy): 02-01-2027
 - Pack Type: adv_duplicator
 - GModCollection Comment: The creator is the player that is named in the dupe. Dupes with a name such as "Generic Default", "MingeBag" or "unknown" are in the folder Unknown creators. The date is that of the oldest dupe.
 
@@ -124,6 +125,7 @@
 | =PB=\<--{LoRd-ReTrO/ReWiNd!!!}-- | star destroyer | 03-05-2008 |  |
 | =PB=\<--{LoRd-ReTrO/ReWiNd!!!}-- | star wars mf | 03-05-2008 |  |
 | =PB=\<--{LoRd-ReTrO/ReWiNd!!!}-- | tf ship! | 03-05-2008 |  |
+| =PB=l Ahumpedgoblin (Sgt. oak) | goblins crusher v1 | 31-05-2009 | stand clear, it might blow |
 | =PB=\|•LoneStar• | bigrig 2 | 04-09-2008 |  |
 | @-Thingabajigger | building supporter | 20-06-2008 |  |
 | @-Thingabajigger | construction sight hide and seek | 20-06-2008 |  |
@@ -354,6 +356,7 @@
 | derbershit | base04 | 12-10-2009 |  |
 | Dk KillingSpree | popup | 07-06-2010 |  |
 | Donny \[-YAD-\] | canadian fireworks _3 | 04-09-2010 |  |
+| DreameR' | car3 | 19-04-2009 |  |
 | Drunkie \<{BT}> | Skee ball | 25-06-2009 |  |
 | DrZed | wired bomb with 60-sec timer |  | Bomb with timer set to 60 second |
 | Dudeman960(Jesus) | slap chop | 18-08-2009 | by Dudeman960 |
@@ -601,8 +604,13 @@
 | oldschoolalpha478413 | big sky base | 03-04-2010 |  |
 | olsfaer | breakable wooden car v2 | 18-04-2008 |  |
 | olsfaer | wooden turret | 09-04-2008 |  |
+| olsfaer | Breakable Wooden Boat V2 | 30-04-2008 |  |
 | One Cool Cat@ | suffering zombie (no headcrab) | 11-08-2009 |  |
 | One Cool Cat@ | suffering zombie (with headcrab) | 11-08-2009 |  |
+| One Cool Cat@ | dancing breen | 11-08-2009 |  |
+| One Cool Cat@ | dancing gman | 11-08-2009 |  |
+| One Cool Cat@ | dancing grigori | 11-08-2009 |  |
+| One Cool Cat@ | dancing kleiner | 11-08-2009 |  |
 | OneManClan | OneManClans segway | 29-08-2010 |  |
 | or©osk(fr) | house orcosk v1.0 | 03-11-2008 |  |
 | oSKARSmhiP | lf_firework_crap | 08-09-2007 | Lit Fuse Films Crappy Firework |
@@ -659,6 +667,14 @@
 | Riman21 | rest room public | 08-07-2008 |  |
 | Riman21 | rest room! | 08-07-2008 |  |
 | Riman21 | useful box room phx | 08-07-2008 |  |
+| RingoStarr65 | crate- ar2 ammo | 30-12-2008 |  |
+| RingoStarr65 | crate- armor batteries | 30-12-2008 |  |
+| RingoStarr65 | crate- crossbow ammo | 30-12-2008 |  |
+| RingoStarr65 | crate- health | 29-12-2008 |  |
+| RingoStarr65 | crate- pistol&.357 ammo | 30-12-2008 |  |
+| RingoStarr65 | crate- rpg rounds | 30-12-2008 |  |
+| RingoStarr65 | crate- shotgun ammo | 30-12-2008 | comes with a health vial! :P |
+| RingoStarr65 | crate- smg1 ammo | 29-12-2008 |  |
 | Ripper | - rippers door v2 - | 25-03-2010 |  |
 | RKS \| Treebark12002 \[R\] | Tholo | 04-03-2009 |  |
 | Robfox {vgc} | robfoxs torque trike | 13-11-2009 |  |
@@ -695,6 +711,7 @@
 | SgtBash | speed boat | 27-12-2007 |  |
 | ShadowBrain | shadowbrain's pathfollowing cars | 07-09-2009 |  |
 | Shadowfang5 | megahighway | 29-04-2008 |  |
+| Shadowfire | flintstones car finished | 05-04-2008 |  |
 | Shanjaq | foo_fighter_rc1 | 28-06-2009 |  |
 | Shanjaq | ichthyosaur | 28-06-2009 |  |
 | ShaRose | raptor_x3 | 02-07-2007 | The new Raptor, Now with bombs and super steady flight. Landing is also toggled now. |
@@ -714,6 +731,7 @@
 | Spacey | tpfinal | 21-03-2010 | machine |
 | Spartan9910 | strobe lights_1 | 18-10-2010 | THEY MAKE YOU WANT TO HAVE A SRIEZURE |
 | Spree | mega 2 story base_shop |  |  |
+| spyderwebb | controller | 19-06-2009 |  |
 | SqueakyNeb | telecar2.1 | 01-02-2009 |  |
 | stamp007 | ufo | 16-04-2008 |  |
 | StandaxXx | guided missile | 05-08-2008 |  |
@@ -743,6 +761,11 @@
 | THE BISHOP | working vending machine | 12-04-2010 |  |
 | the EMO SCREAMO | bird of justice | 31-08-2008 |  |
 | the EMO SCREAMO | motorcycle | 01-09-2008 |  |
+| The Heavy | lad1 | 28-12-2009 |  |
+| The Heavy | lad2 | 29-12-2009 |  |
+| The Heavy | lad3 | 29-12-2009 |  |
+| The Heavy | lad4 | 29-12-2009 |  |
+| The Heavy | lad5 | 29-12-2009 |  |
 | ThE JuGGerNaUt | godofsnacks flyable jet fighter | 19-11-2009 | a fun little plane you can fly, or use to shoot the f\*\*\* out of stuff :D |
 | the one free man | pick-a-me up truck! | 08-03-2008 | a large pickup truck! |
 | the one free man | tiled elevator | 13-03-2008 | this is a smooth elevator BY THE ONE FREE-MAN |
@@ -754,6 +777,7 @@
 | Thewarmen | radiotube | 08-07-2010 |  |
 | thewhitish | drivable combine apc_1 | 07-06-2008 |  |
 | thewhitish | Rouge Combine Airship | 07-06-2008 | droppable APCs!!! |
+| TiMeX | tower | 23-09-2009 |  |
 | Tizzyler | hr-min-sec counter | 11-08-2007 | Read File Name |
 | TKS nokillnando | hobo house(better)_1 | 25-04-2010 |  |
 | To6y | toby_s mario level | 27-04-2008 | your task is to complete this mario-style level, which can be amusing to watch from the side, without being killed, and then find out what happened to barney in this wierd world. Made by to6y (steam name) and my garrysmod.org name is gmod fan twelve. thanks! |
@@ -872,6 +896,7 @@
 | ¦§d0g br33d3r§¦ | bi-plane |  | ZOOOOOOOOOOOM! |
 | ¦§d0g br33d3r§¦ | ww2 plane |  | ZOOOOOOOM! |
 | ¦ĐST¦ ¦ĐĐ¦  Master chief | woden bridge | 23-10-2009 |  |
+| ¦ĐST¦ ¦ĐĐ¦  Master chief | glass bridge | 22-10-2009 | a verry good glass bridge |
 | «UNC» \| Cookie Dough | fanta hovercraft | 24-07-2008 | Land and Sea |
 | «VÐ» Radaka | dune buggy_1 | 10-12-2009 | Made by Radaka: Enjoy! :) |
 | «¦HG¦» Pastapipo \|SA\| | pasta-djbooth_final | 08-06-2010 |  |
@@ -897,7 +922,6 @@
 | à¹–ÛœÛ£LÅ³Ä | admin base 09 v2 | 11-09-2009 | by LuCkY |
 | á¹ Ä¸Å±llÄŒÃ¸llÄ™Ä‰Å | house2 | 31-01-2010 |  |
 | Â¦Ð¯RÂ¦Å�ÎµÐ¼Ï | !lemonades green fairy! | 24-01-2010 |  |
-| ï»±â€Žï» | car3 | 19-04-2009 |  |
 | ø„¸-!DJCandy!-¸„ø | spider car | 28-09-2009 |  |
 | ČÅŇÐÝ | -candy- cool dj-deck | 22-07-2009 |  |
 | ĐɈ ɯдǵɫƒὄҳ\<3 | f-4 phantom_harrier mix by dj | 08-07-2009 |  |

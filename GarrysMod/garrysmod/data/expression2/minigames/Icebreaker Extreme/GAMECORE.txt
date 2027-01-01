@@ -1,0 +1,167 @@
+@name GAMECORE
+@inputs #Possable moduals
+@outputs #Possable moduals
+@persist [Entitys Props Players A Delete]:array I Num [P2 P1]:vector Time NotSaid
+@trigger #All
+runOnFile(1)
+runOnChat(1)
+
+interval( 600 )#Max speed while still sapawning all of the props
+if ( first() ){
+    #Load the Arena
+    fileLoad("icearena.txt")
+    I = 1
+}
+
+if ( fileClk() ){
+    Entitys = glonDecode( fileRead() )
+    Num = Entitys:count()
+    Time = -1
+}
+    
+if ( Time == -1 ){
+    
+    #Set up
+    
+    if(I > Num){
+        #Done so progress to player check in
+        Time = 1
+    }
+    if ( I <= Entitys:count() ){
+        #Read the array then parse my format V read the model
+        E = Entitys[ I, string ]:explode( ";" )[ 1 ,string ]
+        #I hate how vectors are formated
+        Temp = Entitys[ I, string ]:explode( ";" )[ 2 ,string ]:replace("[", ""):replace("]", ""):explode(",")
+        P = vec( Temp[1, string]:toNumber(), Temp[2, string]:toNumber(), Temp[3, string]:toNumber() )
+        #Material
+        M = Entitys[ I, string ]:explode( ";" )[ 3 ,string ]
+        #Relitivity format
+        P = P + entity():pos()
+        #Spawn, Set material, Then push it to the Props array
+        Ent = propSpawn( E, P:setZ( entity():pos():z() + 2000 ), 1 )
+        Ent:setMaterial(M)
+        Props[I, entity] = Ent
+        if ( E == "models/props_junk/popcan01a.mdl" ){
+            #Check for Marker 1
+            P1 = P:setZ( entity():pos():z() +  ( 2000 + Temp[3, string]:toNumber() ) )
+            Ent:setPos(P1)
+        }
+        if ( E == "models/props_junk/sawblade001a.mdl" ){
+            #Check for Marker 2
+            P2 = P:setZ( entity():pos():z() +  ( 2000 + Temp[3, string]:toNumber() ) )
+            Ent:setPos(P2)
+        }
+        #Next prop
+        I++
+    }
+}
+
+if ( chatClk() & Time == 1 ){
+    #Adds players to game
+    if ( lastSaid():lower() == "!check" ){
+        for ( X = 1, Players:count() ){
+            if ( lastSpoke() == Players[ X, entity ] ){
+                #Already registerd
+                Found = 1
+                break
+            }
+        }
+        if ( !Found ) {
+            #Add player
+            Players[ Players:count() + 1, entity ] = lastSpoke()
+        } 
+    }
+}
+
+if ( Time == 1 ){
+    if ( Players:count() == 2 ){
+        #We have the required ammount of players so start the game
+        concmd( "say [Controler]:GO!" )
+        Delete = array()
+        Time = 2
+        timer( "remove", 1500 )
+    }
+}
+
+if ( Time == 1 & !NotSaid ){
+    #Stops spam
+    concmd( "say [Controler]:Ready players !check to check in!" )
+    Players = array()
+    NotSaid = 1
+}
+
+if ( Time == 2 ){
+    #Check to see if a prop or player enters the kill zone
+    interval(50)
+    I = 0
+    if (findCanQuery()){
+        findInBox(P1, P2)
+        findIncludeClass("player")
+        findIncludeClass("prop_physics")
+        A = findToArray()
+    }
+    
+    for ( K = 1, A:count() ){
+        if ( A[K, entity]:isPlayer() ){
+            for ( X = 1, Players:count() ){
+                if ( A[K, entity] == Players[ X, entity ] ){
+                    #Player failed progress to clean up and respawn
+                    concmd( "say [Controler]:"+A[K, entity]:name()+" has failed." )
+                    Players = array()
+                    stoptimer("remove")
+                    Delete = array()
+                    for ( S = 1, Props:count() ){
+                        if ( !Props[ S, entity ]:isFrozen() ){
+                            Delete[ 1 + Delete:count(), normal ] = S
+                        }
+                    }
+                    Time = 3
+                    break
+                }
+            }
+        }else{
+            #Just a prop delete it
+            A[ K, entity ]:propDelete()
+        }
+    }
+            
+}
+
+if ( clk("remove") ){
+    #Adds the extrem factor
+    T = random(Num)
+    if ( Props[ T, entity ] ){
+        #it exsists so delete it
+        Props[ T, entity ]:propFreeze(0)
+        timer( "remove", 3000 )
+    }else{
+        #it dose not exsist retry
+        timer( "remove", 1 )
+    }
+}
+        
+if ( Time == 3 ){
+    #Respawn the props in the delete array
+    interval( 600 )
+    
+    if ( I > Delete:count() ){
+        #Reset and way for the players
+        NotSaid = 0
+        Delete = array()
+        Time = 1
+    }
+    Props[ Delete[ I, normal ] , entity]:propDelete()
+    #Same as spawn code but uses the Delete array to get prop index
+    E = Entitys[ Delete[ I, normal ], string ]:explode( ";" )[ 1 ,string ]
+    
+    Temp = Entitys[ Delete[ I, normal ], string ]:explode( ";" )[ 2 ,string ]:replace("[", ""):replace("]", ""):explode(",")
+    P = vec( Temp[1, string]:toNumber(), Temp[2, string]:toNumber(), Temp[3, string]:toNumber() )
+    P = P + entity():pos()
+    
+    M = Entitys[ Delete[ I, normal ], string ]:explode( ";" )[ 3 ,string ]
+    Ent = propSpawn( E, P:setZ( entity():pos():z() + 2000 ), 1 )
+    Ent:setMaterial(M)
+    Props[Delete[ I, normal ], entity] = Ent
+    
+    I++
+}

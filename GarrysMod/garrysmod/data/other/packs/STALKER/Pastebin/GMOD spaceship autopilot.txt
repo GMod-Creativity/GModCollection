@@ -1,0 +1,882 @@
+@name spaceship_autopilot_by_STALKER
+@inputs     HOME_DOCK:entity AI_Inv_Mod
+@outputs    AI AI_Thr AI_Roll Fire AI_Ang:angle LATCH Inventory
+@persist    [Task Status MINE_Status TRADE_Status]:string 
+@persist    [BOMB_Status SOUND_POS SOUND_NEG SHIP_TYPE HOME_DOCK_OWNER ID]:string 
+@persist    [E TargetPlayer DOCK Target_Asteroid]:entity Waypoint:vector Contraption:array 
+@persist    [TABLE_DOCK TABLE_TYPE TABLE_AVLB TABLE_OWNR SHIP_MANAGEMENT]:gtable
+@persist    DOCK_HEIGHT DOCK_DISTANCE INDEX TDis DBay LEAD_FACTOR Tar_Nor_Cone
+@persist    CAN_ATTACK CAN_DOCK CAN_TRADE CAN_MINE CARGO_Space MINE_Speed 
+@persist    TEMP_Receiver_Cargo TEMP_Receiver_Max_Cargo TEMP_Sender_Cargo Cargo_Out
+@persist    [Sender Receiver]:string Sender_Dock Receiver_Dock OBS_AVOID_OFFSET
+@trigger    none
+
+interval(100) 
+runOnLast(1) 
+runOnChat(1) 
+
+if(first()){ 
+    ##GENERAL PARAMETERS##
+    INDEX           = 1     ##Determines the unique index of the ship. To be used in all commands, proceeded by 'cmd'                         
+    AI              = 0     ##Determines if the autopilot spawns active / inactive. Can be toggled with the command 'cmd 1 ap'
+    OBS_AVOID_OFFSET= 1.5   ##Places the rangers for the obstacle avoidance further to the front, default is 1
+    LATCH           = 0     ##Change to 1 if you're using a weld latch for the HOME_DOCK and wish to start docked upon spawning
+    Status          = ""            ##Change to 'docked' if you want the ship to start docked upon spawning (only when the ship is duped in docked state with autopilot ON!)
+    DOCK            = HOME_DOCK     ##Only change this if you start docked at a different docking port than HOME_DOCK upon spawning 
+    HOME_DOCK_OWNER = "sh"+INDEX:toString()   ##Only change this if you wish to use an inventory system for the HOME_DOCK, must be the same ID as on the docking inventory e2
+    
+    SOUND_POS       = "npc/metropolice/vo/off3.wav"
+    SOUND_NEG       = "buttons/combine_button_locked.wav"
+    
+    CAN_ATTACK      = 1   ##Determines if the ship can use the 'attack' and 'bomb' commands
+    CAN_DOCK        = 1   ##Determines if the ship can use the 'dock' command. Also required for 'mine', 'supply' and 'trade'
+    CAN_TRADE       = 1   ##Determines if the ship can use the 'trade' command. 
+    CAN_MINE        = 1   ##Determines if the ship can use the 'mine' and 'supply' commands
+    
+    CARGO_Space     = 2000  ##Maximum inventory size
+    MINE_Speed      = 10    ##Extraction speed of ore from asteroids 
+    
+    ##DOCKING PARAMETERS## 
+    DOCK_HEIGHT     = 50        ##Determines the height at which the ship will dock above the docking port baseprops, default is 30 
+    DOCK_DISTANCE   = 2000      ##Determines at which distance the ship will commence the final approach, default is 1500
+    SHIP_TYPE       = "large"   ##Determines which docking ports a ship of this size can use    
+    
+    ##ATTACKING PARAMETERS##
+    LEAD_FACTOR   = 5       ##Lead factor for when attacking hostiles. Bigger number is less leading distance, default is 5 
+    Tar_Nor_Cone  = 0.99    ##Only change this (to -1) if using missiles or turrets as primary weapons for the autopilot. Default is 0.99
+    
+    E             = entity():isWeldedTo() 
+    Contraption   = E:getConstraints()
+    
+    TABLE_DOCK    = gTable("table_dock", 1) 
+    TABLE_TYPE    = gTable("table_type", 1) 
+    TABLE_AVLB    = gTable("table_avlb", 1)
+    TABLE_OWNR    = gTable("table_ownr", 1) 
+    
+    rangerHitWater(1) 
+    rangerFilter(E) 
+    rangerFilter(Contraption) 
+    rangerPersist(1) 
+    
+    ID = "sh"+INDEX:toString() 
+    
+    SHIP_MANAGEMENT                         = gTable("SHIP_MANAGEMENT",1) 
+    SHIP_MANAGEMENT[ID,entity]              = entity():isWeldedTo() 
+    SHIP_MANAGEMENT[ID+"canload",string]    = "true"
+    SHIP_MANAGEMENT[ID+"cargo",number]      = Inventory
+    SHIP_MANAGEMENT[ID+"maxcargo",number]   = CARGO_Space
+}
+
+##CHAT COMMANDS##
+LS = owner():lastSaid():lower() 
+
+if(chatClk(owner())){
+    String = LS:explode(" ") 
+    
+    if(String[1,string] == "cmd" & (String[2,string] == INDEX:toString()|String[2,string] == ID)){ 
+        hideChat(1) 
+        
+        if(String[3,string] == "ap"){ 
+            if(Status != "docked"){ 
+                
+                AI = !AI
+                
+                if(AI){  
+                    owner():soundPlay(1,1,SOUND_POS) 
+                    print("Autopilot activated!") 
+                }
+            }
+            if(Status == "docked"){ 
+                owner():soundPlay(1,1,SOUND_NEG) 
+                print("[ERROR] Unit is docked!")                
+            }       
+        }
+        if(String[3,string] == "index"){ 
+            if(String[4,string]:toNumber() > 0){ 
+                SHIP_MANAGEMENT[ID,entity]              = noentity() 
+                SHIP_MANAGEMENT[ID+"canload",string]    = ""
+    
+                INDEX = String[4,string]:toNumber()
+                owner():soundPlay(1,1,SOUND_POS) 
+                print(array("Unit ",ID," renamed: ","sh"+INDEX:toString() ):concat())
+                
+                ID = "sh"+INDEX:toString() 
+                
+                SHIP_MANAGEMENT[ID,entity]              = entity():isWeldedTo() 
+                SHIP_MANAGEMENT[ID+"cargo",number]      = Inventory
+                SHIP_MANAGEMENT[ID+"maxcargo",number]   = CARGO_Space
+                
+                if(CAN_TRADE){
+                    SHIP_MANAGEMENT[ID+"canload",string] = "true"
+                }
+            }
+            else{ 
+                owner():soundPlay(1,1,SOUND_NEG) 
+                print("[ERROR] Invalid index!")
+            }
+        }
+        if(String[3,string] == "reset"){ 
+            reset()     
+        }
+        elseif(AI){
+            if(String[3,string] == "standby"){ 
+                Task = String[3,string]
+                owner():soundPlay(1,1,SOUND_POS) 
+                print(array("Unit ",ID," cmd: ",Task):concat())
+                
+                BOMB_Status = ""
+                MINE_Status = ""
+                TRADE_Status = ""
+                
+                if(Status != "docked"){ 
+                    Status = ""
+                }
+            }
+            
+            elseif(String[3,string] == "idle"){ 
+                Task = String[3,string]
+                owner():soundPlay(1,1,SOUND_POS) 
+                print(array("Unit ",ID," cmd: ",Task):concat())
+                
+                BOMB_Status = ""
+                MINE_Status = ""
+                TRADE_Status = ""
+                
+                if(Status != "docked"){ 
+                    Status = ""
+                }
+            }
+            
+            elseif(String[3,string] == "follow"){ 
+                Task = String[3,string]
+                TargetPlayer = findPlayerByName(String[4,string])
+                TDis = clamp(String[5,string]:toNumber(),2000,10000)
+                owner():soundPlay(1,1,SOUND_POS) 
+                print(array("Unit ",ID," cmd: ",Task," ",TargetPlayer:name(),", Dis: ",TDis:toString()):concat())
+            
+                BOMB_Status = ""
+                MINE_Status = ""
+                TRADE_Status = ""
+                
+                if(Status != "docked"){ 
+                    Status = ""
+                }
+                
+            }
+            
+            elseif(String[3,string] == "dock" & CAN_DOCK){ 
+                if(!String[4,string]:toNumber() & Status != "docked"){ 
+                    if(HOME_DOCK:isValid()){
+                        Task = String[3,string]
+                        DBay = String[4,string]:toNumber()
+                        DOCK = HOME_DOCK
+                        owner():soundPlay(1,1,SOUND_POS) 
+                        print(array("Unit ",ID," cmd: ",Task,". Cleared for docking at Bay: ","[HOME]"):concat())
+                        Status = "approach"
+                    }
+                    if(!HOME_DOCK:isValid()){ 
+                        owner():soundPlay(1,1,SOUND_NEG) 
+                        print("[ERROR] Docking bay unavailable!")
+                    }
+                }
+                elseif(String[4,string]:toNumber() != 0 & Status != "docked"){ 
+                    DI = String[4,string]:toNumber()
+                    
+                    if(TABLE_DOCK[DI,entity]:isValid()){ 
+                        if(TABLE_TYPE[DI,string] == SHIP_TYPE){ 
+                            if(TABLE_AVLB[DI,number] == 1){ 
+                                Task = String[3,string]
+                                DBay = String[4,string]:toNumber()
+                                DOCK = TABLE_DOCK[DI,entity]
+                                owner():soundPlay(1,1,SOUND_POS) 
+                                print(array("Unit ",ID," cmd: ",Task,". Cleared for docking at Bay: ",DBay:toString()):concat())
+                                Status = "approach"
+                            }
+                        }
+                    }
+                    if(!TABLE_DOCK[DI,entity]:isValid() | TABLE_TYPE[DI,string] != SHIP_TYPE | !TABLE_AVLB[DI,number]){
+                        owner():soundPlay(1,1,SOUND_NEG) 
+                        print("[ERROR] Docking bay unavailable!")
+                    }           
+                }
+                elseif(Status == "docked"){ 
+                    owner():soundPlay(1,1,SOUND_NEG) 
+                    print("[ERROR] Unit is docked!")                
+                }
+            }
+            
+            elseif(String[3,string] == "attack" & CAN_ATTACK){ 
+                if(String[4,string] != "" & findPlayerByName(String[4,string]):isValid()){ 
+                    Task = String[3,string]
+                    
+                    if(String[5,string]:toNumber()==0){
+                        TDis = 5000
+                    }
+                    else{ 
+                        TDis = clamp(String[5,string]:toNumber(),3000,10000)
+                    }
+                    
+                    TargetPlayer = findPlayerByName(String[4,string])  
+                    owner():soundPlay(1,1,SOUND_POS) 
+                    print(array("Unit ",ID ," cmd: ",Task," ",TargetPlayer:name(),", Dis: ",TDis:toString()):concat())
+                }
+                else{ 
+                    owner():soundPlay(1,1,SOUND_NEG) 
+                    print("[ERROR] Invalid target!")
+                }    
+            }
+            
+            elseif(String[3,string] == "bomb" & CAN_ATTACK){ 
+                if(String[4,string] != "" & findPlayerByName(String[4,string]):isValid()){ 
+                    Task = String[3,string]
+
+                    if(String[5,string]:toNumber()==0){
+                        TDis = 10000
+                    }
+                    else{ 
+                        TDis = clamp(String[5,string]:toNumber(),5000,15000)
+                    }
+                    
+                    TargetPlayer = findPlayerByName(String[4,string])  
+                    BOMB_Status = "boom"
+                    owner():soundPlay(1,1,SOUND_POS) 
+                    print(array("Unit ",ID ," cmd: ",Task," ",TargetPlayer:name(),", Dis: ",TDis:toString()):concat())
+                }
+                else{ 
+                    owner():soundPlay(1,1,SOUND_NEG) 
+                    print("[ERROR] Invalid target!")
+                } 
+            }
+            
+            elseif((String[3,string] == "mine" | String[3,string] == "supply") & CAN_MINE & CAN_DOCK){ 
+                if(Status != "docked"){ 
+                    findIncludeModel("models/props_wasteland/rockgranite01a.mdl") 
+                    findIncludeModel("models/props_wasteland/rockgranite01b.mdl")
+                    findIncludeModel("models/props_wasteland/rockgranite01c.mdl")
+                    findIncludeModel("models/props_wasteland/rockgranite04a.mdl")
+                    findIncludeModel("models/props_wasteland/rockgranite04b.mdl")
+                    findIncludeModel("models/props_wasteland/rockgranite04c.mdl")
+                    findInSphere(E:pos(), 9999999) 
+                    
+                    Target_Asteroid = findClosest(E:pos())
+                    
+                    if(Target_Asteroid:isValid()){ 
+                        if(String[3,string] == "mine"){ 
+                            Task = String[3,string]
+                            owner():soundPlay(1,1,SOUND_POS) 
+                            print(array("Unit ",ID ," cmd: ",Task):concat())
+                            MINE_Status = "approach"
+                        }
+                        if(String[3,string] == "supply"){ 
+                            
+                            Dock_Owner = TABLE_OWNR[String[4,string]:toNumber(),string]
+                            
+                            if(SHIP_MANAGEMENT[Dock_Owner,entity]:isValid() & SHIP_MANAGEMENT[Dock_Owner,entity] != E & SHIP_MANAGEMENT[Dock_Owner+"canload",string] == "true"){ 
+                                if(String[4,string]:toNumber() != 0 & TABLE_OWNR[String[4,string]:toNumber(),string] == Dock_Owner){ 
+                                    DI = String[4,string]:toNumber()
+                                    
+                                    if(TABLE_DOCK[DI,entity]:isValid()){ 
+                                        if(TABLE_TYPE[DI,string] == SHIP_TYPE){ 
+                                            if(TABLE_AVLB[DI,number] == 1){
+                                                 
+                                                Task    = String[3,string]
+                                                Receiver= Dock_Owner
+                                                DBay    = String[4,string]:toNumber()
+                                                DOCK    = TABLE_DOCK[DI,entity]
+                                                
+                                                owner():soundPlay(1,1,SOUND_POS) 
+                                                print(array("Unit ",ID," cmd: ",Task," ",Receiver,". Cleared for docking at Bay: ",DBay:toString()):concat())
+                                                MINE_Status = "approach"
+                                            }
+                                        }
+                                    }
+                                    if(!TABLE_DOCK[DI,entity]:isValid() | TABLE_TYPE[DI,string] != SHIP_TYPE | !TABLE_AVLB[DI,number]){
+                                        owner():soundPlay(1,1,SOUND_NEG) 
+                                        print("[ERROR] Docking bay unavailable!")
+                                    }           
+                                }
+                                else{ 
+                                    owner():soundPlay(1,1,SOUND_NEG) 
+                                    print("[ERROR] Docking port does not belong to target!")     
+                                }
+                            }
+                            else{ 
+                                owner():soundPlay(1,1,SOUND_NEG) 
+                                print("[ERROR] Invalid target / docking port!")    
+                            } 
+                        }
+                    }
+                    else{ 
+                        owner():soundPlay(1,1,SOUND_NEG) 
+                        print("[ERROR] No asteroids available!")
+                    }
+                }
+                elseif(Status == "docked"){ 
+                    owner():soundPlay(1,1,SOUND_NEG) 
+                    print("[ERROR] Unit is docked!")                
+                } 
+            }
+            
+            elseif(String[3,string] == "trade" & CAN_TRADE){ 
+                if(Status != "docked"){ 
+                    
+                    TEMP_From       = String[4,string]:toNumber()
+                    TEMP_Sender     = TABLE_OWNR[TEMP_From,string]
+                    TEMP_To         = String[5,string]:toNumber() 
+                    TEMP_Receiver   = TABLE_OWNR[TEMP_To,string]
+                    
+                    if(String[4,string]:toNumber() != String[5,string]:toNumber()){ 
+                        if(TABLE_AVLB[TEMP_From,number] == 1 & TABLE_DOCK[TEMP_From,entity]:isValid() & TABLE_TYPE[TEMP_From,string] == SHIP_TYPE & TABLE_OWNR[TEMP_From,string] != ID & SHIP_MANAGEMENT[TEMP_Sender+"canload",string] == "true"){ 
+                            if(TABLE_AVLB[TEMP_To,number] == 1 & TABLE_DOCK[TEMP_To,entity]:isValid() & TABLE_TYPE[TEMP_To,string] == SHIP_TYPE & TABLE_OWNR[TEMP_To,string] != ID & SHIP_MANAGEMENT[TEMP_Receiver+"canload",string] == "true"){ 
+                                Sender          = TABLE_OWNR[TEMP_From,string]
+                                Sender_Dock     = TEMP_From
+                                Receiver        = TABLE_OWNR[TEMP_To,string]
+                                Receiver_Dock   = TEMP_To
+                                
+                                Task = "trade"
+                                TRADE_Status = "from"
+                                DOCK = TABLE_DOCK[Sender_Dock,entity]
+                                
+                                owner():soundPlay(1,1,SOUND_POS) 
+                                print(array("Unit ",ID ," cmd: ",Task," from port ",Sender_Dock:toString()," (",Sender,"), to port ",Receiver_Dock:toString()," (",Receiver,")"):concat())
+                            }
+                            else{
+                                owner():soundPlay(1,1,SOUND_NEG) 
+                                print("[ERROR] Invalid target / docking port receiver!") 
+                            }
+                        }
+                        else{
+                            owner():soundPlay(1,1,SOUND_NEG) 
+                            print("[ERROR] Invalid target / docking port sender!") 
+                        }
+                    }
+                    else{ 
+                        owner():soundPlay(1,1,SOUND_NEG) 
+                        print("[ERROR] Sender / Receiver are the same!") 
+                    }
+                }   
+                elseif(Status == "docked"){ 
+                    owner():soundPlay(1,1,SOUND_NEG) 
+                    print("[ERROR] Unit is docked!")                
+                }
+            }
+            
+            elseif(String[3,string] == "ping"){ 
+                owner():soundPlay(1,1,SOUND_POS) 
+                print(array("Unit ",ID,": [TASK: ",Task," ] [STATUS: ",Status," ] [CARRYING: ",Inventory," ]"):concat())                 
+            }
+        }
+        
+        else{ 
+            owner():soundPlay(1,1,SOUND_NEG)
+            print("[ERROR] Autopilot disabled!")
+        }
+    }
+}
+
+if(AI){ 
+    ##OBSTACLE AVOIDANCE##
+    RR = 2000/rangerOffset(4000, E:toWorld(vec(E:boxSize():x()*OBS_AVOID_OFFSET,0,0)), E:forward()+E:right()/2):distance()
+    RL = 2000/rangerOffset(4000, E:toWorld(vec(E:boxSize():x()*OBS_AVOID_OFFSET,0,0)), E:forward()-E:right()/2):distance()
+    RU = 2000/rangerOffset(4000, E:toWorld(vec(E:boxSize():x()*OBS_AVOID_OFFSET,0,0)), E:forward()+E:up()):distance()
+    RD = 2000/rangerOffset(4000, E:toWorld(vec(E:boxSize():x()*OBS_AVOID_OFFSET,0,0)), E:forward()-E:up()):distance()
+    
+    Pi = clamp((RU-RD)*30,-100,100)
+    Ya = clamp((RR-RL)*15,-100,100)
+    
+    ##TASK ROUTINES##
+    if(Task == "standby"){ 
+        if(Status == ""){     
+            AI_Thr = 0
+            AI_Ang = E:angles()
+        }
+        else{ 
+            Status = "undocking"
+        }
+    }
+    
+    if(Task == "idle"){ 
+        if(Status == ""){     
+            if(RR>0.7 | RL>0.7 | RU>0.7 | RD>0.7){ 
+                AI_Thr = 0.7
+            }
+            else{ 
+                AI_Thr = 1
+            }
+            
+            AI_Ang = E:toWorld(ang(Pi, Ya, 0))
+        }
+        else{ 
+            Status = "undocking"
+        }
+    }
+    
+    if(Task == "follow"){
+        if(Status == ""){ 
+            Target    = TargetPlayer:vehicle() 
+            TarPos    = Target:pos() 
+            El        = -E:elevation(TarPos)
+            Be        = -E:bearing(TarPos)
+            Dis       = E:pos():distance(TarPos)
+        
+            if(Target:isValid()){
+                if(Dis < TDis & Dis > TDis/3){ 
+                    AI_Ang = E:toWorld(ang(Pi + El, Ya + Be, 0))
+                    
+                    if(Target:vel():length() > E:vel():length()){ 
+                        AI_Thr = clamp(AI_Thr+0.1,0,1)
+                    }
+                    else{ 
+                        AI_Thr = clamp(AI_Thr-0.1,0,1)
+                    }
+                }
+                if(Dis < TDis/3){ 
+                    AI_Thr = 0 
+                    AI_Ang = E:angles()  
+                }
+                if(Dis > TDis){ 
+                    if(RR>0.7 | RL>0.7 | RU>0.7 | RD>0.7){ 
+                        AI_Thr = 0.7
+                    }
+                    else{ 
+                        AI_Thr = 1
+                    }
+                    AI_Ang = E:toWorld(ang(Pi + El, Ya + Be, 0))
+                }
+            }
+            else{ 
+                AI_Ang = E:angles()
+                AI_Thr = 0 
+            }
+        }
+        else{ 
+            Status = "undocking"
+        }
+    }
+    
+    if(Task == "dock" | (Task == "supply" & MINE_Status == "dock") | (Task == "trade" & TRADE_Status == "from") | (Task == "trade" & TRADE_Status == "to")){ 
+        
+        Nor   = (DOCK:pos() - E:pos()):normalized():dot(E:forward():normalized())
+        El    = -E:elevation(Waypoint)
+        Be    = -E:bearing(Waypoint)
+        Dis   = E:pos():distance(Waypoint)
+        ROLL  = -E:angles():roll() - DOCK:angles():roll()
+        
+        if(Status == "approach"){ 
+            Waypoint = DOCK:toWorld(vec(DOCK_DISTANCE,0,DOCK_HEIGHT))
+            
+            if(Dis < 2000 & Dis > 50){ 
+                AI_Ang = E:toWorld(ang(Pi + El, Ya + Be, 0)) 
+                AI_Thr = clamp(AI_Thr-0.1,0.1,1)
+            }
+            if(Dis > 2000){ 
+                AI_Thr = 1
+                AI_Ang = E:toWorld(ang(Pi + El, Ya + Be, 0))
+            }
+            if(Dis < 50){ 
+                AI_Thr   = 0
+                Waypoint = DOCK:toWorld(vec(0,0,DOCK_HEIGHT))
+                Status   = "first alignment"
+            }
+        }
+        if(Status == "first alignment"){ 
+            Waypoint = DOCK:toWorld(vec(0,0,DOCK_HEIGHT))
+             
+            AI_Ang = E:toWorld(ang(El, Be, 0))
+            if(inrange(Nor,0.994,1)){ 
+                Status = "second alignment"   
+            }
+        }
+        if(Status == "second alignment"){ 
+            Waypoint = DOCK:toWorld(vec(0,0,DOCK_HEIGHT))
+            
+            if(!inrange(ROLL, -1, 1)){ 
+                AI_Roll = -DOCK:angles():roll()
+            }
+            if(inrange(ROLL, -1, 1)){ 
+                Status = "final approach"
+            }
+        }
+        if(Status == "final approach"){ 
+            Waypoint = DOCK:toWorld(vec(0,0,DOCK_HEIGHT))
+            
+            AI_Ang = E:toWorld(ang(El, Be, 0))
+            AI_Thr = 0.05
+            
+            if(Dis < 50){ 
+                AI_Thr = 0
+                AI_Ang = E:angles() 
+                Status = "docked"
+                TABLE_AVLB[DBay,number] = 0
+                
+                owner():soundPlay(1,1,"npc/metropolice/vo/off3.wav")
+                print("Docking procedure completed. Welcome aboard!")
+                if(DOCK == HOME_DOCK){ 
+                    LATCH = 1
+                    print("Vessel secured to docking bay")
+                }
+                
+                if(Task == "dock"){ 
+                    Task = ""
+                }
+            }
+        }
+        if(Status != "approach"){ 
+            if(DOCK:vel():length() > 10 | DOCK:angVelVector():length() > 10){ 
+                owner():soundPlay(1,1,SOUND_NEG)
+                print("[ERROR] Docking procedure aborted!")
+                Status = "undocking"
+                Task   = "idle"   
+            }
+        }
+    }
+    
+    if(Status == "undocking"){  
+        
+        LATCH = 0  
+        TABLE_AVLB[DBay,number] = 1
+        
+        Waypoint = DOCK:toWorld(vec(0,0,DOCK_HEIGHT))
+        El    = -E:elevation(Waypoint)
+        Be    = -E:bearing(Waypoint)
+        Dis   = E:pos():distance(Waypoint)
+        
+        if(Dis < DOCK_DISTANCE){ 
+            AI_Roll = -DOCK:angles():roll() 
+            AI_Ang  = E:toWorld(ang(El, Be, 0))
+            AI_Thr  = -0.1
+        }
+        if(changed(Dis > DOCK_DISTANCE) & Dis > DOCK_DISTANCE){
+            AI_Ang  = E:toWorld(ang(El, Be+180 , 0))
+            AI_Thr  = 0 
+            AI_Roll = 0
+            timer("undock",2000)
+        }
+        if(clk("undock")){ 
+            Status  = ""
+        }
+    }
+    
+    if(Task == "attack"){
+        if(Status == ""){ 
+            Target    = TargetPlayer:vehicle() 
+            TarPos    = Target:pos() 
+            Dis       = E:pos():distance(TarPos)   
+            Vel       = Target:vel():length()
+                    
+            if(Vel > 10){ 
+                Lead = (Target:vel()*Dis/Vel)
+            }
+            
+            TarPos_Lead = TarPos + Lead/LEAD_FACTOR
+
+            El        = -E:elevation(TarPos_Lead)
+            Be        = -E:bearing(TarPos_Lead)
+        
+            if(Target:isValid()){
+                if(Dis < TDis & Dis > TDis/3){ 
+                    Tar_Nor   = (TarPos_Lead - E:pos()):normalized():dot(E:forward():normalized())
+                    
+                    if(inrange(Tar_Nor,Tar_Nor_Cone,1)){ 
+                        Fire = 1
+                    }
+                    else{ 
+                        Fire = 0
+                    }
+                    
+                    AI_Ang = E:toWorld(ang(Pi + El, Ya + Be, 0))
+                    
+                    if(Target:vel():length() > E:vel():length()){ 
+                        AI_Thr = clamp(AI_Thr+0.1,0,1)
+                    }
+                    else{ 
+                        AI_Thr = clamp(AI_Thr-0.1,0,1)
+                    }
+                }
+                else{ 
+                    Fire = 0
+                }
+                if(Dis < TDis/3){ 
+                    AI_Thr = 1 
+                    AI_Ang = E:toWorld(ang(Pi, Ya, 0)) 
+                }
+                if(Dis > TDis){ 
+                    if(RR>0.7 | RL>0.7 | RU>0.7 | RD>0.7){ 
+                        AI_Thr = 0.7
+                    }
+                    else{ 
+                        AI_Thr = 1
+                    }
+                    AI_Ang = E:toWorld(ang(Pi + El, Ya + Be, 0))
+                }
+            }
+            else{ 
+                AI_Ang = E:toWorld(ang(Pi, Ya, 0))
+                if(RR>0.7 | RL>0.7 | RU>0.7 | RD>0.7){ 
+                    AI_Thr = 0.7
+                }
+                else{ 
+                    AI_Thr = 1
+                } 
+            }
+        }
+        else{ 
+            Status = "undocking"
+        }
+    }
+    
+    if(Task == "bomb"){
+        if(Status == ""){ 
+            Target    = TargetPlayer:vehicle() 
+            TarPos    = Target:pos() 
+            Dis       = E:pos():distance(TarPos)   
+            Vel       = Target:vel():length()
+                    
+            if(Vel > 10){ 
+                Lead = (Target:vel()*Dis/Vel)
+            }
+            
+            TarPos_Lead = TarPos + Lead/LEAD_FACTOR
+
+            El        = -E:elevation(TarPos_Lead)
+            Be        = -E:bearing(TarPos_Lead)
+        
+            if(Target:isValid()){
+                if(BOMB_Status == "boom"){ 
+                    if(Dis < TDis & Dis > TDis/3){ 
+                        Tar_Nor = (TarPos - E:pos()):normalized():dot(E:forward():normalized())
+                        
+                        if(inrange(Tar_Nor,Tar_Nor_Cone,1)){ 
+                            Fire = 1
+                        }
+                        else{ 
+                            Fire = 0
+                        }
+                        
+                        AI_Ang = E:toWorld(ang(Pi + El, Ya + Be, 0))
+                        
+                        if(RR>0.7 | RL>0.7 | RU>0.7 | RD>0.7){ 
+                            AI_Thr = 0.7
+                        }
+                        else{ 
+                            AI_Thr = 1
+                        }
+                    }
+                    else{ 
+                        Fire = 0
+                    }
+                    if(Dis > TDis){ 
+                        if(RR>0.7 | RL>0.7 | RU>0.7 | RD>0.7){ 
+                            AI_Thr = 0.7
+                        }
+                        else{ 
+                            AI_Thr = 1
+                        }
+                        AI_Ang = E:toWorld(ang(Pi + El, Ya + Be, 0))
+                    }
+                    if(Dis < TDis/3){ 
+                        BOMB_Status = "zoom" 
+                    }
+                }
+                if(BOMB_Status == "zoom"){ 
+                    AI_Ang = E:toWorld(ang(Pi, Ya, 0))
+                        
+                    if(RR>0.7 | RL>0.7 | RU>0.7 | RD>0.7){ 
+                        AI_Thr = 0.7
+                    }
+                    else{ 
+                        AI_Thr = 1
+                    }
+                    
+                    if(Dis > TDis){ 
+                        BOMB_Status = "boom"
+                    }
+                }
+            }
+            else{ 
+                AI_Ang = E:toWorld(ang(Pi, Ya, 0))
+                if(RR>0.7 | RL>0.7 | RU>0.7 | RD>0.7){ 
+                    AI_Thr = 0.7
+                }
+                else{ 
+                    AI_Thr = 1
+                } 
+            }
+        }
+        else{ 
+            Status = "undocking"
+        }
+    }
+    
+    if((Task != "attack" & Task != "bomb") | !Target:isValid()){ 
+        Fire = 0    
+    }
+    
+    if(Task == "mine" | Task == "supply"){ 
+        
+        Target    = Target_Asteroid
+        TarPos    = Target:pos() 
+        Dis       = E:pos():distance(TarPos)   
+
+        El        = -E:elevation(TarPos)
+        Be        = -E:bearing(TarPos)
+            
+        if(Status != "docked" & Status != "undocking"){ 
+            if(Target:isValid()){ 
+                if(MINE_Status == "approach"){ 
+                    if(Dis > 2000){
+                        
+                        AI_Ang = E:toWorld(ang(Pi + El, Ya + Be, 0))
+                         
+                        if(RR>0.7 | RL>0.7 | RU>0.7 | RD>0.7){ 
+                            AI_Thr = 0.7
+                        }
+                        else{ 
+                            AI_Thr = 1
+                        }
+                    }
+                    if(Dis < 2000 & Dis > 700){ 
+                        AI_Ang = E:toWorld(ang(El, Be, 0))
+                        AI_Thr = 0.3
+                    }
+                    if(Dis < 700){ 
+                        
+                        AI_Ang = E:toWorld(ang(El, Be, 0))
+                        AI_Thr = 0
+                        
+                        owner():soundPlay(1,0,SOUND_POS)
+                        print(array("Unit ",ID ," starting mining operations"):concat())
+                        MINE_Status = "mine"
+                    }
+                }
+                if(MINE_Status == "mine"){ 
+                    if(Inventory != CARGO_Space){ 
+                        Inventory = clamp(Inventory + MINE_Speed, 0, CARGO_Space)
+                    }
+                    else{ 
+                        owner():soundPlay(1,0,SOUND_POS)
+                        print(array("Unit ",ID,": Inventory is full!"):concat())
+                        MINE_Status = "clear"
+                    }
+                }
+                if(MINE_Status == "clear"){ 
+                    if(Dis < 700){ 
+                        AI_Thr = -0.1
+                        AI_Ang = E:toWorld(ang(El, Be, 0))
+                    }
+                    if(Dis > 700){ 
+                        timer("clear2",2000)
+                        MINE_Status = "clear2"
+                    }
+                }
+                if(MINE_Status == "clear2"){ 
+                    AI_Thr = 0
+                    AI_Ang = E:toWorld(ang(El, Be + 180, 0))
+                    
+                    if(clk("clear2")){ 
+                        if(Task == "mine"){ 
+                            Task = "standby"  
+                        }
+                        if(Task == "supply"){ 
+                            MINE_Status = "dock"
+                            Status      = "approach"
+                        }  
+                    }
+                }
+            }
+            else{
+                owner():soundPlay(1,0,SOUND_NEG) 
+                print("[ERROR] No valid asteroid!")
+                Task = "standby"
+            }
+        }
+        if(Status == "docked"){
+            if(MINE_Status == "dock"){ 
+                
+                TEMP_Receiver_Cargo = SHIP_MANAGEMENT[Receiver+"cargo",number]
+                TEMP_Receiver_Max_Cargo = SHIP_MANAGEMENT[Receiver+"maxcargo",number]
+                
+                if(Inventory > 0){ 
+                    Cargo_Out = clamp(TEMP_Receiver_Max_Cargo-TEMP_Receiver_Cargo,0,Inventory)
+                    SHIP_MANAGEMENT[Receiver+"cargoin",number] = Cargo_Out
+                    Inventory = clamp(Inventory - Cargo_Out,0,CARGO_Space)
+                    SHIP_MANAGEMENT[ID+"cargo",number] = Inventory
+                }
+                if(!Inventory){
+                    SHIP_MANAGEMENT[ID+"cargo",number] = Inventory
+                    Status      = "undocking"
+                    MINE_Status = "approach"
+                }
+            }
+            if(MINE_Status != "dock"){
+                Status = "undocking"
+            }
+        }
+    }
+    
+    if(Task == "trade"){ 
+        if(Status == ""){
+            if(TRADE_Status == "from"){ 
+                DOCK = TABLE_DOCK[Sender_Dock,entity]  
+                Status = "approach"  
+            }
+            if(TRADE_Status == "to"){ 
+                DOCK = TABLE_DOCK[Receiver_Dock,entity]  
+                Status = "approach"  
+            }
+        }
+        if(Status == "docked"){ 
+            if(TRADE_Status == "from"  & DOCK == TABLE_DOCK[Sender_Dock,entity]){ 
+                if(Inventory < CARGO_Space){ 
+                    TEMP_Sender_Cargo = SHIP_MANAGEMENT[Sender+"cargo",number]
+                    
+                    if(TEMP_Sender_Cargo >= CARGO_Space){
+                        Inventory = CARGO_Space 
+                        SHIP_MANAGEMENT[Sender+"cargoout",number] = CARGO_Space
+                        SHIP_MANAGEMENT[ID+"cargo",number] = Inventory                  
+                    }
+                }
+                if(Inventory == CARGO_Space){ 
+                    Status = "undocking"
+                    TRADE_Status = "to"
+                }    
+            }            
+            if(TRADE_Status == "to" & DOCK == TABLE_DOCK[Receiver_Dock,entity]){ 
+                if(Inventory > 0){ 
+                    TEMP_Receiver_Cargo = SHIP_MANAGEMENT[Receiver+"cargo",number]
+                    TEMP_Receiver_Max_Cargo = SHIP_MANAGEMENT[Receiver+"maxcargo",number]
+                    Cargo_Out = clamp(TEMP_Receiver_Max_Cargo-TEMP_Receiver_Cargo,0,Inventory)
+                    
+                    if(Cargo_Out == Inventory){ 
+                        SHIP_MANAGEMENT[Receiver+"cargoin",number] = Inventory
+                        Inventory = 0
+                        SHIP_MANAGEMENT[ID+"cargo",number] = Inventory
+                    }
+                }
+                if(!Inventory){
+                    Status = "undocking"
+                    TRADE_Status = "from"
+                } 
+            }
+        }         
+    }
+    
+    if(Task == ""){ 
+        AI_Ang = E:angles()
+        AI_Thr = 0    
+    }
+}
+
+if(!AI){ 
+    Fire      = 0
+    Inventory = clamp(Inventory+AI_Inv_Mod*MINE_Speed,0,CARGO_Space)
+    
+    if(changed(Inventory == CARGO_Space) & Inventory == CARGO_Space){ 
+        print(array("Unit ",ID,": Inventory full!"):concat())    
+    }
+}
+    
+
+if(dupefinished()){ 
+    reset()
+}

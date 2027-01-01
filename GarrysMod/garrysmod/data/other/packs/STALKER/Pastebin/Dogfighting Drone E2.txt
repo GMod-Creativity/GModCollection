@@ -1,0 +1,125 @@
+@name DRONES/target_drone_dogfighting
+@outputs Fire Th
+@persist Speedpitch Speedyaw Turnrate TarInterval LeadDiv
+@persist TarDis TarCone FireDis LoseTar Mass MinHeight
+@persist Speed Grav Drag PitchOffset PitchMult YawMult RollMult
+@persist [Target E]:entity [SOUND TarClass]:string FriendFoe:gtable 
+
+interval(40)
+runOnLast(1) 
+
+if (first() | dupefinished()) {
+    
+    E = entity():isWeldedTo() 
+    
+    ##FRIEND/FOE INDICATOR
+    FriendFoe = gTable("friendFoe", 1)
+    FriendFoe[E:toString(),string] = "group1"
+    
+    ##GENERAL FLIGHT PARAMETERS
+    Speed      = 250
+    Grav       = 10
+    MinHeight  = 1300
+    Drag       = 0.15
+    SOUND      = "phx.jet3"
+    
+    ##OBSTACLE AVOIDANCE PARAMETERS
+    PitchOffset   = 2
+    PitchMult     = 10
+    YawMult       = 100
+    RollMult      = 50
+    
+    ##TARGETING PARAMETERS
+    TarClass   = "gmod_wire_pod"
+    TarInterval= 1000
+    TarDis     = 20000
+    TarCone    = 90
+    FireDis    = 8000
+    LoseTar    = 500
+    
+    Speedpitch = 45
+    Speedyaw   = 45
+    Turnrate   = 5
+    LeadDiv    = 7
+    
+    timer("sound",1000)
+    
+    Contraption = E:getConstraints() 
+    for(I=1, Contraption:count()){ 
+        Prop = Contraption[I,entity] 
+        Mass += Prop:mass() 
+    }
+    
+    Mass += E:mass() 
+    
+    timer("find",TarInterval)
+    
+    rangerHitEntities(0)
+    rangerHitWater(1)
+    rangerPersist(1)   
+}
+
+if(clk("sound")){ 
+    E:soundPlay(1,0,SOUND)
+}
+
+BVEL = E:velL()
+EPOS = E:massCenter()
+
+RR = 5000/rangerOffset(5000, EPOS+E:forward()*100, E:forward()+E:right()/2):distance()
+RL = 5000/rangerOffset(5000, EPOS+E:forward()*100, E:forward()-E:right()/2):distance()
+RD = rangerOffset(MinHeight, EPOS+E:forward()*500, E:forward()-E:up()):distance()
+
+Pi =  clamp(((RR+RL)-PitchOffset)*PitchMult + (MinHeight-RD)/5,-180,180)
+Ro = clamp((RR-RL)*RollMult,-80,80)
+Ya = clamp((RL-RR)*YawMult,-30,30)
+
+if(clk("find")){
+    timer("find",TarInterval) 
+    findExcludeEntity(E)
+    findInCone(EPOS, E:forward(), TarDis, TarCone)
+    findClipToClass(TarClass)
+    
+    if(FriendFoe[findClosest(EPOS):isWeldedTo():toString(),string] != FriendFoe[E:toString(),string]){
+        Target = findClosest(EPOS):isWeldedTo()
+    }
+    else{ 
+        Target = noentity() 
+    }
+}
+
+TarPos    = Target:pos()
+Distance  = E:pos():distance( TarPos )     
+Vel       = Target:vel():length()
+        
+if(Vel > 0){ 
+    Lead = (Target:vel()*Distance/Vel)
+}
+
+if(Distance < LoseTar){ Target = noentity() } 
+
+Vector = ((TarPos + Lead/LeadDiv) - E:pos())
+Ranger = rangerOffset(1000, EPOS, Vector):position() 
+
+Dot = (Target:pos() - E:pos()):normalized():dot(E:forward():normalized())
+if(Target:isValid() & inrange(Dot,0.999,1) & Distance < FireDis){ Fire = 1 }else{ Fire = 0 }
+
+if(Target:isValid()){ 
+    Be = clamp(angnorm(-E:bearing(Ranger))*Turnrate,-Speedyaw,Speedyaw)
+    El = clamp(angnorm(-E:elevation(Ranger))*Turnrate,-Speedpitch,Speedpitch)
+}
+    
+A = ang(-E:angVel():pitch()-E:angles():pitch() - Pi + El,-E:angVel():yaw() - Ya + Be,-E:angVel():roll()-E:angles():roll() - Ro)
+V = rotationVector(quat(A))
+E:applyTorque(((25*V - 15*E:angVelVector())*E:inertia()))
+
+Th = (RR+RL)-1
+Ac = E:forward() * (Speed-Th^2.5) + E:up() * Grav
+Pa = -E:vel() * Drag + (-E:vel():z()/10)*vec(0,0,1)
+
+E:applyForce( (Pa + Ac) * Mass )
+
+if(last()){ 
+    soundStop(1) 
+    soundPurge() 
+}

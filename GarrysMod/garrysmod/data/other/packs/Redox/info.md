@@ -20,6 +20,7 @@
 
 ### 2. starfall-e2-scripts-main 09-06-2026
 
+- Description: Starfall / Expression 2 scripts i've made while playing garrys mod.
 - Date (dd-mm-yyyy): 09-06-2026
 - Source: https://github.com/wrefgtzweve/starfall-e2-scripts
 - Source Accessed (dd-mm-yyyy): 01-01-2027

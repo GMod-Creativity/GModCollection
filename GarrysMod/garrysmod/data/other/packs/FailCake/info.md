@@ -36,3 +36,12 @@
 ![Kubes Game](./image1.jpg)
 
 ![Module 8Bk](./image2.jpg)
+
+### 3. FlashBang, Smoke Grenade and Hide Box
+
+- Title: [E2]FlashBang,Smoke Grenade and Hide Box
+- Description: Hai, its been a while i posted somehting. Heres something ive been working on
+- Date (dd-mm-yyyy): 03-07-2010
+- Source: https://web.archive.org/web/20141231130150/http://www.wiremod.com/forum/finished-contraptions/21171-e2-flashbang-smoke-grenade-hide-box.html
+- Source Accessed (dd-mm-yyyy): 01-01-2027
+- Pack Type: expression2

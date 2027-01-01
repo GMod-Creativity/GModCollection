@@ -16,11 +16,12 @@
 ### 1. some wire e2 codes
 
 - Title: some wire e2 codes
+- Description: wiremod e2 codes. stop asking for credits. some of codes are free to copy/share and some of codes had creators name
 - Date (dd-mm-yyyy): 03-10-2015
 - Source: https://steamcommunity.com/sharedfiles/filedetails/?id=529015450
 - Source Accessed (dd-mm-yyyy): 01-01-2027
 - Pack Type: expression2
-- GModCollection Comment: This is a Steam guide with chips from many people, komando did not make them. Only the chips that were not in the collection yet are here. The authors are the names written in the code; no original source was found.
+- GModCollection Comment: This is a Steam guide with chips from many people, komando did not make them. Only the chips that were not in the collection yet are here. The authors are the names written in the code; no original source was found, except for `constructor drone` (https://pastebin.com/UckM1n76) and `measurer` (http://www.wiremod.com/forum/custom-gates/16081-divrans-e2-contraptions-thread.html).
 
 | Chip | Author |
 | --- | --- |
@@ -28,7 +29,7 @@
 | lazer pointer | Divran |
 | Killer Hover Cube | \<Unknown Author\> |
 | E2 Holo Gunship | SpectreFusion |
-| constructor drone | \<Unknown Author\> |
+| constructor drone | STALKER |
 | simple blinder | \<Unknown Author\> |
 | cloak e2 | \<Unknown Author\> |
 | color changer adv | \<Unknown Author\> |

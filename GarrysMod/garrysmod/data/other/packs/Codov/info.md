@@ -15,7 +15,8 @@
 ### 1. E2 Готовые чипы
 
 - Title: E2 Готовые чипы
-- Date (dd-mm-yyyy): 30-03-2020
+- Description: Сегодня я солью вам все чипы которые у меня есть. Часть из них работает на всех серверах с установленным E2
+- Date (dd-mm-yyyy): 31-03-2020
 - Source: https://steamcommunity.com/sharedfiles/filedetails/?id=2041926869
 - Source Accessed (dd-mm-yyyy): 01-01-2027
 - Pack Type: expression2

@@ -5,7 +5,8 @@
 ### Author
 
 - Author: OctothorpeObelus
-- Github: https://github.com/OctothorpeObelus
+- Aliases: func-octo
+- Github: https://github.com/func-octo
 
 ## Packs
 
@@ -13,6 +14,6 @@
 
 - Description: A StarfallEX script that converts a PAC3 save file into holograms.
 - Date (dd-mm-yyyy): 14-12-2025
-- Source: https://github.com/OctothorpeObelus/PAC3-to-Starfall-Holograms
+- Source: https://github.com/func-octo/PAC3-to-Starfall-Holograms
 - Source Accessed (dd-mm-yyyy): 01-01-2027
 - Pack Type: starfall

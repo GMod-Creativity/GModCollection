@@ -5,7 +5,8 @@
 ### Author
 
 - Author: Bud-lightvirus
-- Aliases: Aiden R.
+- Aliases: Aiden R., Josephi_G
+- Pastebin: https://pastebin.com/u/Josephi_G
 
 ### Publication Info
 

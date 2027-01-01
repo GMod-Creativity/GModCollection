@@ -11,6 +11,7 @@
 
 ### 1. Expression-2-examples-main
 
+- Description: This repository contains a vast collection of Expression 2 (E2) chips for Garry's Mod, created using the Wiremod addon.
 - Date (dd-mm-yyyy): 06-07-2024
 - Source: https://github.com/Clobie/Expression-2-examples
 - Source Accessed (dd-mm-yyyy): 01-01-2027

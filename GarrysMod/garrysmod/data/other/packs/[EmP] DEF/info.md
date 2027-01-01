@@ -38,7 +38,16 @@
 - Source Accessed (dd-mm-yyyy): 21-08-2025
 - Pack Type: starfall
 
-### 4. Pastebin
+### 4. MFD Pack
+
+- Description: Tanks for ACF-3 and ACE, and the tank model.
+- Date (dd-mm-yyyy): 02-07-2024
+- Source: https://drive.google.com/drive/folders/1-89rXH97nsZFJ1vL2QsUh1G1SWsHt7aN
+- Source: https://github.com/ARaccoonNamedDEF/mfcs
+- Source Accessed (dd-mm-yyyy): 01-01-2027
+- Pack Type: advdupe2
+
+### 5. Pastebin
 
 - Description: [EmP] DEF's GMod Pastebins.
 - Source: https://pastebin.com/u/xEmPx_DEF

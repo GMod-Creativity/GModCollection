@@ -1,0 +1,395 @@
+@name DRONES/oblivion
+@inputs 
+@outputs Mode:string Target:entity
+@persist E:entity Conraption:array Sounds:table Target:entity [Task Mode]:string
+@persist MinHeight TraverseRate TraverseYaw TraversePitch Speed
+@persist ScannerPitch Drag Mass On TargetDistance RangerLength GuardPosition:vector GuardRange
+
+Sounds["startup",string] = "buttons/button8.wav"
+Sounds["warning",string] = "acf_engines/b4_petrollarge.wav"
+Sounds["muhhh",string] = "npc/strider/striderx_alert2.wav"
+Sounds["engine1",string] = "acf_extra/airfx/usag.wav"
+Sounds["engine2",string] = "acf_extra/airfx/orca02.wav"
+Sounds["positive",string] = "buttons/blip2.wav"
+Sounds["negative",string] = "buttons/weapon_cant_buy.wav"
+Sounds["scanningStart",string] = "ambient/energy/ion_cannon_shot3.wav"
+Sounds["scanning",string] = "ambient/machines/combine_shield_touch_loop1.wav"
+Sounds["ascend",string] = "weapons/stinger_fire1.wav"
+Sounds["accelerate",string] = "weapons/mortar/mortar_shell_incomming1.wav"
+
+if(first()|dupefinished()){
+
+    Speed           = 150
+    Drag            = 0.15 
+    TraverseRate    = 5
+    TraverseYaw     = 55
+    TraversePitch   = 55 
+    MinHeight       = 65
+    TargetDistance  = 450
+    
+    E = entity():isWeldedTo() 
+    E:propGravity(1) 
+    
+    Mass += E:mass() 
+    Contraption = E:getConstraints() 
+    
+    for(I=1, Contraption:count()){ 
+        Prop = Contraption[I,entity]
+        Mass += Prop:mass()  
+        Prop:propGravity(0)     
+    } 
+    
+    rangerHitWater(1) 
+    rangerFilter(E) 
+    rangerFilter(Contraption) 
+    rangerPersist(1) 
+    
+    holoCreate(1, E:toWorld(vec(E:boxSize():x()*0.5,0,0)), vec(1,1,1), E:angles()), holoParent(1, E), holoAlpha(1, 0)     
+    holoCreate(2, holoEntity(1):toWorld(vec(0,0,0)), vec(4,4,0.1), holoEntity(1):toWorld(ang(0,135,0))), holoParent(2, 1)
+    holoModel(2, "models/hunter/tubes/circle2x2d.mdl"), holoMaterial(2, "models/effects/comball_tape")
+    holoColor(2, vec4(255,0,255,0))
+        
+    On = 0
+}
+
+runOnChat(1) 
+interval(50) 
+
+##CHAT COMMANDS##
+if(chatClk(owner())){
+    LS = owner():lastSaid():lower():explode(" ")
+    
+    if(LS[1,string] == "drone"){ 
+        hideChat(1) 
+        
+        if(On == 0){ 
+            if(LS[2,string] == "on"){ 
+                On = 0.5
+                Task = "follow"
+                Target = owner()
+                TargetDistance  = 450
+                RangerLength = 500
+            }
+        }
+        if(On == 1){ 
+            if(LS[2,string] == "off"){ 
+                On = 0    
+            } 
+            if(LS[2,string] == "standby"){ 
+                Task = "standby"
+                Mode = ""    
+            }
+            elseif(LS[2,string] == "follow"){ 
+                TempTarget = findPlayerByName(LS[3,string])
+                if(TempTarget:isValid()){
+                    Target = TempTarget 
+                    TargetDistance = 450
+                    RangerLength = 500
+                    Task = "follow"
+                    timer("positive",100)
+                }
+                else{ 
+                    timer("negative",100)    
+                }  
+            } 
+            elseif(LS[2,string] == "attack" | LS[2,string] == "scan"){ 
+                TempTarget = findPlayerByName(LS[3,string])
+                if(TempTarget:isValid()){ 
+                    Target = TempTarget
+                    TargetDistance  = 450
+                    RangerLength = 500
+                    Mode = ""
+                    Task = LS[2,string]
+                    timer("positive",100)
+                    timer("muhhh",1500)    
+                }
+                else{ 
+                    timer("negative",100)    
+                }    
+            }
+            elseif(LS[2,string] == "idle"){ 
+                RangerCeiling = rangerOffset(2000,E:massCenter() + vec(0,0,E:boxSize():z()*0.6),vec(0,0,1)):distance()   
+                if(RangerCeiling < 2000){ 
+                    timer("negative",100)
+                }
+                else{ 
+                    timer("positive",100)
+                    Task = "idle"
+                    Mode = "align"
+                } 
+            }
+            elseif(LS[2,string] == "guard"){ 
+                GuardPosition = owner():aimPos()
+                GuardRange = clamp(LS[3,string]:toNumber(),1000,5000)
+                Task = "guard"
+                Mode = "approach"
+                timer("positive",100)    
+            }
+            else{ 
+                timer("negative",100)
+            }
+        }
+        else{ 
+            timer("negative",100)    
+        }   
+    }
+} 
+
+##STARTUP AND SOUNDS##
+if(changed(On)){ 
+    if(On == 0){ 
+        E:propGravity(1) 
+        soundStop(1,1)
+        soundStop(2,1)
+        
+        timer("muhhh",500)
+    }
+    if(On == 0.5){ 
+        E:soundPlay(1,1,Sounds["startup",string])
+        soundPitch(1,80)
+        timer("startup1",1500)  
+    }
+    if(On == 1){ 
+        Mode = "starting"
+        timer("resetMode",2000)
+        E:applyForce(vec(0,0,1) * Mass * 10)     
+    }
+}
+if(clk("resetMode")){ 
+    Mode = ""
+}
+if(clk("startup1")){ 
+    E:soundPlay(1,0,Sounds["engine1",string])
+    E:soundPlay(2,0,Sounds["engine2",string])
+    E:soundPlay(3,0.8,Sounds["muhhh",string])
+    soundPitch(3, 80)
+    timer("startup2",1000)  
+}
+if(clk("startup2")){ 
+    E:propGravity(0)  
+    On = 1
+    timer("warning",1000)
+}
+if(clk("muhhh")){
+    if(On == 1){  
+        E:soundPlay(3,1,Sounds["muhhh",string])
+    }
+}
+if(clk("warning")){ 
+    E:soundPlay(3,1,Sounds["warning",string])
+}
+if(clk("positive")){ 
+    E:soundPlay(3,1,Sounds["positive",string])
+}
+if(clk("negative")){ 
+    E:soundPlay(3,0.9,Sounds["negative",string])
+    timer("muhhh",1000)
+}
+if(clk("ascend")){ 
+    E:soundPlay(3,1,Sounds["ascend",string])    
+}
+if(clk("accelerate")){ 
+    E:soundPlay(3,1,Sounds["accelerate",string])    
+}
+
+##APPLYFORCE, APPLYTORQUE AND OBSTACLE AVOIDANCE##
+if(On == 1){ 
+    TargetPos = Target:boxCenterW() 
+    Distance = TargetPos:distance(E:pos()) 
+    
+    rangerHitEntities(0)
+    RangerAlt = rangerOffset(1000, E:massCenter(), vec(0,0,-1)):distance() 
+    
+    rangerHitEntities(1) 
+    RR = RangerLength/rangerOffset(RangerLength, E:massCenter() + (E:forward()+E:right())*100, E:forward()+E:right()/2):distance()
+    RL = RangerLength/rangerOffset(RangerLength, E:massCenter() + (E:forward()-E:right())*100, E:forward()-E:right()/2):distance()
+    RU = RangerLength/rangerOffset(RangerLength, E:massCenter() + E:forward() * 100, E:forward()+E:up()):distance()
+    RD = RangerLength/2/rangerOffset(RangerLength/2, E:massCenter() + E:forward() * 100, E:forward()-E:up()/2):distance()
+    RF = (Speed*2)-rangerOffset((Speed*2), E:toWorld(vec(E:boxSize():x()*0.5,0,0)), E:forward()):distance()
+    
+    if(changed(Mode)){  
+        if(Mode == "scan"){ 
+            holoAlpha(2, 255) 
+            E:soundPlay(3,1,Sounds["scanningStart",string])
+            E:soundPlay(4,0,Sounds["scanning",string])
+        }
+        if(Mode != "scan"){  
+            holoAlpha(2, 0) 
+            soundStop(4)
+        } 
+        if(Mode == "align"){ 
+            timer("muhhh",1000)
+            timer("elevation",2000)    
+        }
+        if(Mode == "elevation"){ 
+            timer("ascend",100)  
+        }
+        if(Mode == "idle"){ 
+            RangerLength = 2000
+        }
+    }
+    
+    if(Task == "follow" | Task == "attack" | Task == "scan"){ 
+        if(Mode == "starting"){ 
+            A = ang(-E:angles():pitch(),0,-E:angles():roll())    
+        }
+        else{ 
+            if(Distance > TargetDistance){ 
+                ObPi = clamp((RU-RD)*30,-100,100)
+                ObYa = clamp((RR-RL)*30,-100,100)
+                
+                if(Mode != "scan"){ 
+                    Ac = E:forward() * (Speed - RF*2)    
+                }
+            }
+            
+            RangerAct = rangerOffset(100, E:massCenter(), (TargetPos - E:pos()):toAngle():forward()):position()    
+            Ya  = clamp(angnorm(-E:bearing(RangerAct))*TraverseRate,-TraverseYaw,TraverseYaw)
+            Pi  = clamp(angnorm(-E:elevation(RangerAct))*TraverseRate,-TraversePitch,TraversePitch)
+                
+            A = ang(Pi + ObPi, Ya + ObYa ,-E:angles():roll() - Ya/3) 
+            
+            if((Task == "attack" & Mode != "attack")|Task == "scan"){ 
+                if(changed(Distance < TargetDistance) & Distance < TargetDistance){ 
+                    Mode = "scan" 
+                    timer("negative",100)
+                    timer("stopScan",5000)        
+                }
+            } 
+            if(!Target:isValid()){ 
+                Task = "standby"
+            }   
+            if(Task == "attack"){ 
+                if(!Target:isAlive()){ 
+                    Task = "standby"
+                    Mode = ""
+                    Target = noentity() 
+                }
+            }
+        }
+    }
+    if(Task == "standby"){ 
+        A       = ang(-E:angles():pitch(), 0 ,-E:angles():roll()) 
+    }
+    if(Task == "idle"){  
+        if(Mode == "align"){ 
+            A = ang(-E:angles():pitch(), 0 ,-E:angles():roll()) 
+            if(clk("elevation")){ 
+                if(RangerAlt == 1000){ 
+                    Mode = "idle" 
+                }
+                else{ 
+                    Mode = "elevation"
+                }
+            }
+        }
+        
+        if(Mode == "elevation"){ 
+            A = ang(-E:angles():pitch(), 0 ,-E:angles():roll())   
+            Ac = vec(0,0,1) * (Speed * 2) 
+            
+            if(RangerAlt == 1000){ 
+                Mode = "idle"
+            }
+        }
+        if(Mode == "idle"){
+            ObPi = clamp((RU-RD)*30,-100,100)
+            ObYa = clamp((RR-RL)*30,-100,100) 
+            Ac = E:forward() * (Speed - RF*2) * 2
+            A = ang(ObPi+1,ObYa ,-E:angles():roll() - ObYa)  
+        }    
+    }
+    if(Task == "guard"){ 
+        if(Mode == "approach"){
+            RangerAct   = rangerOffset(100, E:massCenter(), (GuardPosition - E:pos()):toAngle():forward()):position() 
+            Ya          = clamp(angnorm(-E:bearing(RangerAct))*TraverseRate,-TraverseYaw,TraverseYaw)
+            Pi          = clamp(angnorm(-E:elevation(RangerAct))*TraverseRate,-TraversePitch,TraversePitch)
+            ObPi        = clamp((RU-RD)*30,-100,100)
+            ObYa        = clamp((RR-RL)*30,-100,100) 
+            A           = ang(ObPi+Pi,ObYa+Ya ,-E:angles():roll() - Ya/3)  
+            Ac          = E:forward() * (Speed - RF*2)
+            
+            DistanceGuard = E:pos():distance(GuardPosition)
+            
+            if(DistanceGuard < GuardRange){ 
+                Mode = "guard"
+            }
+        }
+        if(Mode == "guard"){ 
+            
+            findExcludePlayer(owner())
+            findIncludeClass("player") 
+            findIncludeClass("npc*")   
+            findInSphere(GuardPosition, GuardRange)
+            
+            Target = findClosest(GuardPosition)
+            TargetPos = Target:boxCenterW() 
+            Distance = E:pos():distance(TargetPos) 
+
+            if(Target:isValid()){ 
+                timer("stopScan",5000)
+                Mode = "scan"
+            }
+            else{ 
+                A = ang(-E:angles():pitch(),0 ,-E:angles():roll()) 
+            }
+        }
+        if(Mode == "scan"){ 
+            RangerAct = rangerOffset(100, E:massCenter(), (TargetPos - E:pos()):toAngle():forward()):position()    
+            Ya        = clamp(angnorm(-E:bearing(RangerAct))*TraverseRate,-TraverseYaw,TraverseYaw)
+            Pi        = clamp(angnorm(-E:elevation(RangerAct))*TraverseRate,-TraversePitch,TraversePitch)
+            A         = ang(Pi, Ya ,-E:angles():roll() - Ya/3)            
+        }
+        if(Mode == "attack"){
+            if(Distance > TargetDistance){ 
+                ObPi = clamp((RU-RD)*30,-100,100)
+                ObYa = clamp((RR-RL)*30,-100,100)
+                Ac = E:forward() * (Speed - RF*2)
+            }
+            
+            RangerAct = rangerOffset(100, E:massCenter(), (TargetPos - E:pos()):toAngle():forward()):position()    
+            Ya  = clamp(angnorm(-E:bearing(RangerAct))*TraverseRate,-TraverseYaw,TraverseYaw)
+            Pi  = clamp(angnorm(-E:elevation(RangerAct))*TraverseRate,-TraversePitch,TraversePitch)   
+            A = ang(Pi + ObPi, Ya + ObYa ,-E:angles():roll() - Ya/3) 
+            
+            if(!Target:isAlive()|!Target:isValid()){ 
+                Mode = "approach"
+                Target = noentity() 
+            }
+        }
+    }     
+    if(Mode == "scan"){ 
+        ScannerPitch = (ScannerPitch+6)%360
+        holoAng(1, E:toWorld(ang(sin(ScannerPitch)*20,0,0)))
+        
+        if(clk("stopScan")){
+            if(Task == "attack" | Task == "guard"){ 
+                timer("warning",100)
+                Mode = "attack" 
+                TargetDistance = 700  
+            }
+            elseif(Task == "scan"){ 
+                timer("muhhh",100)
+                Task   = "follow"
+                Mode   = ""
+                
+                Name   = Target:name() 
+                Weapon = Target:weapon()
+                Health = Target:health() 
+                Armor  = Target:armor() 
+                
+                chatPrint(array("NM: ",Name,", ",Weapon,", HP: ",Health,", AR: ",Armor):concat())    
+            }
+        }
+    }
+    
+    if(RangerAlt < MinHeight){ 
+        PaHeight = vec(0,0,MinHeight - RangerAlt)*1.5
+    }
+    
+    Pa = -E:vel() * Drag + PaHeight
+    
+    V = rotationVector(quat(A))
+    E:applyTorque(((20*V - 10*E:angVelVector())*E:inertia()))
+    E:applyForce((Ac + Pa) * Mass)
+}

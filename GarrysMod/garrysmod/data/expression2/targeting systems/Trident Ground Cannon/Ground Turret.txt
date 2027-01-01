@@ -1,0 +1,163 @@
+@name Ground Turret
+@inputs [SeatLink TurretLink BaseLink PumpLink1 PumpLink2 AntiEmp1Link AntiEmp2Link]:wirelink
+@outputs C_En [C_Dir C_Pos]:vector C_Parent:entity
+@persist [Seat Turret Base AntiEmp1 AntiEmp2]:entity Count Init Speed LAng:angle
+@persist EmpMissile:entity EmpFireState
+@trigger 
+Count++
+if( first() | duped() )
+{
+    timer("init",5000)
+    exit()
+}elseif( clk("init") )
+{
+    Seat = SeatLink:entity()
+    Turret = TurretLink:entity()
+    Base = BaseLink:entity()
+    AntiEmp1 = AntiEmp1Link:entity()
+    AntiEmp2 = AntiEmp2Link:entity()
+    rangerPersist(1)
+    rangerFilter(AntiEmp1)
+    rangerFilter(AntiEmp2)
+    Init = 0
+    
+    # Perform the parenting
+    
+    # Unweld the Turret and Base
+    Turret:unWeld(Base)
+    
+    # Set the filtering
+    findClearWhiteList()
+    #findIncludeClass("empmissile")
+    findIncludeModel("models/slyfo/warhead")
+    
+    
+    timer("init2",500)
+    exit()
+}elseif( clk("init2") )
+{
+    # Parent the base
+    Props = Base:getConstraints()
+    I = 1
+    while( I <= Props:count() )
+    {
+        Props[I,entity]:setMass(1)
+        Props[I,entity]:noCollide()
+        Props[I,entity]:parentTo(Base)
+        #Props[I,entity]:deparent()
+        I++
+    }
+    
+    # Parent the turret
+    Turret:freeze()
+    Props = Turret:getConstraints()
+    I = 1
+    while( I <= Props:count() )
+    {
+        Props[I,entity]:setMass(1)
+        Props[I,entity]:noCollide()
+        Props[I,entity]:parentTo(Turret)
+        Props[I,entity]:unFreeze()
+        #Props[I,entity]:deparent()
+        I++
+    }
+    Turret:propGravity(0)
+    
+    # Unparent the pumps
+    PumpLink1:entity():deparent()
+    PumpLink2:entity():deparent()
+    AntiEmp1:deparent()
+    AntiEmp2:deparent()
+    AntiEmp1:freeze()
+    AntiEmp2:freeze()
+    print("Initialized")
+    timer("init3",500)
+}elseif( clk("init3") )
+{
+    Turret:setPos( Base:massCenter() + vec(0,0,200) )
+}
+
+if( Seat:driver() )
+{
+    if( !Init )
+    {
+        # New driver initialize
+        C_En = 1
+        Init = 1
+        C_Parent = Turret
+        C_Dir = Turret:forward()
+        C_Pos = Seat:massCenter()+35*Turret:forward()+40*Turret:up()
+        Turret:soundPlay(1,0,"vehicles/digger_grinder_loop1.wav")
+    }
+    
+    # Control the direction of the turret
+    LocalVec = vec( Seat:driver():eye():dot( Seat:forward() ), Seat:driver():eye():dot( -Seat:right() ), Seat:driver():eye():dot( Seat:up() ) )
+    Turret:setAng( LocalVec:toAngle() )
+    
+    # Control the sound effects
+    Speed += vec(LocalVec:toAngle()-LAng):length()
+    Speed = clamp(Speed - 5,40,120)
+    if( mod(Count,3) == 0 )
+    {soundPitch(1,Speed)}
+    LAng = LocalVec:toAngle()
+    
+    #### Control the anti-emp point defense cannons
+    
+    # Search for the closest emp missile
+    if( mod(Count,3) == 0 & findCanQuery() )
+    {
+        Num = findInSphere(entity():pos(),10000)
+        if( Num > 0 )
+        {
+            print("target found")
+            EmpMissile = findClosest(entity():pos())
+        }else{
+            EmpMissile = noentity()
+        }
+    }
+    
+    # Shoot down the emp missile if one was found
+    if( EmpMissile & ( EmpMissile:vel():dot( entity():pos() - EmpMissile:pos() ) > 500 ) )
+    {
+        # The missile is coming towards us somewhat # 
+        
+        # Lets see if we have a ranger hit on the target
+        Ranger=rangerOffset(AntiEmp1:massCenter(),EmpMissile:massCenter())
+        
+        if( Ranger:entity() == EmpMissile )
+        {
+            # We need to shoot this missile down
+            AntiEmp1:setAng( ( EmpMissile:pos() - AntiEmp1:massCenter() ):toAngle() )
+            AntiEmp2:setAng( ( EmpMissile:pos() - AntiEmp2:massCenter() ):toAngle() )
+            
+            if( !EmpFireState )
+            {
+                AntiEmp1Link["Fire",number] = 1
+                AntiEmp2Link["Fire",number] = 1
+                EmpFireState = 1
+            }
+            AntiEmp1Link["Distance",number] = ( EmpMissile:pos() - AntiEmp1:massCenter() ):length()
+            AntiEmp2Link["Distance",number] = ( EmpMissile:pos() - AntiEmp2:massCenter() ):length()
+        }elseif(EmpFireState) {
+            EmpFireState = 0
+            AntiEmp1Link["Fire",number] = 0
+            AntiEmp2Link["Fire",number] = 0
+        }
+    }elseif(EmpFireState) {
+        EmpFireState = 0
+        AntiEmp1Link["Fire",number] = 0
+        AntiEmp2Link["Fire",number] = 0
+    }
+    
+    interval(50)
+}else{
+    if( Init )
+    {
+        # No driver initialize
+        soundPurge()
+        C_En = 0
+        Init = 0
+        C_Parent = noentity()
+    }
+    interval(300)
+}

@@ -1,0 +1,184 @@
+@name HMS Ripper Flight Controller
+@inputs [SeatLink MainLink RefLink]:wirelink W A S D R Alt Space Shift
+@outputs Target:entity TargetPos:vector
+@outputs Locked
+@persist [Seat Main Ref]:entity Speed Count Init LAngVel:vector C_Rad Driver:entity LDirCam:vector
+@trigger 
+Count++
+
+if( first() | duped() )
+{
+    timer("init",5000)
+}elseif( clk("init") )
+{
+    print("Initialized")
+    Init = 0
+    Seat = SeatLink:entity()
+    Main = MainLink:entity()
+    Ref = RefLink:entity()
+    
+
+    # Initialize the camera
+    C_Rad = 1000
+    Seat:driver():setView(1,Main:massCenter()-C_Rad*Ref:forward()+C_Rad/3*Ref:up(),Ref:forward():toAngle() )
+    Entity = getSetViewEnt()
+    Entity:parentTo(Main)
+    
+    
+    # Set the mass properties
+    Props = Main:getConstraints()
+    I = 1
+    while( I <= Props:count() )
+    {
+        Props[I,entity]:setMass(1)
+        #Props[I,entity]:noCollide()
+        #Props[I,entity]:parentTo(Main)
+        #Props[I,entity]:deparent()  #<------- Uncomment this line to unparent the ship
+        I++
+    }
+    Main:setMass(50000)
+    
+    # Set the find ignore list
+    findClearBlackList()
+    findExcludeEntities(Props)
+    findExcludeEntity(Main)
+}
+
+if( Seat:driver() )
+{
+    if( !Init )
+    {
+        Main:unFreeze()
+        Main:soundPlay(1,0,"thrusters/rocket01.wav")
+        Main:soundPlay(2,0,"thrusters/jet02.wav")
+        Init = 1
+        Locked = 0
+        
+        # Setup the camera
+        Driver = Seat:driver()
+        Seat:driver():setView(1,Main:massCenter()-C_Rad*Ref:forward()+C_Rad/3*Ref:up(),Ref:forward():toAngle() )
+        Entity = getSetViewEnt()
+        Entity:parentTo(Main)
+    }
+    
+    if( mod( Count, 10 ) == 0 )
+    {
+        Main:propGravity(0)
+    }
+    
+    ###############################
+    ######### FLIGHT CONTROL
+    ###############################
+    
+    # Control the angling of the ship
+    # <-------- CHANGE THIS LINE!
+    AngForce = 10*ang( 0 , (S-W)*10000000, (D-A)*10000000 ) # <- Tune this line to control pitch and yaw
+    # <-------- CHANGE THIS LINE! ^
+    
+    Main:applyAngForce( AngForce - 1000000*Main:angVel() )
+    
+    # Control the movement of the ship
+    if( Space ) { Speed = clamp( Speed + 5, 0, 100 ) }
+    else{ Speed = clamp( Speed - 2, 0, 100 ) }
+    Main:applyForce(Speed*100000*Ref:forward() - Shift*1500000*Ref:forward() - 10000*Main:vel())
+    
+    # Control the roll
+    if( R )
+    {
+        # <-------- CHANGE THIS LINE!
+        Main:applyAngForce( ang(-2000000*angnorm(Ref:angles():roll()),0,0 ) )
+        # <-------- CHANGE THIS LINE! ^
+    }
+    
+    # Control the engine sound
+    if( mod(Count,5) == 0 )
+    {
+        soundPitch(1,clamp(Main:vel():length()/15,10,150))
+        
+        soundPitch(2,clamp((vec(Main:angVel())):length(),0,100))
+        #soundVolume(2,clamp((vec(Main:angVel()) - LAngVel):length(),0,100))
+        LAngVel = vec(Main:angVel())
+    }
+    
+    ###############################
+    ######### CAMERA CONTROL
+    ###############################
+    LocalVec = vec( Seat:driver():eye():dot( Seat:right() ), Seat:driver():eye():dot( -Seat:forward() ), Seat:driver():eye():dot( Seat:up() ) )
+    C_Dir = LocalVec:x()*Ref:forward() + LocalVec:y()*Ref:right() + LocalVec:z()*Ref:up()
+    if( (C_Dir - LDirCam):length() > 0.0001 )
+    {
+        C_Ang = C_Dir:toAngle()
+        # Calculate the detailed roll of the ref prop
+        C_Ang = C_Ang:setRoll( Ref:angles():roll() )
+        Seat:driver():setView(1,vec(-200,-1000,0),C_Ang )
+        LDirCam = C_Dir
+    }
+    
+    
+    
+    
+    ###############################
+    ######### TARGETTING
+    ###############################
+    if( mod(Count,10) == 0 & !Locked  )
+    {
+        # Roload the target
+        Num = findInCone( Main:massCenter()-C_Rad*Ref:forward()-C_Rad/3*Ref:up() + C_Dir*300, C_Dir, 20000, 20 )
+        #print(Count:toString())
+        
+        # Find the closest to the centre-line target
+        TmpTargets = findToArray()
+        Index = 1
+        MinDist = 10000000
+        while( Index <= TmpTargets:count() )
+        {
+            if( TmpTargets[Index,entity] != Driver & ( TmpTargets[Index,entity]:owner():isPlayer() | TmpTargets[Index,entity]:isPlayer() ) )
+            {
+                DifPos = TmpTargets[Index,entity]:pos()-(Main:massCenter()-C_Rad*Ref:forward()-C_Rad/3*Ref:up())
+                Dist = abs((DifPos-DifPos:dot(C_Dir)*DifPos:normalized()):length())
+                if( Dist < MinDist )
+                {
+                    Target = TmpTargets[Index,entity]
+                    MinDist = Dist
+                }
+            }
+            Index++
+            
+            if( minquota() < 200 )
+            { break }
+        }
+        if( Target:isPlayer() )
+        {
+            Hud_TargetName = Target:name()
+        }else{
+            Hud_TargetName = Target:owner():name()
+        }
+            
+    }
+    
+    # Update the target position
+    if( Target )
+    {TargetPos = Target:pos()}
+    
+    if( ~Alt & Alt )
+    {
+        if( Locked == 1 ) { Locked = 0, print("Unlocked") }
+        else{ Locked = 1, print("Locked") }
+    }
+    
+}else{
+    # Do nothing
+    if( Init )
+    {
+        Main:freeze()
+        soundStop(1)
+        soundStop(2)
+        Init = 0
+        Driver:setView(0,Main:massCenter()-C_Rad*Ref:forward()+C_Rad/3*Ref:up(),Ref:forward():toAngle() )
+    }
+    Main:applyForce(-20000*Main:vel())
+    Main:applyAngForce( -1000000*Main:angVel() )
+}
+
+
+interval(30)

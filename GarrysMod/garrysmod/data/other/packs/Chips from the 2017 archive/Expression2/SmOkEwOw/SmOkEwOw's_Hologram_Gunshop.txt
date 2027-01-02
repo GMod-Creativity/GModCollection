@@ -1,0 +1,204 @@
+#
+# Hologram Gunshop
+# Created by SmOkEwOw (STEAM_0:0:60283521)
+#
+
+@name SmOkEwOw's Hologram Gunshop
+@inputs HUD:wirelink [ShipmentBase WireUser]:entity
+@persist [ShipmentList]:table [ClosestPlayer Buyer BuyShipment]:entity Holo Height MayKey Selected PROFIT BuyPrice HideHUD
+@trigger none
+
+if (dupefinished()) { exit() } elseif (duped()) { reset() }
+if (!owner():isValid()) { selfDestruct() }
+
+interval(100)
+
+if (first()) {
+    
+    PROFIT = 1750
+    
+    HideHUD = 1
+    Height = 39
+    Buyer = noentity()
+    HUD:entity():setPos(entity():pos())
+    HUD:entity():setAng(entity():toWorld(ang(0, 90, 0)))
+    
+    timer("getNearbyPeople", 500)
+    timer("getShipments", 1000)
+    
+    WireUser:setAlpha(0)
+    WireUser:propNotSolid(1)
+    WireUser:setPos(entity():toWorld(vec(0, 0, -5)))
+    
+    holoCreate(1)
+    holoParent(1, entity())
+    holoCreate(2)
+    holoParent(2, entity())
+    holoCreate(3)
+    holoPos(3, entity():toWorld(vec(0, -35, 16)))
+    holoParent(3, entity())
+    holoAlpha(3, 0)
+    holoCreate(4)
+    holoPos(4, entity():toWorld(vec(0, 35, 16)))
+    holoAlpha(4, 0)
+    holoParent(4, entity())
+    
+    HUD:egpClear()
+    
+    HUD:egpText(1, "OUT OF STOCK", vec2(256, 465))
+    HUD:egpAlign(1, 1, 1)
+    HUD:egpSize(1, 80)
+    HUD:egpColor(1, vec4(255, 255, 255, 255))
+    
+    HUD:egpText(2, "<            >", vec2(256, 465))
+    HUD:egpAlign(2, 1, 1)
+    HUD:egpSize(2, 80)
+    
+    HUD:egpText(3, "WEAPON'S NAME HERE", vec2(256, 400))
+    HUD:egpAlign(3, 1, 1)
+    HUD:egpSize(3, 21)
+    
+    HUD:egpText(4, "WEAPON'S PRICE HERE", vec2(256, 416))
+    HUD:egpAlign(4, 1, 1)
+    HUD:egpSize(4, 21)
+    
+}
+
+if (clk("getShipments")) {
+    
+    if (findCanQuery()) {
+        findByClass("spawned_shipment")
+        findClipToSphere(ShipmentBase:boxCenterW(), ShipmentBase:radius())
+        RawShipmentList = findToArray()
+        ShipmentList = table()
+        ShipmentID = table()
+        foreach (K, Shipment:entity = RawShipmentList) {
+            rangerReset()
+            rangerFilter(Shipment)
+            RANGER = rangerOffset(Shipment:toWorld(vec(0, 0, 5)), Shipment:toWorld(vec(0, 0, -10)))
+            if (RANGER:entity() == ShipmentBase) {
+                if (!ShipmentID:exists(Shipment:shipmentType())) {
+                    ShipmentID[Shipment:shipmentType(), number] = ShipmentID:count() + 1
+                    ShipmentList[ShipmentID[Shipment:shipmentType(), number], table] = table(
+                        "entity" = Shipment,
+                        "amount" = Shipment:shipmentAmount()
+                    )
+                } else {
+                    ShipmentList[ShipmentID[Shipment:shipmentType(), number], table]["amount", number] = ShipmentList[ShipmentID[Shipment:shipmentType(), number], table]["amount", number] + Shipment:shipmentAmount()
+                }
+            }
+        }
+    }
+    
+    timer("getShipments", 500)
+    
+} elseif (clk("getNearbyPeople")) {
+    
+    if (findCanQuery()) {
+        findByClass("player")
+        findClipToSphere(entity():pos(), 110)
+        ClosestPlayer = findClosest(entity():pos())
+    }
+    
+    timer("getNearbyPeople", 500)
+    
+} elseif (clk("resetBuyer")) { Buyer = noentity()
+} elseif (clk("resetMayKey")) { MayKey = 0
+} elseif (moneyClk() & moneyClkPlayer() == Buyer) {
+    if (BuyShipment:isValid()) {
+        rangerReset()
+        rangerFilter(BuyShipment)
+        RANGER = rangerOffset(BuyShipment:toWorld(vec(0, 0, 5)), BuyShipment:toWorld(vec(0, 0, -10)))
+        if (RANGER:entity() == ShipmentBase) {
+            WireUser:setPos(BuyShipment:toWorld(vec(0, 0, 5)))
+            WireUser:setAng(BuyShipment:angles())
+            W = WireUser:wirelink()
+            W["Fire", number] = 0
+            timer("deliver2", 250)
+            holoEntity(Holo + 1):soundPlay(4, 0.526, "buttons/weapon_confirm.wav")
+            HideHUD = 0
+            timer("resetHUD", 7000)
+        } else { moneyGive(Buyer, BuyPrice) }
+    } else { moneyGive(Buyer, BuyPrice) }
+    Buyer = noentity()
+    stoptimer("resetBuyer")
+} elseif (clk("deliver2")) {
+    W = WireUser:wirelink()
+    W["Fire", number] = 1
+} elseif (clk("resetHUD")) { HideHUD = 1
+} elseif ((moneyNoClk() & moneyNoClkPlayer() == Buyer) | (moneyTimeout() & moneyTimeoutPlayer() == Buyer)) { Buyer = noentity()
+} else {
+    
+    PeopleNearby = ClosestPlayer:isValid()
+    InStock = ShipmentList:count() > 0
+    RightSide = ClosestPlayer:pos():distance(entity():pos()) < ClosestPlayer:pos():distance(entity():toWorld(vec(-10, 0, 0)))
+    TwoOrMore = ShipmentList:count() >= 2
+    Price = ShipmentList[Selected, table]["entity", entity]:shipmentPrice() / 10 + PROFIT
+    
+    if (Selected == 0 & InStock) { Selected = 1
+    } elseif (Selected != 0 & !InStock) { Selected = 0
+    } elseif (Selected > ShipmentList:count()) { Selected = ShipmentList:count() }
+    
+    if (MayKey == 0 & RightSide & PeopleNearby & InStock & Buyer == noentity()) {
+        if (changed(ClosestPlayer:keyUse()) & ClosestPlayer:keyUse()) {
+            if ((ClosestPlayer:shootPos() + ClosestPlayer:eye() * ClosestPlayer:shootPos():distance(entity():toWorld(vec(0, -35, 16)))):distance(entity():toWorld(vec(0, -35, 16))) < 7) {
+                if (TwoOrMore) {
+                    Selected -= 1
+                    if (Selected < 1) { Selected = ShipmentList:count() }
+                    Holo = !Holo
+                    holoEntity(3):soundPlay(1, 0.076, "buttons/lightswitch2.wav")
+                } else { holoEntity(3):soundPlay(2, 0.189, "buttons/button10.wav") }
+                MayKey = 1
+                timer("resetMayKey", 200)
+            } elseif ((ClosestPlayer:shootPos() + ClosestPlayer:eye() * ClosestPlayer:shootPos():distance(entity():toWorld(vec(0, 35, 16)))):distance(entity():toWorld(vec(0, 35, 16))) < 7) {
+                if (TwoOrMore) {
+                    Selected += 1
+                    if (Selected > ShipmentList:count()) { Selected = 1 }
+                    Holo = !Holo
+                    holoEntity(4):soundPlay(1, 0.076, "buttons/lightswitch2.wav")
+                } else { holoEntity(4):soundPlay(2, 0.189, "buttons/button10.wav") }
+                MayKey = 1
+                timer("resetMayKey", 200)
+            } elseif ((ClosestPlayer:shootPos() + ClosestPlayer:eye() * ClosestPlayer:shootPos():distance(holoEntity(Holo + 1):pos())):distance(holoEntity(Holo + 1):pos()) < 15) {
+                if (ClosestPlayer:money() >= Price) {
+                    Buyer = ClosestPlayer
+                    BuyShipment = ShipmentList[Selected, table]["entity", entity]
+                    BuyPrice = Price
+                    moneyRequest(Buyer, Price, "Would you like to buy a(n) " + ShipmentList[Selected, table]["entity", entity]:shipmentName() + " for $" + Price + "?", 10)
+                    timer("resetBuyer", 11000)
+                } else {
+                    holoEntity(Holo + 1):soundPlay(3, 0.427, "buttons/weapon_cant_buy.wav")
+                    MayKey = 1
+                    timer("resetMayKey", 450)
+                }
+            }
+        }
+    }
+    
+    Price = ShipmentList[Selected, table]["entity", entity]:shipmentPrice() / 10 + PROFIT
+    
+    if (InStock & ShipmentList[Selected, table]["entity", entity]:shipmentModel() != "models/error.mdl") {
+        holoModel(Holo + 1, ShipmentList[Selected, table]["entity", entity]:shipmentModel())
+        HUD:egpSetText(4, "$" + Price)
+        HUD:egpSetText(3, ShipmentList[Selected, table]["entity", entity]:shipmentName())
+    }
+    
+    if (!InStock & PeopleNearby & RightSide & HideHUD) {
+        HUD:egpColor(1, mix(HUD:egpColor4(1), vec4(255, 255, 255, 255), 0.65))
+    } else {
+        HUD:egpColor(1, mix(HUD:egpColor4(1), vec4(255, 255, 255, 0), 0.65))
+    }
+    
+    if (InStock & PeopleNearby & RightSide & HideHUD) {
+        HUD:egpColor(3, mix(HUD:egpColor4(3), vec4(255, 255, 255, 255), 0.65))
+    } else { HUD:egpColor(3, mix(HUD:egpColor4(3), vec4(255, 255, 255, 0), 0.65)) }
+    
+    HUD:egpColor(2, HUD:egpColor4(3) - vec4(125, 125, 125, 0) * !TwoOrMore)
+    HUD:egpAlpha(4, HUD:egpAlpha(3))
+
+    holoPos(1, mix(holoEntity(1):pos(), entity():toWorld(vec(0, 0, Height * !Holo * PeopleNearby * InStock * RightSide * HideHUD - 2*Height/3)), 0.75))
+    holoPos(2, mix(holoEntity(2):pos(), entity():toWorld(vec(0, 0, Height * Holo * PeopleNearby * InStock * RightSide * HideHUD - 2*Height/3)), 0.75))
+    holoAng(1, holoEntity(1):toWorld(ang(0, 10, 0)))
+    holoAng(2, holoEntity(2):toWorld(ang(0, 10, 0)))
+    
+}

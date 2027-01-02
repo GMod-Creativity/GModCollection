@@ -1,0 +1,760 @@
+@name FailCake PHPMIDI Parser Final V2
+@persist [Settings TempMidiSpeakers PARSED_MidiTracks]:table [E O]:entity
+@persist [E2_STATUS MIDI_RAW_DATA LINK]:string [MIDI_RAW Tracks MidiSpeakers Copy_MidiSpeakers SoundBank440 SoundBank880 SpeakerPos ColorArray SpeakerIndx]:array
+@persist PARSE_Index TimeTick StartTime Timing HOLOINDEX PWMNum MAX_SPAWNS POS_X POS_Y INDX Events:table
+@persist ProProtect:entity PropProPos:vector
+@trigger all
+
+## By FailCake :D (http://steamcommunity.com/profiles/76561198001836909/)
+## FUNCTIONS ##
+if(duped() || first()){
+    
+## UTILITIES ##
+function void onError(Err:string,Beep:number){
+    
+if(Beep){
+    E:soundPlay(9,2,"replay/cameracontrolerror.wav")
+    E:soundPlay(10,3,"common/bugreporter_failed.wav")
+}
+
+printColor(vec(255,0,0),"[Error] ",vec(255,255,255),Err)     
+}
+
+function void onDebug(Inf:string){
+    printColor(vec(255,0,255),"[Debug] ",vec(255,255,255),Inf)     
+}
+
+function void onInfo(Ibfo:string){
+    printColor(vec(255,155,0),"[Info] ",vec(255,255,255),Ibfo)    
+}
+
+function table insertInTable(Tbl:table,Ori:table){
+    
+    local TEMP = Ori
+    TEMP:pushTable(Tbl)
+    return TEMP    
+    
+}
+
+function void swap(A:array,I:number,Change:number) {
+    
+Helper = A[I,number]
+A[I,number] = A[Change,number]
+A[Change,number] = Helper
+
+}
+
+function void shuffleArray(A:array) {
+    
+    for (I = 0,A:count()) {
+      Change = I + randint(A:count() - I)
+      swap(A, I, Change)
+    }
+}
+
+function string getIntrument(Pitch:number){
+    
+if(Pitch == 35 | Pitch == 36){
+return "instruments/bass.wav"
+}
+## By FailCake :D (http://steamcommunity.com/profiles/76561198001836909/)
+if(Pitch >= 4 && Pitch < 9){
+return "instruments/pianoc.wav"   
+}
+
+if(Pitch >= 1 && Pitch < 4){
+return "instruments/pianoa_440.wav"   
+}
+
+if(Pitch == 42 | Pitch == 44 | Pitch ==  46){
+return "instruments/hi_hat.wav"
+}
+
+if(Pitch == 43){
+return "instruments/high_tom.wav"
+} 
+    
+return "NONE"
+
+}
+
+function string calcPATH(Pitch:number){
+    
+    local Inst = "NONE"
+    
+    if(Settings["INSTRUMENT",number] == 1){
+        Inst = getIntrument(Pitch) 
+    }
+    
+    if(Inst == "NONE"){
+        
+        local SndBank = SoundBank440
+        PWMNum = (PWMNum+1)%5
+        
+        if(Pitch > 120){ SndBank = SoundBank880 PWMNum = (PWMNum+1)%4}
+        
+        return (SndBank[PWMNum + 1,string] + ".wav")
+    }else{
+        return Inst
+    }
+}
+
+function number calcPitch(Pitch:number,Frequency:number){
+    local Freq = (440 / 32) * (2^((Pitch - 9) / 12))
+    return (Freq * 5 / Frequency)
+}
+
+function void setLoadCl(Percent:number){
+
+    local Prc = (Percent * Settings["MAX_SPAWNS",number]) / 100
+    local Clr = (Percent * 120) / 100
+    
+    holoColor(Prc,hsv2rgb(Clr,1,1))
+    
+}
+
+function void resetHColor(){
+    
+    local I = 0
+    
+    for(I = 0, Settings["MAX_SPAWNS",number]){
+     holoColor(I,vec(1,1,1))   
+    }
+   ## By FailCake :D (http://steamcommunity.com/profiles/76561198001836909/) 
+}
+
+function void stopAllSounds(){
+local I = 0
+  
+for(I = 0, 40){
+ soundPurge()     
+}
+ 
+for(I = 0,MidiSpeakers:count()){
+    soundStop(MidiSpeakers[I,entity]:id())
+    local HoloID = SpeakerIndx[MidiSpeakers[I,entity]:id(),number]
+    holoPos(HoloID,SpeakerPos[MidiSpeakers[I,entity]:id(),vector])
+}
+
+for(I = 0,TempMidiSpeakers:count()){
+    soundStop(TempMidiSpeakers[I,entity]:id())
+}
+
+
+if(!last()){
+POS_X = 0
+POS_Y = 0
+HOLOINDEX = 0  
+resetHColor()
+}
+
+}
+
+function void generateColors(MaxTracks:number){
+    
+ColorArray:clear()
+    
+for(I = 0, MaxTracks){
+    ColorArray:pushVector(randvec(1,255))
+}
+## By FailCake :D (http://steamcommunity.com/profiles/76561198001836909/)    
+}
+
+
+function number intervalToMidi(Int:string, Octave) {
+    local Midi = 0
+    
+    #- Base Pitches
+    switch(Int[1]) {
+        case "C", Midi = 0 break
+        case "D", Midi = 2 break
+        case "E", Midi = 4 break
+        case "F", Midi = 5 break
+        case "G", Midi = 7 break
+        case "A", Midi = 9 break
+        case "B", Midi = 11 break
+    }
+    
+    #- Accidentals
+    switch(Int[2]) {
+        case "#", Midi++ break
+        case "b", Midi-- break
+    }
+    
+    #- Octaves
+    Midi += 12 * Octave
+    
+    return Midi
+}
+
+function string midiToInterval(Midi) {
+    local Octave = floor(Midi / 12) - 1
+    local Interval = ""
+    switch(Midi - (12 * Octave)) {
+        case 0, Interval = "C" break
+        case 1, Interval = "C#" break
+        case 2, Interval = "D" break
+        case 3, Interval = "D#" break
+        case 4, Interval = "E" break
+        case 5, Interval = "F" break
+        case 6, Interval = "F#" break
+        case 7, Interval = "G" break
+        case 8, Interval = "G#" break
+        case 9, Interval = "A" break
+        case 10, Interval = "A#" break
+        case 11, Interval = "B" break
+    }
+## By FailCake :D (http://steamcommunity.com/profiles/76561198001836909/)    
+    return Interval + "|" + Octave
+}
+
+function number midiToFrequency(Midi) {
+    #return (2^((Midi-69)/12)) * 440
+    return ((440 / 32) * (2^((Midi - 12) / 12))) / 1
+}
+
+function number frequencyToPitch(Freq, Range) {
+    return (Freq / Range) * 100
+}
+
+
+## UTILITIES ##
+
+# 1 = note on
+# 2 = note off
+# 3 = pitchbend
+# 4 = programchange
+# 5 = lyric
+# 6 = tempo
+
+function void parseEvent(Tracks:array,Index:number,StoreTable:table){
+    
+    local Event = Tracks[Index,string]
+    local Time  = ("0x" + Event:sub(1,5)):toNumber(16)
+    local Type  = ("0x" + Event:index(6)):toNumber()
+    local Track = ("0x" + Event:sub(7,8)):toNumber(16)
+    local Pitch = ("0x"+Event:sub(9,10)):toNumber(16) # AKA NOTE
+    local Vol = ("0x"+Event:sub(11,12)):toNumber(16)
+
+    if(Type == 1 || Type == 2){ ## Note ON
+        
+        if(Vol == 0){ Type = 2 }
+        if(Pitch == 0){ Type = 2 }
+        
+        StoreTable:pushTable( table(Time,Type,Track,Pitch,Vol)) 
+         
+    }elseif (Type == 3){ ## Pitch Bend (Todo : Add Later)
+    
+        ## DO NOTHING ATM
+        
+    }elseif (Type == 4){ ## START_SOUND
+    
+        StoreTable:pushTable( table(Time,Type,Track,Event:sub(9,100)))
+    
+    }elseif (Type == 6){ ## TEMPO SET
+
+       Tempo = ("0x"+Event:sub(9,11)):toNumber(16)
+
+       if (Settings["tempo",number] == 0) {
+          Settings["tempo",number] = Tempo # Default Tempo
+       }            
+
+        if(Tempo <= 0){
+         Tempo = Settings["tempo",number]   
+        }
+
+       StoreTable:pushTable( table(Time,Type,Track,Tempo))
+    } 
+}
+
+  
+}
+
+
+if(first() || duped()){
+ ## By FailCake :D (http://steamcommunity.com/profiles/76561198001836909/)
+stopAllSounds()
+   
+runOnTick(1)   
+runOnHTTP(1)
+runOnChat(1)
+runOnLast(1)
+
+E = entity()
+O = owner()
+
+LINK = "http://www.failcake.me/midi2/midiPrs.php?url="
+E2_STATUS = "WAITING"
+
+## SETTINGS ##
+
+Settings["MAX_SPAWNS",number] = 63
+Settings["PITCH_MODE",number] = 1
+Settings["VOLUME",number] = 300
+Settings["INSTRUMENT",number] = 1
+Settings["FREQUENCY",number] = 22
+
+## ######## ##
+
+#ifdef propSpawnEffect(number)
+propSpawnEffect(0)
+ProProtect = propSpawn("models/hunter/blocks/cube025x025x025.mdl",E:toWorld(vec(0,0,-4)),E:angles(),1)
+ProProtect:setAlpha(0)
+PropProPos = ProProtect:pos()
+#endif
+
+timer("spawn_holos",100)
+HOLOINDEX = 0
+IsLoop = 1
+
+E:propNotSolid(1)
+}
+
+###################
+##  HOLOS PARSE  ##
+###################
+
+
+if(clk("spawn_holos")){
+    
+    holoCreate(HOLOINDEX)
+    holoModel(HOLOINDEX,"cube")
+    
+    holoPos(HOLOINDEX,E:toWorld(vec(POS_Y - 2.4,POS_X - 2.4,1)))
+    holoParent(HOLOINDEX,E)
+    holoScaleUnits(HOLOINDEX,vec(0.6,0.6,0.5))
+    holoColor(HOLOINDEX,vec(0,0,0))
+    holoMaterial(HOLOINDEX,"models/debug/debugwhite")
+    
+    if(holoEntity(HOLOINDEX) != noentity()){
+       MidiSpeakers:pushEntity(holoEntity(HOLOINDEX))
+       SpeakerIndx[holoEntity(HOLOINDEX):id(),number] = HOLOINDEX
+       SpeakerPos[holoEntity(HOLOINDEX):id(),vector] = holoEntity(HOLOINDEX):pos()
+    }
+    
+    if(INDX < 7){
+     POS_X += 0.7
+     INDX += 1  
+    }else{
+     POS_X = 0
+     INDX = 0
+     POS_Y += 0.7
+    }
+    
+    if(HOLOINDEX < Settings["MAX_SPAWNS",number]){        
+        HOLOINDEX += 1
+        timer("spawn_holos",10)
+    }
+}
+
+###################
+## CHAT COMMANDS ##
+###################
+
+if(chatClk(O)){
+## By FailCake :D (http://steamcommunity.com/profiles/76561198001836909/)     
+Chat = O:lastSaid():lower():explode(" ") 
+
+    if(Chat[1,string] == "-play"){
+       hideChat(1)
+    
+        if(httpCanRequest()){  
+            
+            Sav = O:lastSaid():replace("-play",""):replace(" ","")
+            
+            MIDI_RAW_DATA = ""
+            httpRequest( LINK + httpUrlEncode(Sav) )  
+            E2_STATUS = "HTTP_HOLD"
+            onDebug("Requesting HTTP") 
+        
+        }else{
+            onError("Failed to Request HTTP!",1)
+        }
+    
+    }elseif(Chat[1,string] == "-stop"){
+    
+        hideChat(1) 
+        timer("clean",700)
+        E2_STATUS = "WAITING"
+        onInfo("Stoping Midi!")
+        
+    }elseif(Chat[1,string] == "-loop"){
+        hideChat(1)
+        
+    }elseif(Chat[1,string] == "-pitch"){
+        hideChat(1)
+        local Num = Chat[2,string]:toNumber()
+        
+        if(Settings["PITCH_MODE",number] != Num){
+            Settings["PITCH_MODE",number] = Num
+            onInfo("Pitch Mode Changed to : " + Settings["PITCH_MODE",number])
+        }
+    }elseif(Chat[1,string] == "-inst"){
+        hideChat(1)
+        local Num = Chat[2,string]:toNumber()
+        
+        if(Settings["INSTRUMENT",number] != Num){
+            Settings["INSTRUMENT",number] = Num
+            onInfo("Instruments Mode Changed to : " + Settings["INSTRUMENT",number])
+        }
+    }elseif(Chat[1,string] == "-volume"){
+        hideChat(1)
+        Settings["VOLUME",number] = Chat[2,string]:toNumber()
+        onInfo("Volume Set to : " + Settings["VOLUME",number])
+    }
+
+
+}
+
+###############
+## E2_STATUS ##
+##################
+## REQUEST HTTP ##
+##################
+
+if(E2_STATUS == "HTTP_HOLD"){
+    
+  if(httpClk() && httpData() != ""){
+    MIDI_RAW_DATA = httpData()
+    onDebug("HTTP Recieved!")
+    E2_STATUS = "INFO_MIDI"
+  } 
+  
+}
+
+#####################
+### GET MIDI INFO ###
+#####################
+
+if(changed(E2_STATUS) && E2_STATUS == "INFO_MIDI"){
+    
+ ## PRE-LOAD STUFF
+## By FailCake :D (http://steamcommunity.com/profiles/76561198001836909/)
+ PARSED_MidiTracks = table()
+ MIDI_RAW = array() 
+
+ SoundBank440 = array("synth/square_440","synth/75_pwm_440","synth/25_pwm_440","synth/12_5_pwm_440", "synth/square")
+ SoundBank880 = array("synth/square_880","synth/75_pwm_880","synth/25_pwm_880","synth/12_5_pwm_880")
+    
+ Settings["Timebase",number] = 0
+ Settings["Title",string] = "Gathering Data"
+ Settings["Total_Tracks",number] = 0
+ Settings["Author",string] = "Unknown"
+
+ onDebug("Spliting And Collecting the Info!")  
+  
+}
+
+if(E2_STATUS == "INFO_MIDI"){
+    
+    if(MIDI_RAW_DATA != ""){
+    
+        MIDI_RAW = MIDI_RAW_DATA:explode("|")
+
+        Settings["Title",string] = MIDI_RAW[1,string]
+        Settings["Timebase",number] = MIDI_RAW[4,string]:toNumber()
+        Settings["Track_data",array] = MIDI_RAW[7,string]:explode(",")
+        Settings["Total_Tracks",number] = MIDI_RAW[5,string]:toNumber()
+        Settings["Author",string] = MIDI_RAW[3,string]
+        
+        E:soundPlay(1,0,"items/tf_music_upgrade_machine.wav")
+        
+        generateColors( Settings["Total_Tracks",number] )
+        
+        if(Settings["Title",string]:find("-->") == 0 && Settings["Title",string]:lower() != "error" && Settings["Total_Tracks",number] != 0){
+        
+        if(Settings["Author",string] == ""){Settings["Author",string] = "Unknown"}
+        if(Settings["Title",string] == ""){Settings["Title",string] = "Unknown"}
+        
+        onInfo("Midi_Title : " + Settings["Title",string])
+        onInfo("Midi_Author : " + Settings["Author",string])
+        
+setName("PHPMIDI Parser Final V2
+=== MIDI ===
+Midi_Title : " + Settings["Title",string] + "
+Author : " + Settings["Author",string] + "
+Midi_TimeBase : " + Settings["Timebase",number] + "
+TotalTracks : " + Settings["Total_Tracks",number] + "
+============")
+        
+        timer("SPLIT_MIDI",1000)
+        
+        E2_STATUS = "HOLD_PARSE"
+        
+    }else{
+        onError("Failed To Locate the Midi!",1)
+        E2_STATUS = "WAITING"
+        soundStop(1)
+    }
+}
+    
+}
+
+#######################
+### PARSE MIDI INFO ###
+#######################
+
+if(E2_STATUS == "PARSE_MIDI"){
+    
+while( perf(99) ){
+   
+    Percents = PARSE_Index * 100 / Tracks:count()
+    parseEvent(Tracks,PARSE_Index,PARSED_MidiTracks)
+    setLoadCl(Percents)
+    
+    PARSE_Index++
+        
+    if (PARSE_Index > Tracks:count())
+    { 
+
+        Timing = (Settings["Timebase",number] * (Settings["tempo",number] / 60)) 
+        onDebug("Playing Midi!")
+        E2_STATUS = "PLAY_MIDI"
+        PARSE_Index = 0
+        
+    } 
+}
+
+}
+## By FailCake :D (http://steamcommunity.com/profiles/76561198001836909/)
+#################
+### PLAY MIDI ###
+#################
+##### MIDI LIST #####
+# http://midishrine.com/midi/51168.mid -> Fairy Tail
+# http://www.vgmusic.com/music/console/nintendo/n64/Start.mid -> Banjo
+# http://www.midishrine.com/midipp/sga/Sonic_the_Hedgehog/marble_zone.mid
+# http://www.midishrine.com/midipp/psx/Kingdom_Hearts/Kairi.mid
+# http://midishrine.com/midi/50468.mid
+# http://midishrine.com/midi/50492.mid -> James Bond
+# http://midishrine.com/midi/50493.mid -> Top Gun
+# http://moviethemes.net/music/J/Jurassic_Park_Theme.mid - Jurasic
+# http://bondmovies.net/midi/james-bond-theme.mid -> James Bond theme
+# http://library.thinkquest.org/16020/media/midi/movie/back1.mid -> Back to the Future
+# http://midishrine.com/midi/50879.mid -> Mortal Kombat theme
+# http://midishrine.com/midi/50507.mid
+# http://www.khinsider.com/midifiles/gameboy/pokemon-red-blue-yellow-/trainer-battle.mid
+# http://www.khinsider.com/midifiles/gameboy/pokemon-red-blue-yellow-/lavender-town-2-v1-1-.mid
+# http://www.khinsider.com/midifiles/gameboy/pokemon-red-blue-yellow-/cerulean-city-v2-1-.mid
+# http://files.khinsider.com/midifiles/gameboy/pokemon-red-blue-yellow-/trainer-defeated.mid
+# http://midishrine.com/midi/49694.mid -> MUSICA PAI
+# http://midishrine.com/midi/50854.mid -> Butterfly
+# http://midishrine.com/midi/50855.mid -> Too much love will hurt you
+# http://www.vgmusic.com/music/console/nintendo/snes/grmusic1.mid -> Kirby race 1
+# http://www.vgmusic.com/music/console/nintendo/snes/xky-k-gr.mid -> Kirby race V2
+# http://www.vgmusic.com/music/console/nintendo/snes/Legend-Intro.mid -> Legend intro
+# http://www.vgmusic.com/music/console/nintendo/snes/z3home.mid -> Village Zelda
+# http://www.vgmusic.com/music/console/nintendo/snes/z3woods.mid -> Woods Zelda
+# http://www.vgmusic.com/music/console/nintendo/snes/lotr.mid -> Lord of the rings ?
+# http://www.vgmusic.com/music/console/nintendo/snes/scooby1.mid -> Scooby
+# http://www.vgmusic.com/music/console/nintendo/snes/Wolfen_Mercenaries.mid -> Starfox wolftheme
+# http://www.vgmusic.com/music/console/nintendo/snes/ter06.mid -> Terranigma
+# http://midi.thehylia.com/midifiles/windows/the-sims/building-house.mid -> Sims - House :D!
+# http://www.hamienet.com/31810_The-Sims-Build-Theme-6-A-Simple-Life.mid -> Sims Build :D
+# http://moviethemes.net/music/LOTR/LOTR_Fellowship__Concerning_Hobbits_2.mid -> Hobit :D
+# http://moviethemes.net/music/LOTR/LOTR_Fellowship__The_Council_Of_Elrond.mid -> Council - Hobit
+# http://moviethemes.net/music/LOTR/LOTR__One_Ring_Theme.mid -> Evil
+# http://moviethemes.net/music/Star_Trek/ST-08_First_Contact__Main_Title.mid -> Startrek intro
+# http://bondmovies.net/midi/octopussy.mid -> James Bond Octopussy
+# http://www.vgmusic.com/music/console/sony/ps1/tombraider3.MID -> LaraCroft
+# http://www.midishrine.com/midipp/nes/Castlevania/cv1-st1.mid -> Castlevania
+# http://www.hamienet.com/23168_Hes-a-Pirate.mid -> Pirates - Hes a pirate :D
+# http://www.hamienet.com/26713_Medallion-Calls-The.mid -> Medallion :3
+# http://midishrine.com/midi/50863.mid -> What does the fox say?
+# http://midishrine.com/midi/50864.mid -> Mass Effect
+# http://midishrine.com/midi/50865.mid -> Stargate
+# http://midishrine.com/midi/50866.mid -> Portal 2 science
+# http://midishrine.com/midi/50867.mid -> Frindge
+# http://midishrine.com/midi/50868.mid -> Game of Thrones
+# http://midishrine.com/midi/50869.mid -> Pixies
+# http://midishrine.com/midi/50870.mid -> I am Legend
+# http://www.free-midi.org/midi1/t/taylor_swift-i_knew_you_were_trouble.mid -> Pretty :D
+# http://moviethemes.net/music/S/Shrek_1__Hallelujah.mid -> Shrek
+# http://www.free-midi.org/midi1/s/smash_mouth-all_star.mid -> Shrek again
+# http://moviethemes.net/music/F/Fantasia.mid -> Fantasia disney :3
+# http://moviethemes.net/music/S/Stargate.mid -> Stargate Theme
+# http://midishrine.com/midi/50874.mid -> SAIL
+# http://members.tripod.com/~Millenium_MIDIs/midi/Hakuna_Matata.mid -> HAKUNA
+# http://midishrine.com/midi/50875.mid -> EXILE
+# http://midishrine.com/midi/50876.mid -> rainbow toyl
+# http://midishrine.com/midi/49482.mid -> APOLOGISE
+# http://www.ylw.mmtr.or.jp/~johnkoji/hymn/xmas/Jingle.mid -> Jingle Bells
+# http://www.midishrine.com/midipp/ds/Phoenix_Wright_Ace_Attorney/objection.mid -> phoenix
+# http://www.midishrine.com/midipp/ds/Phoenix_Wright_Ace_Attorney/cornered.mid -> phoenix cool
+# http://www.midishrine.com/midipp/ds/Phoenix_Wright_Ace_Attorney/steel_samurai_ringtone.mid -> phoenix samurai
+# http://www.midishrine.com/midipp/ds/Phoenix_Wright_Ace_Attorney/dick_gumshoe.mid -> phoenix Detective
+# http://www.midishrine.com/midipp/ds/Phoenix_Wright_Ace_Attorney/trial.mid -> phoenix trial court wait
+# http://midishrine.com/midi/50908.mid -> adventure time, im just your problem
+# http://midishrine.com/midi/50909.mid -> adventure time theme
+# http://files.khinsider.com/midifiles/gameboy/pokemon-red-blue-yellow-/title-screen.mid -> Pokemon Title Screen
+# http://midishrine.com/midi/51039.mid -> Papers Please
+# http://midishrine.com/midi/51149.mid -> Sonic Casino 2
+# http://midishrine.com/midi/51175.mid -> Castlevania Theme
+# http://midishrine.com/midi/51176.mid -> Minecraft Calm 3
+# http://midishrine.com/midi/51177.mid -> Minecraft Sweden
+# http://midishrine.com/midi/51178.mid -> Minecraft sheit
+# http://midishrine.com/midi/51199.mid -> Up is Down
+# http://midishrine.com/midi/51200.mid -> Sherlock Discom
+# http://midishrine.com/midi/51201.mid -> Jack Sparow
+# http://www.smrpglegacy.com/snes_smrpg_forestmaze2.mid -> Mario MAZE
+# http://midishrine.com/midi/51229.mid -> Hunger Games
+# http://sperion.web.fc2.com/score/bratja.mid -> FullMetal Bratja
+# http://midishrine.com/midi/51234.mid -> I will show you the worlddddd
+# http://games4um.ga.funpic.de/Overworld%20Theme.mid -> ZELDA THEME
+# http://games4um.ga.funpic.de/Hikari.mid -> Kairi (Kingdom Hearts)
+# http://files.khinsider.com/midifiles/ps2/metal-gear-solid-2-sons-of-liberty/main-theme-3-.mid -> Metal Gear Theme
+# http://www.midishrine.com/midipp/nes/Gradius/grlev1.mid -> Gradius!
+# http://www.midishrine.com/midipp/n64/Super_Mario_64/m64water.mid -> Mario Water
+# http://www.midishrine.com/midipp/n64/Super_Mario_64/m64snow.mid -> Mario Snow
+# http://www.midishrine.com/midipp/ngc/Super_Smash_Bros_Melee/pokemon_stadium_theme.mid -> Pokemon Stadium
+# https://dl.dropboxusercontent.com/u/147782237/godfather.mid
+# https://dl.dropboxusercontent.com/u/147782237/onestop.mid
+#####################
+
+if(changed(E2_STATUS) && E2_STATUS == "PLAY_MIDI"){
+    
+StartTime = curtime()
+TimeTick = 0
+PARSE_Index = 0
+
+Copy_MidiSpeakers = MidiSpeakers:clone()
+    
+soundStop(1)
+resetHColor()
+
+}
+
+## By FailCake :D (http://steamcommunity.com/profiles/76561198001836909/)
+if(E2_STATUS == "PLAY_MIDI"){
+    
+TimeTick = (curtime() - StartTime) * Timing
+
+while (perf(99) & TimeTick >= PARSED_MidiTracks[PARSE_Index,table][1,number] && !last() ){ 
+    
+        Events = PARSED_MidiTracks[PARSE_Index,table]
+        
+        if (Events[2,number] == 6 ){ # Timing
+            
+                Timing = (Settings["Timebase",number]*(Events[4,number]/60))
+            
+        }elseif(Events[2,number] == 1){ # SoundPlay
+            #Time,Type,Track,Pitch,Vol 
+            
+            local Speakr = Copy_MidiSpeakers:popEntity()
+            local Vol = (Events[5,number] / Settings["VOLUME",number])
+            local Pth = calcPATH(Events[4,number])
+            local HoloID = SpeakerIndx[Speakr:id(),number]
+            local HoloPos = SpeakerPos[Speakr:id(),vector]
+
+            Speakr:soundPlay( Speakr:id() , 2 , Pth)
+            holoColor(HoloID,ColorArray[Events[3,number],vector])           
+                
+            local Pie = calcPitch(Events[4,number],22)
+            local Pis = (Pie*4) / 255
+                
+            if(Pth:find("synth")){
+                soundPitch(Speakr:id(),Pie)
+            }
+            
+            soundVolume(Speakr:id(),Vol)
+                
+            holoPos(HoloID,holoEntity(HoloID):toWorld(vec(0,0,Pis)))
+            
+            TempMidiSpeakers[Events[3,number] * 128 + Events[4,number],entity] = Speakr
+                
+        }elseif(Events[2,number] == 2){ # SoundStop 
+        
+            local Speakr = TempMidiSpeakers[Events[3,number] * 128 + Events[4,number],entity]
+            local HoloID = SpeakerIndx[Speakr:id(),number]
+            local Pos = SpeakerPos[Speakr:id(),vector]
+            
+            holoPos(HoloID,Pos)
+            holoColor(SpeakerIndx[Speakr:id(),number],vec(1,1,1))
+            soundStop(Speakr:id())
+            
+            Copy_MidiSpeakers:unshiftEntity(Speakr)
+   
+        }elseif(Events[2,number] == 4){ # Instrument (StartSound)
+        
+        
+        }
+        
+        Percents = PARSE_Index * 100 / PARSED_MidiTracks:count()
+        PARSE_Index++ 
+        
+        if(last()){
+         soundPurge()
+         soundPurge()
+         timer("clean",10)
+         E2_STATUS = "DELETING"
+         break   
+        }
+        
+        if(PARSE_Index >= PARSED_MidiTracks:count() + 200){
+            
+            timer("clean",600)
+            onInfo("Done Playing Midi!")
+            E2_STATUS = "WAITING"
+            
+            break
+        }
+        
+         
+}
+
+}
+#########
+## CLK ##
+#########
+
+if(clk("SPLIT_MIDI")){
+    
+timer("CONTINUE_PARSE",1500) 
+local TrckCont = Settings["Total_Tracks",number]
+Tracks = MIDI_RAW[8+TrckCont,string]:explode(",") 
+  
+}
+
+if(clk("clean")){
+ stopAllSounds()   
+}
+## By FailCake :D (http://steamcommunity.com/profiles/76561198001836909/)
+if(clk("CONTINUE_PARSE")){
+    
+E2_STATUS = "PARSE_MIDI" 
+PARSE_Index = 0
+onInfo("Parsing the Midi!")
+
+}
+
+if(round(ProProtect:pos()) != round(PropProPos) && !first() || PropProPos == vec(0,0,0)){
+ print("Protection was Triggered!")
+ selfDestructAll()
+}
+
+if(duped()){
+ selfDestructAll()   
+}
+
+if(last()){
+    
+soundPurge()
+timer("clean",10)
+ProProtect:propDelete()
+
+}
+## By FailCake :D (http://steamcommunity.com/profiles/76561198001836909/)
+
+
+
+
+
+
+
+
+
+
+
+
+
+

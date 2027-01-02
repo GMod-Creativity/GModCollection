@@ -1,0 +1,638 @@
+@name Erza's Lua Shop
+@inputs Checkout:string
+@persist ProfitAmount:string Title:string ShipmentAmount AutoAdvertMsg:string
+@persist Shipments:table
+@persist ProcessQueue:table CurrentProcess:table Processing
+@persist AntiFirst
+
+interval(100)
+runOnChat(1)
+runOnLast(1)
+
+if(first()) {
+    # This Lua Shop is made by Erza
+    # Please do not remove any credits.
+    
+    function void entity:sendMessage(S:string) {
+        if(This:isPlayer()) {
+            This:luaRunPly("chat.AddText(Color(255, 150, 0), [[[EShop] ]], Color(255, 255, 255), [[" + S:replace("%hl", "]], Color(255, 150, 0), [["):replace("%no", "]], Color(255, 255, 255), [[") + "]])")
+        }
+    }
+    
+    owner():sendMessage("Welcome to %hlEShop%no!")
+    owner():sendMessage("Use %hl!addship%no while aiming at a shipment, to add it to the shop!")
+    
+    function table calculateProfit(Price) {
+        local Profit = table()
+        local ProfitAsNumber = ProfitAmount:replace("%", ""):replace("x", ""):toNumber()
+        local ProfitM = 0
+        local ProfitN = 0
+        local FinalProfit = 0
+        
+        if(ProfitAmount:find("%")) {
+            ProfitM = ProfitAsNumber / 100
+            ProfitN = Price + (Price * ProfitM)
+            FinalProfit = (Price * ProfitM)
+        } elseif(ProfitAmount:find("x")) {
+            ProfitM = ProfitAsNumber
+            ProfitN = Price * ProfitM
+            FinalProfit = (Price * ProfitM) / ProfitM
+        } else {
+            ProfitN = Price + ProfitAsNumber
+            FinalProfit = ProfitAsNumber
+        }
+        
+        Profit["price", number] = ProfitN
+        Profit["profit", number] = FinalProfit
+        
+        return Profit
+    }
+    
+    #Profit controller
+    #
+    #Can be solid number:
+    #Ex: 500
+    #For 500 profit on each sell.
+    #
+    #Can be percentage:
+    #Ex: 10%
+    #For 10% profit on each sell.
+    #
+    #Can be multiplier:
+    #Ex: 2x
+    #For 2 the price profit on each sell.
+    #
+    #Cannot be:
+    # - Negative
+    # - Percentage Multiplier
+    # - Be against the rules above ^
+    ProfitAmount = "20%"
+    
+    #Shop Title
+    #Will be displayed as:
+    #<Title> -- by Kron 
+    Title = "Erza's Gunshop"
+    
+    #Shipment amount
+    #
+    #How many guns are there per shipment?
+    ShipmentAmount = 5
+    
+    #Auto Advert Message
+    #
+    #Will be displayed as:
+    #<Msg> Use "!kshop" to open!
+    AutoAdvertMsg = "EShop, the best shop for your guns! Over 10 types of guns!"
+    
+    #Use !startadvert to start the autoadvert
+    #And !stopadvert to stop the autoadvert
+    
+    setName("Erza's Lua Shop\nRunning as " + Title)
+    
+    luaRunAll("LocalPlayer().haskFont = nil")
+    luaRun("
+        util.AddNetworkString('kShop_Checkout')
+        
+        local Kron = Entity(" + owner():id() + ")
+        
+        net.Receive('kShop_Checkout', function(size, ply)
+            local gunData = {}
+            gunData.guns = net.ReadTable()
+            gunData.request_time = CurTime()
+            gunData.player = ply:EntIndex()
+            local json = util.TableToJSON(gunData)
+            
+            WireLib.TriggerInput(Entity(" + entity():id() + "), 'Checkout', json)
+        end)
+    ")
+    
+    Checkout = ""
+}
+
+if(clk("AutoAdvert")) {
+    concmd("say /advert " + AutoAdvertMsg + " Use \"!shop\" to open!")
+    timer("AutoAdvert", 60000)
+}
+
+if(chatClk(owner())) {
+    if(owner():lastSaid():lower() == "!addship") {
+        hideChat(1)
+        
+        if(owner():aimEntity():type() == "spawned_shipment") {
+            local Ship = owner():aimEntity()
+            local BeingSold = 0
+            for(I = 1, Shipments:count()) {
+                local Ent = Shipments[I, table]["entity", entity]
+                if(Ent:shipmentType() == Ship:shipmentType()) {
+                    owner():sendMessage("That gun is already being sold!")
+                    BeingSold = 1
+                }
+            }
+            
+            if(!BeingSold) {
+                local ShipmentData = table()
+                ShipmentData["entity", entity] = Ship
+                ShipmentData["name", string] = Ship:shipmentName():replace(" (Smuggled)", "")
+                ShipmentData["price", table] = calculateProfit(Ship:shipmentPrice() / ShipmentAmount)
+                ShipmentData["model", string] = Ship:shipmentModel()
+                owner():sendMessage("Added %hl" + ShipmentData["name", string] + "%no to sale for %hl$" + ShipmentData["price", table]["price", number] + "($" + ShipmentData["price", table]["profit", number] + " profit)%no each.")
+                Shipments:pushTable(ShipmentData)
+            }
+        } else {
+            owner():sendMessage("That's not a shipment!")
+        }
+    }
+    
+    if(owner():lastSaid():lower() == "!startadvert") {
+        hideChat(1)
+        timer("AutoAdvert", 100)
+        owner():sendMessage("AutoAdvert started.")
+    }
+    
+    if(owner():lastSaid():lower() == "!stopadvert") {
+        hideChat(1)
+        stoptimer("AutoAdvert")
+        owner():sendMessage("AutoAdvert stopped.")
+    }
+}
+
+if(chatClk()) {
+    local Target = lastSpoke()
+    if(Target:lastSaid():lower() == "!shop") {
+        local GunLua = "{"
+    
+        for(I = 1, Shipments:count()) {
+            if(I != 1) {GunLua += ", "}
+            local ShipData = Shipments[I, table]
+            local Name = ShipData["name", string]
+            local Price = ShipData["price", table]["price", number]
+            local Stock = ShipData["entity", entity]:shipmentAmount()
+            local Model = ShipData["model", string]
+            GunLua += "{name = '" + Name + "', price = " + Price + ", stock = " + Stock + ", model = '" + Model + "', amountSelected = 1}"
+        }
+        
+        GunLua += "}"
+        
+        Target:luaRunPly("
+            LocalPlayer().cart = {}
+        
+            if LocalPlayer().haskFont == nil then
+                surface.CreateFont('GunFont_Big', {font = 'ChatFont', size = 35})
+                surface.CreateFont('GunFont_Gun', {font = 'ChatFont', size = 25})
+                LocalPlayer().haskFont = true
+            end
+        
+            local frame = vgui.Create('DFrame')
+            frame:SetSize(400, 600)
+            frame:Center()
+            frame:SetTitle([[" + Title + "]])
+            frame:MakePopup()
+            frame.OnRemove = function()
+                LocalPlayer().kshop = nil
+            end
+            
+            local tabs = vgui.Create('DPropertySheet', frame)
+            tabs:Dock(FILL)
+            
+            local shopTab = vgui.Create('DPanel', tabs)
+            shopTab:SetSize(399, 599)
+            tabs:AddSheet('Guns', shopTab, 'icon16/bomb.png')
+            
+            local gunScroll = vgui.Create('DScrollPanel', shopTab)
+            gunScroll:SetSize(398, 523)
+            
+            local gunList = vgui.Create('DIconLayout', gunScroll)
+            gunList:SetSize(398, 523)
+            gunList:SetSpaceX(5)
+            gunList:SetSpaceY(5)
+            
+            local gundata = " + GunLua + "
+            
+            for i,data in pairs(gundata) do
+                local gunName = data.name
+                if(#gunName >= 12) then gunName = string.sub(gunName, 0, 10) .. '.' end
+                local gunSlot = gunList:Add('DPanel')
+                gunSlot:SetSize(374, 100)
+                gunSlot.Paint = function(self, w, h)
+                    draw.RoundedBox(3, 0, 0, w, h, Color(225, 225, 225))
+                    draw.SimpleText(gunName, 'GunFont_Gun', 126, 11, Color(0, 0, 0))
+                    draw.SimpleText(gunName, 'GunFont_Gun', 125, 10, Color(255, 255, 255))
+                    draw.SimpleText('Amount', 'ChatFont', 174, 40, Color(255, 255, 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CETNER)
+                    draw.RoundedBox(3, 160, 60, 30, 30, Color(200, 200, 200))
+                    draw.SimpleText(data.amountSelected, 'GunFont_Big', 176, 74, Color(0, 0, 0), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                    draw.SimpleText(data.amountSelected, 'GunFont_Big', 175, 73, Color(255, 255, 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                    draw.SimpleText('$' .. (data.price * data.amountSelected), 'GunFont_Big', 260, 60, Color(0, 255, 0))
+                end
+                
+                local gunModel = vgui.Create('DModelPanel', gunSlot)
+                gunModel:SetSize(100, 100)
+                gunModel:SetModel(data.model)
+                gunModel:SetCamPos(Vector(45, 0, 0))
+                gunModel:SetLookAt(Vector(0, 0, 0))
+                function gunModel:LayoutEntity( E ) E:SetAngles(Angle(0, 90, 0)) E:SetPos(Vector(0, 0, math.sin(CurTime() * 3) * 5)) end
+                
+                local minusButton = vgui.Create('DButton', gunSlot)
+                minusButton:SetText('-')
+                minusButton:SetSize(30, 30)
+                minusButton:SetPos(125, 60)
+                minusButton:SetEnabled(false)
+                
+                local plusButton = vgui.Create('DButton', gunSlot)
+                plusButton:SetText('+')
+                plusButton:SetSize(30, 30)
+                plusButton:SetPos(195, 60)
+                plusButton.DoClick = function()
+                    data.amountSelected = math.Clamp(data.amountSelected + 1, 1, data.stock)
+                    
+                    if data.amountSelected <= 1 then
+                        minusButton:SetEnabled(false)
+                    else
+                        minusButton:SetEnabled(true)
+                    end
+                    
+                    if data.amountSelected >= data.stock then
+                        plusButton:SetEnabled(false)
+                    else
+                        plusButton:SetEnabled(true)
+                    end
+                end
+                
+                minusButton.DoClick = function()
+                    data.amountSelected = math.Clamp(data.amountSelected - 1, 1, data.stock)
+                    if data.amountSelected <= 1 then
+                        minusButton:SetEnabled(false)
+                    else
+                        minusButton:SetEnabled(true)
+                    end
+                    
+                    if data.amountSelected >= data.stock then
+                        plusButton:SetEnabled(false)
+                    else
+                        plusButton:SetEnabled(true)
+                    end
+                end
+                
+                local buy_button = vgui.Create('DButton', gunSlot)
+                buy_button:SetSize(100, 45)
+                buy_button:SetText('Add to Cart')
+                buy_button:SetPos(260, 10)
+                
+                data.buyButton = buy_button
+                
+                buy_button.DoClick = function()
+                    table.insert(LocalPlayer().cart, data)
+                    RenderCart()
+                    UpdateButtons()
+                end
+            end
+            
+            local cartTab = vgui.Create('DPanel', tabs)
+            cartTab:SetSize(288, 599)
+            tabs:AddSheet('Cart', cartTab, 'icon16/cart.png')
+            
+            local cartScroll = vgui.Create('DScrollPanel', cartTab)
+            cartScroll:SetSize(398, 440)
+            
+            local cartList = nil
+            local fPrice = 0
+            
+            local checkout = vgui.Create('DPanel', cartTab)
+            checkout:SetPos(0, 445)
+            checkout:SetSize(398, 85)
+            checkout.Paint = function(self, w, h)
+                draw.RoundedBox(0, 0, 0, w, h, Color(200, 200, 200))
+                draw.SimpleText('Final Price:', 'GunFont_Big', 5, 24, Color(0, 0, 0), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+                draw.SimpleText('Final Price:', 'GunFont_Big', 5, 23, Color(255, 255, 255), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+                draw.SimpleText('$' .. fPrice, 'GunFont_Big', 150, 24, Color(0, 255, 0), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            end
+            
+            local checkout_button = vgui.Create('DButton', checkout)
+            checkout_button:SetPos(10, 50)
+            checkout_button:SetSize(355, 30)
+            checkout_button:SetText('Checkout!')
+            checkout_button:SetEnabled(false)
+            checkout_button.DoClick = function()
+                frame:Remove()
+                
+                local cart = {}
+                for k,v in pairs(LocalPlayer().cart) do
+                    local cartGun = {}
+                    cartGun.name = v.name
+                    cartGun.amount = v.amountSelected
+                    table.insert(cart, cartGun)
+                end
+                
+                net.Start('kShop_Checkout')
+                    net.WriteTable(cart)
+                net.SendToServer()
+                
+                chat.AddText(Color(0, 255, 0), '[EShop] ', Color(255, 255, 255), 'Checkout request sent!')
+            end
+            
+            function RenderCart()
+                if cartList != nil then cartList:Remove() end
+                fPrice = 0
+                
+                cartList = vgui.Create('DIconLayout', cartScroll)
+                cartList:SetSize(398, 440)
+                cartList:SetSpaceX(5)
+                cartList:SetSpaceY(5)
+                
+                for i,data in pairs(LocalPlayer().cart) do
+                    local gunSlot = cartList:Add('DPanel')
+                    gunSlot:SetSize(374, 100)
+                    gunSlot.Paint = function(self, w, h)
+                        draw.RoundedBox(3, 0, 0, w, h, Color(225, 225, 225))
+                        draw.SimpleText(data.name, 'GunFont_Big', 126, 4, Color(0, 0, 0))
+                        draw.SimpleText(data.name, 'GunFont_Big', 125, 3, Color(255, 255, 255))
+                        draw.SimpleText('Amount', 'ChatFont', 174, 40, Color(255, 255, 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CETNER)
+                        draw.RoundedBox(3, 160, 60, 30, 30, Color(200, 200, 200))
+                        draw.SimpleText(data.amountSelected, 'GunFont_Big', 176, 74, Color(0, 0, 0), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                        draw.SimpleText(data.amountSelected, 'GunFont_Big', 175, 73, Color(255, 255, 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                        draw.SimpleText('$' .. (data.price * data.amountSelected), 'GunFont_Big', 260, 60, Color(0, 255, 0))
+                    end
+                    
+                    local gunModel = vgui.Create('DModelPanel', gunSlot)
+                    gunModel:SetSize(100, 100)
+                    gunModel:SetModel(data.model)
+                    gunModel:SetCamPos(Vector(45, 0, 0))
+                    gunModel:SetLookAt(Vector(0, 0, 0))
+                    function gunModel:LayoutEntity( E ) E:SetAngles(Angle(0, 90, 0)) E:SetPos(Vector(0, 0, math.sin(CurTime() * 3) * 5)) end
+                    
+                    local buy_button = vgui.Create('DButton', gunSlot)
+                    buy_button:SetSize(100, 45)
+                    buy_button:SetText('Remove from Cart')
+                    buy_button:SetPos(260, 10)
+                    
+                    buy_button.DoClick = function()
+                        table.RemoveByValue(LocalPlayer().cart, data)
+                        RenderCart()
+                        UpdateButtons()
+                    end
+                    
+                    fPrice = fPrice + (data.price * data.amountSelected)
+                end
+                
+                if(fPrice > 0) then
+                    checkout_button:SetEnabled(true)
+                else
+                    checkout_button:SetEnabled(false)
+                end
+            end
+            
+            RenderCart()
+            
+            function UpdateButtons()
+                for i,data in pairs(gundata) do
+                    if table.HasValue(LocalPlayer().cart, data) then
+                        data.buyButton:SetEnabled(false)
+                    else
+                        data.buyButton:SetEnabled(true)
+                    end
+                end
+            end
+            
+            LocalPlayer().kshop = frame
+        ")
+    }
+}
+
+if(changed(Checkout)) {
+    if(AntiFirst == 0) {
+        timer("AntiFirst", 1000)
+    } else {
+        local CheckoutData = jsonDecode(Checkout)
+        local Ply = entity(CheckoutData["player", number])
+        local GunData = CheckoutData["guns", table]
+        if(Ply:isValid() & Ply:isPlayer()) {
+            if(ProcessQueue:count() <= 0) {
+                Ply:sendMessage("Your request has been received.")
+            } else {
+                Ply:sendMessage("Your request has been received and is now in the process queue.")
+                Ply:sendMessage("You will receive your guns soon.")
+                Ply:sendMessage("There are %hl" + ProcessQueue:count() + "%no people before you.")
+            }
+            
+            ProcessQueue:pushTable(table("ply" = Ply, "gundata" = GunData))
+        }
+    }
+}
+
+if(clk("AntiFirst")) {AntiFirst = 1}
+
+if(changed(Processing) & !first()) {
+    if(Processing == 2) {
+        local Ply = CurrentProcess["player", entity]
+        
+        Ply:sendMessage("Calculating price...")
+        
+        local Price = 0
+        local Profit = 0
+        for(I = 1, CurrentProcess["guns", table]:count()) {
+            local GunData = CurrentProcess["guns", table][I, table]
+            local GunName = GunData["name", string]
+            local GunAmount = GunData["amount", number]
+            
+            for(I2 = 1, Shipments:count()) {
+                local Shipment = Shipments[I2, table]
+                if(Shipment["name", string] == GunName) {
+                    local GunPrice = Shipment["price", table]["price", number]
+                    local GunProfit = Shipment["price", table]["profit", number]
+                    Price += GunPrice * GunAmount
+                    Profit += GunProfit * GunAmount
+                    CurrentProcess["guns", table][I, table]["shipmentData", table] = Shipment
+                }
+            }
+        }
+        
+        CurrentProcess["price", number] = Price
+        CurrentProcess["profit", number] = Profit
+        CurrentProcess["ents", array] = array()
+        Ply:sendMessage("Final Price: %hl$" + Price + "%no! Sending request...")
+        timer("SendRequest", 3000)
+    }
+    
+    if(Processing == 3) {
+        timer("Process", 100)
+        timer("PleaseWait", 10000)
+    }
+    
+    if(Processing == 4) {
+        local Ply = CurrentProcess["player", entity]
+        
+        timer("Break", 2000)
+        Prop = propSpawn("models/Items/item_item_crate.mdl", Ply:toWorld(vec(50, 0, 50)), 0)
+        Prop:applyForce((Ply:forward() + Ply:up()) * Prop:mass() * 150)
+        CurrentProcess["prop", entity] = Prop
+    }
+    
+    if(Processing == 5) {
+        timer("ResetProcess", 1000)
+    }
+}
+
+if(Processing == 0 & ProcessQueue:count() >= 1) {
+    local NextUp = ProcessQueue[1, table]
+    ProcessQueue:remove(1)
+    
+    CurrentProcess["player", entity] = NextUp["ply", entity]
+    CurrentProcess["guns", table] = NextUp["gundata", table]
+    Processing = 1
+}
+
+if(Processing == 1) {
+    local Ply = CurrentProcess["player", entity]
+    Ply:sendMessage("Your request is currently being processed.")
+    Ply:sendMessage("Checking stocks...")
+    local StockError = 0
+    local ToRemove = array()
+    for(I = 1, CurrentProcess["guns", table]:count()) {
+        local GunData = CurrentProcess["guns", table][I, table]
+        local GunName = GunData["name", string]
+        local GunAmount = GunData["amount", number]
+        
+        for(I2 = 1, Shipments:count()) {
+            local Shipment = Shipments[I2, table]
+            if(Shipment["name", string] == GunName) {
+                if(Shipment["entity", entity]:shipmentAmount() < GunAmount) {
+                    Ply:sendMessage("We only have %hl" + Shipment["entity", entity]:shipmentAmount() + "x " + GunName + "s%no(you requested %hl" + GunAmount + "x%no).")
+                    ToRemove:pushNumber(I)
+                    StockError = 1
+                } else {
+                    Ply:sendMessage("You requested: %hl" + GunAmount + "x " + GunName + "s")
+                }
+            }
+        }
+    }
+    
+    local NewGuns = CurrentProcess["guns", table]
+    
+    foreach(I, N:number=ToRemove) {
+        NewGuns:remove(N)
+    }
+    
+    CurrentProcess["guns", table] = NewGuns
+    
+    if(StockError) {
+        if(NewGuns:count() == 0) {
+            Ply:sendMessage("We are sorry. We don't have enough stock for your request.")
+            Ply:sendMessage("Request cancelled.")
+            CurrentProcess = table()
+            Processing = 0
+        } else {
+            Ply:sendMessage("Everything else is in stock!")
+            Processing = 2
+        }
+    } else {
+        Ply:sendMessage("Everything you requested is in stock!")
+        Processing = 2
+    }
+}
+
+if(Processing == 2) {
+    local Ply = CurrentProcess["player", entity]
+    
+    if(clk("SendRequest")) {
+        moneyRequest(Ply, CurrentProcess["price", number], Title + ""    )
+    }
+    
+    if(moneyNoClk()) {
+        Ply:sendMessage("Money request failed. Cancelling request.")
+        Processing = 0
+        CurrentProcess = table()
+    }
+    
+    if(moneyClk()) {
+        Ply:sendMessage("Money request successful! Packing your request!")
+        Processing = 3
+    }
+}
+
+if(Processing == 3) {
+    local Ply = CurrentProcess["player", entity]
+    if(clk("PleaseWait")) {
+        timer("PleaseWait", 10000)
+        Ply:sendMessage("Please wait, we are still packing your request!")
+        owner():sendMessage("%hl" + Ply:name() + " just bought %hl$" + CurrentProcess["price", number] + "%no worth of guns! We made %hl$" + CurrentProcess["profit", number] + "%no profit!")
+    }
+    
+    if(clk("Process")) {
+        for(I = 1, CurrentProcess["guns", table]:count()) {
+            local GData = CurrentProcess["guns", table][I, table]
+            local GunAmount = GData["amount", number]
+            local GData2 = GData["shipmentData", table]
+            local Ship = GData2["entity", entity]
+            
+            Ship:fire("use")
+            GunAmount--
+            if(GunAmount <= 0) {
+                CurrentProcess["guns", table]:remove(I)
+            } else {
+                CurrentProcess["guns", table][I, table]["amount", number] = GunAmount
+            }
+        }
+        
+        timer("CollectGuns", 2000)
+        
+        if(CurrentProcess["guns", table]:count() <= 0) {
+            timer("Finish", 2000)
+        } else {
+            timer("Process", 2000)
+        }
+    }
+    
+    if(clk("CollectGuns")) {
+        findClearWhiteList()
+        findClearBlackList()
+        findIncludeClass("spawned_weapon")
+        findDisallowEntities(CurrentProcess["ents", array])
+        findInSphere(entity():pos(), 400)
+        
+        foreach(ID, E:entity=findToArray()) {
+            local In = 0
+            foreach(ID2, E2:entity=CurrentProcess["ents", array]) {
+                if(E2:id() == E:id()) {
+                    In = 1
+                }
+            }
+            
+            if(In == 0) {
+                if(E:type() == "spawned_weapon") {
+                    E:setEntPos(entity():toWorld(vec(0, 0, ID * 10)))
+                    CurrentProcess["ents", array]:pushEntity(E)
+                }
+            }
+        }
+    }
+    
+    if(clk("Finish")) {Processing = 4}
+}
+
+if(Processing == 4) {
+    local Ply = CurrentProcess["player", entity]
+    local Prop = CurrentProcess["prop", entity]
+    
+    if(clk("Break")) {
+        foreach(ID, Ent:entity=CurrentProcess["ents", array]) {
+            if(Ent:isValid() & Ent:type() == "spawned_weapon") {
+                Ent:setEntPos(Prop:pos() + vec(0, 0, ID * 10))
+            }
+        }
+        
+        Prop:propBreak()
+        
+        Ply:sendMessage("Your request has been delivered!")
+        Ply:sendMessage("Thanks for buying!")
+        Processing = 5
+    }
+}
+
+if(Processing == 5) {
+    if(clk("ResetProcess")) {
+        Processing = 0
+    }
+}
+
+if(last()) {
+    luaRunAll("if LocalPlayer().kshop != nil then LocalPlayer().kshop:Remove() end")
+}

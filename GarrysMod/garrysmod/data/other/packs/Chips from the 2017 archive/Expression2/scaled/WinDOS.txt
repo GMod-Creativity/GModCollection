@@ -1,0 +1,580 @@
+@name Windows10.2
+@inputs [Screen ROM1 ROM2 GPS]:wirelink EnergyIn:table Keyboard OnButton
+@outputs ScreenOpen [ROM1Data ROM2Data]:array
+    #System
+@persist TimerClk CursorPos:vector2 Mouse1 Power KeyboardP SystemOn BatteryLevel Energy Resolution:vector2
+@persist [WindowInrange WindowPos WindowAppPos]:array WindowListString:string AppActivity:array #Windows
+@persist StartMenu StartMenuPos #Start menu
+    #Functions
+@persist [WinText WinTextBackspased]:string WinTextEnable #winText
+@persist DialogWindow DialogAppWindow DialogWindowAnimation #DialogWindow
+    #Apps
+@persist STGWallpaper STGColors STGResolution STGText #Settings
+@persist ArrayMMode ArrayMNew ArrayMView ArrayMEdit ArrayMLine ArrayMEditVector:vector ArrayMEditAngle:angle ArrayMEditVecAngLine ArrayMEditLine #Array Mnager
+@persist [SURLURL SURLShowURL SURLBackspased]:string SURLLine SURLPlay SURLChat:array #SoundUrlPlayer
+@persist RDRSize RDREntity:entity RDRType:string #Radar
+interval(Power) runOnChat(1) timer("1",100) timer("2",1000) timer("3",10000)
+
+if(first()|duped()){ if(duped()){reset()} ScreenOpen=1
+    BatteryLevel=ROM1["Memory",array][3,number]
+    Resolution=ROM1["Memory",array][4,vector2]
+    ROM1["AllowWrite",number]=ROM2["AllowWrite",number]=0
+    if(ROM1["Memory",array][4,vector2]==vec2(0,0)){Resolution=vec2(512,512)} #Set default resolution
+    Screen:egpClear()
+    ROM1Data=ROM1["Memory",array] #Save ROM Data
+    #BootScreen
+    Screen:egpBox(1,Resolution/2,Resolution)
+    Screen:egpColor(1,vec4(0,0,0,0))
+    for(I=2,5){Screen:egpBox(I,vec2(0,0),vec2(Resolution:y()/7,Resolution:y()/7)) Screen:egpParent(I,1) Screen:egpColor(I,vec(0,220,255))}
+        Screen:egpPos(2,vec2(-Resolution:y()/12.5,-Resolution:y()/12.5))
+        Screen:egpPos(3,vec2(-Resolution:y()/12.5, Resolution:y()/12.5))
+        Screen:egpPos(4,vec2( Resolution:y()/12.5,-Resolution:y()/12.5))
+        Screen:egpPos(5,vec2( Resolution:y()/12.5, Resolution:y()/12.5))
+    #Battery events
+    if(BatteryLevel>1){timer("SystemOn",1000)}
+    if(BatteryLevel<15){DialogWindow=3}
+    #MaxWindows
+    for(I=1,5){WindowPos[I,number]=0}
+    
+    #Functions
+    function egpAdvBox(ID,Pos:vector2,Size:vector2,Color:vector,ParentID){
+        Screen:egpBox(ID,Pos,Size) Screen:egpColor(ID,Color) Screen:egpParent(ID,ParentID) }
+    
+    function number egpInrange(EGPID){return inrange(CursorPos,Screen:egpPos(Screen:egpParent(EGPID))+Screen:egpPos(EGPID)-Screen:egpSize(EGPID)/2,Screen:egpPos(Screen:egpParent(EGPID))+Screen:egpPos(EGPID)+Screen:egpSize(EGPID)/2)}
+    
+    function number egpInrangeParent(EGPID,EGPParent){return inrange(CursorPos,Screen:egpPos(Screen:egpParent(EGPID))+Screen:egpPos(EGPID)+Screen:egpPos(EGPParent)-Screen:egpSize(EGPID)/2,Screen:egpPos(Screen:egpParent(EGPID))+Screen:egpPos(EGPID)+Screen:egpPos(EGPParent)+Screen:egpSize(EGPID)/2)}
+    
+    function number egpAdvInrange(Pos1:vector2,Pos2:vector2,EGPparent){return inrange(CursorPos,Screen:egpPos(EGPparent)+Pos1,Screen:egpPos(EGPparent)+Pos2)}
+    
+    function egpAdvWhiteText(ID,Text:string,Pos:vector2,Size,ParentID){
+        Screen:egpText(ID,Text,Pos) Screen:egpParent(ID,ParentID) Screen:egpSize(ID,Size*256/Resolution:y()) }
+        
+    function egpAdvBlackText(ID,Text:string,Pos:vector2,Size,ParentID){
+        Screen:egpText(ID,Text,Pos) Screen:egpParent(ID,ParentID) Screen:egpColor(ID,vec(0,0,0)) Screen:egpSize(ID,Size*256/Resolution:y()) }
+    
+    function number egpButton(EGPID,Pos:vector2,Size:vector2,Text:string,EGPparent){
+        if(!Screen:egpHasObject(EGPID)){
+            egpAdvBox(EGPID,Pos,Size,vec(0,0,0),EGPparent)
+            egpAdvBox(EGPID+1,vec2(0,0),Size-vec2(Size:y()/10,Size:y()/10),ROM1["Memory",array][2,vector],EGPID) Screen:egpColor(EGPID+1,vec4(ROM1["Memory",array][2,vector],180))
+            egpAdvBlackText(EGPID+2,Text,vec2(0,-Size:y()/4),Size:y(),EGPID) Screen:egpAlign(EGPID+2,1) }
+        if(egpInrange(EGPID)){
+            Screen:egpColor(EGPID+1,vec4(255,255,255,255)) return Mouse1}else{Screen:egpColor(EGPID+1,vec4(ROM1["Memory",array][2,vector],180)) return 0}
+        }
+    
+    function number dialogWindow(Type,TextSize,Text1:string){
+        DialogWindowAnimation+=clamp((DialogWindow>0)-DialogWindowAnimation, -0.05, 0.05)
+        if(DialogWindowAnimation<1){Power=1} 
+        if(!Screen:egpHasObject(200)){
+            Screen:egpBox(200,Resolution/2,Resolution) Screen:egpColor(200,vec4(0,0,0,140))
+            Screen:egpBox(201,Resolution/2,vec2(300,55)) Screen:egpColor(201,ROM1["Memory",array][2,vector])
+            egpAdvBlackText(202,Text1,vec2(-135,-17),TextSize,201) }
+        Screen:egpAlpha(201,DialogWindowAnimation*255) Screen:egpAlpha(200,140*DialogWindowAnimation) #Back color
+        if(Type==1){
+            if(egpButton(203,vec2(110,14),vec2(60,16),"OK",201)){DialogWindow=!Mouse1} }
+        if(Type==2){
+            if(egpButton(203,vec2(40,14),vec2(60,15),"OK",201)){return Mouse1}
+            if(egpButton(206,vec2(110,14),vec2(60,15),"Calcel",201)){DialogWindow=!Mouse1} return 0 } }
+    
+    function number dialogAppWindow(Type,Text1:string,EGPParent){
+        DialogWindowAnimation+=clamp((DialogAppWindow>0)-DialogWindowAnimation, -0.05, 0.05)
+        if(DialogWindowAnimation<1){Power=1} 
+        if(!Screen:egpHasObject(200)){
+            egpAdvBox(200,vec2(0,0),Screen:egpSize(EGPParent),vec(0,0,0),EGPParent)
+            egpAdvBox(201,vec2(0,0),vec2(250,45),ROM1["Memory",array][2,vector],EGPParent)
+            egpAdvBlackText(202,Text1,vec2(-110,-12),15,201) }
+            Screen:egpAlpha(201,DialogWindowAnimation*255) Screen:egpAlpha(200,140*DialogWindowAnimation) #Back color
+        if(Type==1){
+            if(egpButton(203,vec2(90,10),vec2(50,12),"OK",EGPParent)){DialogAppWindow=!Mouse1} }
+        if(Type==2){
+            if(egpButton(203,vec2(30,10),vec2(50,12),"OK",EGPParent)){return Mouse1}
+            if(egpButton(206,vec2(90,10),vec2(50,12),"Calcel",EGPParent)){DialogAppWindow=!Mouse1} return 0 } }
+        
+    function string winText(){
+        if(changed(Keyboard)){
+            if(Keyboard!=17&Keyboard!=18&Keyboard!=154&Keyboard!=127&Keyboard!=138){WinText+=toUnicodeChar(Keyboard)} if(Keyboard==138){WinText=WinText+"/"}
+            if(Keyboard == 127){WinTextBackspased="" for(I=0,WinText:length()-1){WinTextBackspased=WinTextBackspased+WinText[I]} WinText = WinTextBackspased WinTextBackspased=""} 
+            if(Keyboard==13){WinTextEnable=0} } return WinText}
+    
+    function string winChat(AppName:string,FName:string){
+        if(chatClk(find())){WinChat=find():lastSaid():explode(" ")
+        if(WinChat[1,string]=="!win"&WinChat[2,string]==AppName&WinChat[3,string]==FName){hideChat(1) WinText=WinChat[4,string]} }
+        return WinText }
+    
+    function number winMouse(AppID){return Mouse1&WindowPos[AppID,number]==1}
+    
+    function callAppPlus(Number:number){for(I=1,WindowPos:count()){if(WindowPos[I,number]!=0){WindowPos[I,number]=WindowPos[I,number]+Number}}}    
+    
+    function number windowClose(AppID,EGPID,EGPParent,AppName:string){
+        if(!Screen:egpHasObject(EGPID)){
+            egpAdvBox(EGPID,vec2(Screen:egpSize(EGPParent):x()/2-7,-Screen:egpSize(EGPParent):y()/2+7),vec2(14,14),vec(0,0,0),EGPParent) 
+            Screen:egpLine(EGPID+1,vec2(-4,-4),vec2(4,4)) Screen:egpParent(EGPID+1,EGPID)
+            Screen:egpLine(EGPID+2,vec2(4,-4),vec2(-4,4)) Screen:egpParent(EGPID+2,EGPID) }
+        if(egpInrange(EGPID)){Screen:egpColor(EGPID,vec4(255,0,0,255)) if(winMouse(AppID)){WindowListString=WindowListString:replace(" "+AppName,"") return 1} }else{Screen:egpColor(EGPID,vec4(0,0,0,0))} return 0 }
+        
+    function callApp(AppID){StartMenu=0
+        if(WindowPos[AppID,number]==0){callAppPlus(1)}
+        for(I=1,WindowPos[AppID,number]-1){WindowPos[invert(WindowPos)[I:toString(),number],number]=WindowPos[invert(WindowPos)[I:toString(),number],number]+1}
+        WindowPos[AppID,number]=1
+        CallAppEvent=AppID }
+    
+    function windowInrange(AppID,EGPID){
+        if(!Screen:egpParent(EGPID)){WindowInrange[AppID,number]=inrange(CursorPos,Screen:egpPos(EGPID)-Screen:egpSize(EGPID)/2,Screen:egpPos(EGPID)+Screen:egpSize(EGPID)/2)}
+        else{WindowInrange[AppID,number]=egpInrange(EGPID)}
+        if(WindowInrange[AppID,number]&Mouse1){
+            if(WindowPos[AppID,number]==2&!WindowInrange[invert(WindowPos)["1",number],number]){callApp(AppID)}
+            if(WindowPos[AppID,number]==3&!WindowInrange[invert(WindowPos)["1",number],number]&!WindowInrange[invert(WindowPos)["2",number],number]){callApp(AppID)} } }
+    
+    function windowMove(AppID,EGPID){
+        if(inrange(CursorPos,Screen:egpPos(EGPID)-Screen:egpSize(EGPID)/2,Screen:egpPos(EGPID)+vec2(Screen:egpSize(EGPID):x()/2-15,-Screen:egpSize(EGPID):y()/2+15))){
+            Power=1 Screen:egpPos(EGPID,vec2(0,Screen:egpSize(EGPID):y()/2-7)+CursorPos) WindowAppPos[AppID,vector2]=Screen:egpPos(EGPID) } }
+}
+
+if(clk("SystemOn")){Screen:egpClear()
+    Screen:egpBox(1,Resolution/2,Resolution)
+    Screen:egpBox(3,vec2(Resolution:x()/2,Resolution:y()-8),vec2(Resolution:x(),16)) Screen:egpColor(3,vec4(0,0,0,150))
+    Screen:egpBox(4,vec2(8,Resolution:y()-8),vec2(16,16))
+    for(I=5,8){Screen:egpBox(I,vec2(0,0),vec2(6,6)) Screen:egpParent(I,4)}
+        Screen:egpPos(5,vec2(-4,-4))
+        Screen:egpPos(6,vec2(-4,3))
+        Screen:egpPos(7,vec2(3,-4))
+        Screen:egpPos(8,vec2(3,3))
+    
+    #Find user
+    findIncludeClass("player")
+    findInSphere(entity():toWorld(vec(0,0,0)),70)
+    findSortByDistance(entity():toWorld(vec(0,0,0)))
+    
+    #Time and Battery level
+    egpAdvWhiteText(40,date()["hour",number]:toString()+":"+date()["min",number]:toString(),vec2(Resolution:x()/2-56,-5),20,3)
+    egpAdvWhiteText(41,int(BatteryLevel):toString()+"%",vec2(Resolution:x()/2-81-10*int(BatteryLevel):toString():length(),-5),20,3) 
+    egpAdvWhiteText(42,WindowListString,vec2(-Resolution:x()/2+18,-5),20,3) 
+    
+    SystemOn=1 stoptimer("SystemOn")}
+
+if(SystemOn){ Power=100
+    Screen:egpColor(1,ROM1["Memory",array][1,vector])
+    CursorPos=Screen:egpCursor(find())
+    if(find():inVehicle()){Mouse1=find():keyAttack1()}else{Mouse1=find():keyUse()}
+
+
+if(clk("2")){
+    ROM1["AllowWrite",number]=ROM2["AllowWrite",number]=0
+    
+    #Find user
+    findIncludeClass("player")
+    findInSphere(entity():toWorld(vec(0,0,0)),70)
+    findSortByDistance(entity():toWorld(vec(0,0,0)))
+    
+    #Time and Battery level
+    Screen:egpText(40,date()["hour",number]:toString()+":"+date()["min",number]:toString(),vec2(Resolution:x()/2-56,-5)) #Time
+    Screen:egpText(41,int(BatteryLevel):toString()+"%",vec2(Resolution:x()/2-81-10*int(BatteryLevel):toString():length(),-5)) #Battery level
+    Screen:egpText(42,WindowListString,vec2(-Resolution:x()/2+18,-5)) } #Windows list
+
+#StartMenu
+StarnMenuIconInrange=inrange(CursorPos,vec2(0,Resolution:y()-16),vec2(16,Resolution:y()))
+if(changed(StarnMenuIconInrange)){
+    if(StarnMenuIconInrange){Screen:egpColor(4,vec4(255,255,255,255)) for(I=5,8){Screen:egpColor(I,ROM1["Memory",array][2,vector])}}
+    else{Screen:egpColor(4,vec4(0,0,0,0)) for(I=5,8){Screen:egpColor(I,vec(255,255,255))}}}
+
+StartMenuPos+=clamp(-StartMenu*168 - StartMenuPos, -10, 10)
+if(changed(StartMenuPos)){Power=1 Screen:egpPos(9,vec2(100,StartMenuPos+Resolution:y()+77)) if(!StartMenuPos){for(I=9,35){Screen:egpRemove(I)}}}
+if(!changed(StartMenuPos)&Mouse1&StarnMenuIconInrange){StartMenu=!StartMenu}
+
+if(StartMenu){
+    if(!Screen:egpHasObject(9)){
+        Screen:egpBox(9,vec2(100,Resolution:y()+77),vec2(200,150)) Screen:egpColor(9,vec4(60,60,60,150))
+        Screen:egpBox(10,vec2(-62,70),vec2(65,10))    Screen:egpParent(10,9)
+        egpAdvWhiteText(11,"Reboot",vec2(-93,55),20,9)
+        egpAdvWhiteText(12,"About",vec2(-93,35),20,9)
+        egpAdvWhiteText(13,"Settings",vec2(-93,45),20,9)
+        egpAdvWhiteText(14,"Turn off",vec2(-93,65),20,9)
+        Screen:egpCircle(16,vec2(-87,-65),vec2(8,8))  Screen:egpColor(16,vec(170,170,170))  Screen:egpParent(16,9)
+        egpAdvWhiteText(17,owner():name(),vec2(-75,-69),17,9)
+        Screen:egpLine(18,vec2(-25,-72),vec2(-25,72)) Screen:egpParent(18,9)
+        egpAdvBox(20,vec2(-1,-52),vec2(38,38),ROM1["Memory",array][2,vector],9) 
+        egpAdvBox(21,vec2(58,-52),vec2(76,38),vec(32,64,128),9) 
+        egpAdvBox(22,vec2(18,7),vec2(76,78),vec(50,150,50),9) 
+        egpAdvBox(23,vec2(77,-12),vec2(38,38),vec(0,150,150),9) 
+        egpAdvBox(24,vec2(77,27),vec2(38,38),ROM1["Memory",array][2,vector],9) 
+        egpAdvWhiteText(25,"Array",vec2(23,-67),30,9)
+        egpAdvWhiteText(26,"Manager",vec2(23,-50),20,9)
+        egpAdvWhiteText(27,"S",vec2(-18,-71),45,9)
+        egpAdvWhiteText(28,"Sound URL",vec2(-18,-49),8,9)
+        egpAdvWhiteText(29,"Player",vec2(-18,-45),13,9)
+        egpAdvWhiteText(30,"R",vec2(60,-30),50,9)
+        egpAdvWhiteText(31,"Radar",vec2(60,-5),13,9) }
+    
+    #DialogWindow
+    if(egpAdvInrange(vec2(-93,35),vec2(-28,75),9)){
+        #Reboot
+        if(egpAdvInrange(vec2(-93,55),vec2(-28,65),9)){
+            Screen:egpPos(10,vec2(-63,60)) Screen:egpColor(10,vec4(255,255,255,100)) if(Mouse1&clk("1")){ StartMenu=0 DialogWindow=1}}
+        #Shutdown
+        if(egpAdvInrange(vec2(-93,65),vec2(-28,75),9)){
+            Screen:egpPos(10,vec2(-63,70)) Screen:egpColor(10,vec4(255,255,255,100)) if(Mouse1&clk("1")){ StartMenu=0 DialogWindow=2}}
+    #About
+    if(egpAdvInrange(vec2(-93,35),vec2(-28,45),9)){Screen:egpPos(10,vec2(-63,40)) Screen:egpColor(10,vec4(255,255,255,100)) if(Mouse1){timer("About",200)}}
+    if(clk("About")){AppActivity[5,number]=1 callApp(5) WindowAppPos[5,vector2]=Resolution/2 WindowListString+=" About" stoptimer("About")}
+    
+    #Setting
+    if(egpAdvInrange(vec2(-93,45),vec2(-28,55),9)){Screen:egpPos(10,vec2(-63,50)) Screen:egpColor(10,vec4(255,255,255,100)) if(Mouse1){timer("Settings",200)}}
+    if(clk("Settings")){AppActivity[1,number]=1 STGWallpaper=1 callApp(1) WindowAppPos[1,vector2]=Resolution/2 WindowListString+=" Settings" stoptimer("Settings")} }
+    
+    else{Screen:egpColor(10,vec4(0,0,0,0))}
+
+    #ArrayManager
+    if(egpInrange(21)){Screen:egpColor(21,vec(0,0,0)) if(Mouse1){timer("ArrayManager",200)}}else{Screen:egpColor(21,vec(50,50,150))}
+    if(clk("ArrayManager")){AppActivity[2,number]=1 ArrayMNew=1 ArrayMMode=1 ArrayMLine=0 callApp(2) WindowAppPos[2,vector2]=Resolution/2 WindowListString+=" ArrayM" stoptimer("ArrayManager")}
+    
+    #SoundURL Player
+    if(egpInrange(20)){Screen:egpColor(20,vec(0,0,0)) if(Mouse1){timer("SoundURLPlayer",200)}}else{Screen:egpColor(20,ROM1["Memory",array][2,vector])}
+    if(clk("SoundURLPlayer")){AppActivity[3,number]=1 callApp(3) WindowAppPos[3,vector2]=Resolution/2 WindowListString+=" SoundURL" stoptimer("SoundURLPlayer")}
+    
+    #Radar
+    if(egpInrange(23)){Screen:egpColor(23,vec(0,0,0)) if(Mouse1){timer("Radar",200)}}else{Screen:egpColor(23,vec(0,150,150))}
+    if(clk("Radar")){AppActivity[4,number]=1 RDRSize=1000 RDREntity=entity() RDRType="player" callApp(4) WindowAppPos[4,vector2]=Resolution/2 WindowListString+=" Radar" stoptimer("Radar")}
+    
+}
+
+#AppFunctions
+if(changed(WinTextEnable)&!WinTextEnable){WinText=""}
+if((changed(DialogWindow)&!DialogWindow)|(changed(DialogAppWindow)&!DialogAppWindow)){for(I=200,208){Screen:egpRemove(I)} DialogWindowAnimation=0}
+if(DialogWindow){
+    if(DialogWindow==1&dialogWindow(2,20,"You want reboot system now?")){reset()}
+    if(DialogWindow==2&dialogWindow(2,20,"You want shutdown system now?")){SystemOn=0 ScreenOpen=0 timer("egpClear",100)}  
+    if(DialogWindow==3){dialogWindow(1,20,"Battery level < 15%")} }
+
+#Apps
+
+#Settings
+if(AppActivity[1,number]){ 
+    if(!Screen:egpHasObject(50)){
+        Screen:egpBox(50,WindowAppPos[1,vector2],vec2(300,150)) Screen:egpColor(50,vec(200,200,200))
+        egpAdvBox(51,vec2(40,6.5),vec2(220,137),vec(255,255,255),50)
+        egpAdvBox(52,vec2(-110,6.5),vec2(80,137),vec(228,228,228),50)
+        egpAdvBox(56,vec2(-110,-55),vec2(80,15),ROM1["Memory",array][2,vector],50) 
+        egpAdvBlackText(57,"Settings",vec2(0,-75),20,50) Screen:egpAlign(57,1)
+        egpAdvWhiteText(58,"Wallpaper",vec2(-150,-60),20,50) Screen:egpColor(58,vec(50,50,50))
+        egpAdvWhiteText(59,"Colors",vec2(-150,-45),20,50) Screen:egpColor(59,vec(50,50,50))
+        egpAdvWhiteText(75,"Resolution",vec2(-150,-30),20,50) Screen:egpColor(75,vec(50,50,50)) }
+    
+    windowInrange(1,50)
+    if(winMouse(1)){windowMove(1,50)
+        if(egpAdvInrange(vec2(-150,-60),vec2(-70,-45),50)){STGWallpaper=1 STGColors=STGResolution=0}
+        if(egpAdvInrange(vec2(-150,-45),vec2(-70,-30),50)){STGColors=1 STGWallpaper=STGResolution=0}
+        if(egpAdvInrange(vec2(-150,-30),vec2(-70,-15),50)){STGResolution=1 STGWallpaper=STGColors=0} }
+    
+    Screen:egpColor(56,ROM1["Memory",array][2,vector])
+        if((changed(STGWallpaper)|!Screen:egpHasObject(60))&STGWallpaper){
+            for(I=60,74){Screen:egpRemove(I)}
+            Screen:egpPos(56,vec2(-110,-55))
+            Screen:egpText(60,"Choise your wallpapers",vec2(-60,-50)) Screen:egpColor(60,vec(0,0,0)) Screen:egpSize(60,20*256/Resolution:y()) Screen:egpParent(60,50)
+            egpAdvBox(61,vec2(-30,-5),vec2(40,40),vec(80,100,180),50) 
+            egpAdvBox(62,vec2(15,-5),vec2(40,40),vec(180,100,80),50) 
+            egpAdvBox(63,vec2(60,-5),vec2(40,40),vec(100,200,100),50) 
+            egpAdvBox(64,vec2(105,-5),vec2(40,40),vec(255,200,50),50) 
+            for(I=1,3){
+                Screen:egpLine(64+I,vec2(0,27+I*10),vec2(85,27+I*10))
+                Screen:egpColor(64+I,vec(50,50,50))
+                Screen:egpSize(64+I,5*256/Resolution:y())
+                Screen:egpParent(I+64,50)
+                Screen:egpBox(67+I,vec2(0,27+I*10),vec2(5,7))
+                Screen:egpColor(67+I,ROM1["Memory",array][2,vector])
+                Screen:egpParent(I+67,50) }
+            egpAdvBlackText(71,ROM1["Memory",array][1,vector]:x():toString(),vec2(90,32),15,50)
+            egpAdvBlackText(72,ROM1["Memory",array][1,vector]:y():toString(),vec2(90,42),15,50)
+            egpAdvBlackText(73,ROM1["Memory",array][1,vector]:z():toString(),vec2(90,52),15,50)
+            Screen:egpBox(74,vec2(-30,47),vec2(40,40)) Screen:egpParent(74,50) }
+        if((changed(STGColors)|!Screen:egpHasObject(60))&STGColors){
+            for(I=60,74){Screen:egpRemove(I)}
+            Screen:egpPos(56,vec2(-110,-40)) 
+            egpAdvBox(61,vec2(-30,-5),vec2(40,40),vec(150,0,0),50) 
+            egpAdvBox(62,vec2(15,-5),vec2(40,40),vec(0,150,0),50) 
+            egpAdvBox(63,vec2(60,-5),vec2(40,40),vec(0,0,150),50) 
+            egpAdvBox(64,vec2(105,-5),vec2(40,40),vec(150,150,150),50) 
+            Screen:egpText(60,"Choise your theme color",vec2(-60,-50)) Screen:egpColor(60,vec(0,0,0)) Screen:egpSize(60,20*256/Resolution:y()) Screen:egpParent(60,50)
+            for(I=1,3){
+                Screen:egpLine(64+I,vec2(0,27+I*10),vec2(85,27+I*10))
+                Screen:egpColor(64+I,vec(50,50,50))
+                Screen:egpSize(64+I,5*256/Resolution:y())
+                Screen:egpParent(I+64,50)
+                Screen:egpBox(67+I,vec2(0,27+I*10),vec2(5,7))
+                Screen:egpColor(67+I,ROM1["Memory",array][2,vector])
+                Screen:egpParent(I+67,50) }
+            egpAdvBlackText(71,ROM1["Memory",array][2,vector]:x():toString(),vec2(90,32),15,50)
+            egpAdvBlackText(72,ROM1["Memory",array][2,vector]:y():toString(),vec2(90,42),15,50)
+            egpAdvBlackText(73,ROM1["Memory",array][2,vector]:z():toString(),vec2(90,52),15,50)
+            Screen:egpBox(74,vec2(-30,47),vec2(40,40)) Screen:egpParent(74,50) }
+        if((changed(STGResolution)|!Screen:egpHasObject(60))&STGResolution){
+            for(I=60,74){Screen:egpRemove(I)}
+            Screen:egpPos(56,vec2(-110,-25))
+            egpAdvBlackText(60,"Choise your resolution",vec2(-60,-50),20,50)
+            egpAdvBox(61,vec2(-10,-50+Resolution:y()/6),Resolution/6,ROM1["Memory",array][1,vector],50)
+            egpAdvBox(62,vec2(0,Resolution:y()/12-2.5),vec2(Resolution:x()/6,5),vec(0,0,0),61)          Screen:egpColor(62,vec4(0,0,0,140))
+            egpAdvBox(63,vec2(-Resolution:x()/12+9,Resolution:y()/12-15),vec2(20,20),vec(60,60,60),61)  Screen:egpColor(63,vec4(60,60,60,150))
+            for(I=1,2){Screen:egpBoxOutline(I+63,vec2(90,20*I-35),vec2(60,15)) Screen:egpColor(I+63,vec(0,0,0)) Screen:egpParent(I+63,61)}
+            egpAdvBlackText(66,Resolution:x():toString(),vec2(-25,-5),20,64)
+            egpAdvBlackText(67,Resolution:y():toString(),vec2(-25,-5),20,65)
+        }
+        if(STGWallpaper){
+            Screen:egpPos(68,vec2(ROM1["Memory",array][1,vector]:x()/3,37))
+            Screen:egpPos(69,vec2(ROM1["Memory",array][1,vector]:y()/3,47))
+            Screen:egpPos(70,vec2(ROM1["Memory",array][1,vector]:z()/3,57))
+            Screen:egpColor(74,ROM1["Memory",array][1,vector])
+            Screen:egpText(71,ROM1["Memory",array][1,vector]:x():toString(),vec2(90,32)) 
+            Screen:egpText(72,ROM1["Memory",array][1,vector]:y():toString(),vec2(90,42)) 
+            Screen:egpText(73,ROM1["Memory",array][1,vector]:z():toString(),vec2(90,52))
+            if(winMouse(1)){ROM1["AllowWrite",number]=1
+                if(egpAdvInrange(vec2(0,35),vec2(85,40),50))     {ROM1Data[1,vector]=vec(int((Screen:egpPos(50)-CursorPos):x())*-3,ROM1["Memory",array][1,vector]:y(),ROM1["Memory",array][1,vector]:z()) }
+                if(egpAdvInrange(vec2(0,45),vec2(85,50),50))     {ROM1Data[1,vector]=vec(ROM1["Memory",array][1,vector]:x(),int((Screen:egpPos(50)-CursorPos):x())*-3,ROM1["Memory",array][1,vector]:z()) }
+                if(egpAdvInrange(vec2(0,55),vec2(85,60),50))     {ROM1Data[1,vector]=vec(ROM1["Memory",array][1,vector]:x(),ROM1["Memory",array][1,vector]:y(),int((Screen:egpPos(50)-CursorPos):x())*-3) }
+                if(egpAdvInrange(vec2(-50,-25),vec2(-10,15),50)) {ROM1Data[1,vector]=vec(80,100,180)}
+                if(egpAdvInrange(vec2(-5,-25),vec2(35,15),50))   {ROM1Data[1,vector]=vec(180,100,80)}
+                if(egpAdvInrange(vec2(40,-25),vec2(85,15),50))   {ROM1Data[1,vector]=vec(100,200,100)}
+                if(egpAdvInrange(vec2(90,-25),vec2(135,15),50))  {ROM1Data[1,vector]=vec(255,200,50)} } }
+        if(STGColors){
+            Screen:egpPos(68,vec2(ROM1["Memory",array][2,vector]:x()/3,37))
+            Screen:egpPos(69,vec2(ROM1["Memory",array][2,vector]:y()/3,47))
+            Screen:egpPos(70,vec2(ROM1["Memory",array][2,vector]:z()/3,57))
+            Screen:egpColor(74,ROM1["Memory",array][2,vector])
+            Screen:egpText(71,ROM1["Memory",array][2,vector]:x():toString(),vec2(90,32)) 
+            Screen:egpText(72,ROM1["Memory",array][2,vector]:y():toString(),vec2(90,42)) 
+            Screen:egpText(73,ROM1["Memory",array][2,vector]:z():toString(),vec2(90,52))
+            if(winMouse(1)){ROM1["AllowWrite",number]=1
+                if(egpAdvInrange(vec2(0,35),vec2(85,40),50))     {ROM1Data[2,vector]=vec(int((Screen:egpPos(50)-CursorPos):x())*-3,ROM1["Memory",array][2,vector]:y(),ROM1["Memory",array][2,vector]:z())}
+                if(egpAdvInrange(vec2(0,45),vec2(85,50),50))     {ROM1Data[2,vector]=vec(ROM1["Memory",array][2,vector]:x(),int((Screen:egpPos(50)-CursorPos):x())*-3,ROM1["Memory",array][2,vector]:z())}
+                if(egpAdvInrange(vec2(0,55),vec2(85,60),50))     {ROM1Data[2,vector]=vec(ROM1["Memory",array][2,vector]:x(),ROM1["Memory",array][2,vector]:y(),int((Screen:egpPos(50)-CursorPos):x())*-3)} 
+                if(egpAdvInrange(vec2(-50,-25),vec2(-10,15),50)) {ROM1Data[2,vector]=vec(150,0,0)}
+                if(egpAdvInrange(vec2(-5,-25),vec2(35,15),50))   {ROM1Data[2,vector]=vec(0,150,0)}
+                if(egpAdvInrange(vec2(40,-25),vec2(85,15),50))   {ROM1Data[2,vector]=vec(0,0,150)}
+                if(egpAdvInrange(vec2(90,-25),vec2(135,15),50))  {ROM1Data[2,vector]=vec(150,150,150)} } }
+        if(STGResolution){
+            if(winMouse(1)){ROM1["AllowWrite",number]=1 
+                if(egpInrangeParent(64,50)){WinTextEnable=64}
+                if(egpInrangeParent(65,50 )){WinTextEnable=65} }
+            if(Keyboard==13){ROM1["AllowWrite",number]=1}else{ROM1["AllowWrite",number]=0}
+            if(WinTextEnable==64){ROM1Data[4,vector2]=vec2(winText():toNumber(),ROM1Data[4,vector2]:y()) Screen:egpText(66,winText(),vec2(-25,-5))}
+            if(WinTextEnable==65){ROM1Data[4,vector2]=vec2(ROM1Data[4,vector2]:x(),winText():toNumber()) Screen:egpText(67,winText(),vec2(-25,-5))}
+            if(egpButton(68,vec2(115,60),vec2(50,15),"Reboot",50)){DialogAppWindow=1}
+            if(DialogAppWindow==1){if(dialogAppWindow(2,"You seriosly want reboot?",50)){reset()}}
+        }
+    
+    if(windowClose(1,53,50,"Settings")){AppActivity[1,number]=0 for(I=50,75){Screen:egpRemove(I)} callAppPlus(-1)}
+    if(CallAppEvent==1){for(I=50,75){Screen:egpRemove(I)} CallAppEvent=0}
+    }
+
+#ArrayManager
+if(AppActivity[2,number]){
+    if(!Screen:egpHasObject(80)){ 
+        ArrayMEditLine=13 ArrayMEditVecAngLine=1
+        Screen:egpBox(80,WindowAppPos[2,vector2],vec2(300,150)) Screen:egpColor(80,vec(32,64,128))
+        egpAdvBox(81,vec2(40,6.5),vec2(220,137),vec(255,255,255),80)
+        egpAdvBox(82,vec2(145,6.5),vec2(10,137),vec(0,0,0),80) Screen:egpAlpha(82,120)
+        egpAdvBox(86,vec2(-110,-55),vec2(80,15),ROM1["Memory",array][2,vector],80)
+        egpAdvBox(95,vec2(-110,20),vec2(80,15),ROM1["Memory",array][2,vector],80)
+        egpAdvWhiteText(87,"Array Manager",vec2(0,-75),20,80)   Screen:egpAlign(87,1)
+        egpAdvWhiteText(88,"New",vec2(-150,-60),20,80)
+        egpAdvWhiteText(89,"View",vec2(-150,-45),20,80)
+        egpAdvWhiteText(90,"Edit",vec2(-150,-30),20,80)
+        egpAdvWhiteText(91,"Number",vec2(-150,15),20,80)
+        egpAdvWhiteText(92,"Vector",vec2(-150,30),20,80)
+        egpAdvWhiteText(93,"Angle",vec2(-150,45),20,80)
+        egpAdvWhiteText(94,"String",vec2(-150,60),20,80)
+        egpAdvBlackText(97,"Save",vec2(-150,0),20,80)
+        egpAdvBox(98,vec2(145,-52),vec2(10,20),vec(150,150,150),80) }
+
+    windowInrange(2,80)
+    if(winMouse(2)){windowMove(2,80)
+        if(egpAdvInrange(vec2(-150,-60),vec2(-70,75),80)){
+            if(egpAdvInrange(vec2(-150,-60),vec2(-70,-45),80)){ArrayMNew=1 ArrayMView=ArrayMEdit=0}
+            if(egpAdvInrange(vec2(-150,-45),vec2(-70,-30),80)){ArrayMView=1 ArrayMNew=ArrayMEdit=0}
+            if(egpAdvInrange(vec2(-150,-30),vec2(-70,-15),80)){ArrayMEdit=1 ArrayMNew=ArrayMView=0}
+            for(I=1,4){if(egpAdvInrange(vec2(-150,I*15),vec2(-70,15+I*15),80)){ArrayMMode=I}} } }
+    if(changed(ArrayMMode)|!Screen:egpHasObject(80)){Screen:egpPos(95,vec2(-110,5+ArrayMMode*15))}
+    if(changed(ArrayMNew)&ArrayMNew){ROM2Data:clear() Screen:egpAlpha(97,255)}
+    if(changed(ArrayMEdit)&ArrayMEdit){ROM2Data=ROM2["Memory",array] Screen:egpAlpha(97,255)}
+    if(ArrayMView){
+        Screen:egpPos(86,vec2(-110,-40)) Screen:egpColor(86,ROM1["Memory",array][2,vector])
+        #Read Array
+        if(clk("1")){
+            if(ArrayMMode==1){for(I=1,12){egpAdvBlackText(I+98,(I+ArrayMLine):toString()+". "+ROM2["Memory",array][I+ArrayMLine,number]:toString(),vec2(-60,I*10-65),20,80)}}
+            if(ArrayMMode==2){for(I=1,12){egpAdvBlackText(I+98,(I+ArrayMLine):toString()+". "+ROM2["Memory",array][I+ArrayMLine,vector]:toString(),vec2(-60,I*10-65),20,80)}}
+            if(ArrayMMode==3){for(I=1,12){egpAdvBlackText(I+98,(I+ArrayMLine):toString()+". "+ROM2["Memory",array][I+ArrayMLine,angle]:toString(),vec2(-60,I*10-65),20,80)}}
+            if(ArrayMMode==4){for(I=1,12){egpAdvBlackText(I+98,(I+ArrayMLine):toString()+". "+ROM2["Memory",array][I+ArrayMLine,string],vec2(-60,I*10-65),20,80)}} }
+        Screen:egpPos(98,vec2(145,ArrayMLine/ROM2["Memory",array]:count()*120-52)) #Scroll Array
+        if(inrange(CursorPos,Screen:egpPos(80)+vec2(140,-52),Screen:egpPos(80)+vec2(150,66))&winMouse(2)){ArrayMLine=int((CursorPos:y()-Screen:egpPos(80):y()+52)*ROM2["Memory",array]:count()/120)}
+        Screen:egpAlpha(97,0)
+        }
+    if(ArrayMEdit){Screen:egpPos(86,vec2(-110,-25))}
+    if(ArrayMNew){Screen:egpPos(86,vec2(-110,-55))}
+    if(ArrayMEdit|ArrayMNew){
+        #Read Array
+        if(clk("1")){
+            if(ArrayMMode==1){for(I=1,12){egpAdvBlackText(I+98,(I+ArrayMLine):toString()+". "+ROM2Data[I+ArrayMLine,number]:toString(),vec2(-60,I*10-65),20,80)}} #ArrayMMode 1 = Number
+            if(ArrayMMode==2){for(I=1,12){egpAdvBlackText(I+98,(I+ArrayMLine):toString()+". "+ROM2Data[I+ArrayMLine,vector]:toString(),vec2(-60,I*10-65),20,80)}} #ArrayMMode 2 = Vector
+            if(ArrayMMode==3){for(I=1,12){egpAdvBlackText(I+98,(I+ArrayMLine):toString()+". "+ROM2Data[I+ArrayMLine,angle]:toString(),vec2(-60,I*10-65),20,80)}} #ArrayMMode 3 = Angle
+            if(ArrayMMode==4){for(I=1,12){egpAdvBlackText(I+98,(I+ArrayMLine):toString()+". "+ROM2Data[I+ArrayMLine,string],vec2(-60,I*10-65),20,80)}} #ArrayMMode 4 = String
+            #Enter Button
+            if(Keyboard==13){
+                if((ArrayMMode==2|ArrayMMode==3))  {ArrayMEditVecAngLine++}
+                if((ArrayMMode==1|ArrayMMode==4))  {Screen:egpColor(98+ArrayMEditLine,vec(255,255,255)) ArrayMEditLine=13 WinText=""} }
+            if(ArrayMMode==2&ArrayMEditVecAngLine==4){ROM2Data[ArrayMLine+ArrayMEditLine,vector]=ArrayMEditVector Screen:egpColor(98+ArrayMEditLine,vec(255,255,255)) ArrayMEditLine=13 ArrayMEditVecAngLine=1 ArrayMEditVector=vec(0,0,0)}
+            if(ArrayMMode==3&ArrayMEditVecAngLine==4){ROM2Data[ArrayMLine+ArrayMEditLine,angle]=ArrayMEditAngle Screen:egpColor(98+ArrayMEditLine,vec(255,255,255)) ArrayMEditLine=13 ArrayMEditVecAngLine=1 ArrayMEditAngle=ang(0,0,0)}
+        }
+        #Write edit line
+        if(ArrayMMode==1){
+            ROM2Data[ArrayMLine+ArrayMEditLine,number]=winText():toNumber()
+            Screen:egpText(98+ArrayMEditLine,(ArrayMEditLine+ArrayMLine):toString()+". "+WinText,vec2(-60,ArrayMEditLine*10-65))}
+        if(ArrayMMode==2){
+            if(ArrayMEditVecAngLine==1){ArrayMEditVector=vec(winText():toNumber(),ArrayMEditVector:y(),ArrayMEditVector:z())}
+            if(ArrayMEditVecAngLine==2){ArrayMEditVector=vec(ArrayMEditVector:x(),winText():toNumber(),ArrayMEditVector:z())}
+            if(ArrayMEditVecAngLine==3){ArrayMEditVector=vec(ArrayMEditVector:x(),ArrayMEditVector:y(),winText():toNumber())}
+            Screen:egpText(98+ArrayMEditLine,(ArrayMEditLine+ArrayMLine):toString()+". "+ArrayMEditVector:toString(),vec2(-60,ArrayMEditLine*10-65)) }
+        if(ArrayMMode==3){
+            if(ArrayMEditVecAngLine==1){ArrayMEditAngle=ang(winText():toNumber(),ArrayMEditAngle:yaw(),ArrayMEditAngle:roll())}
+            if(ArrayMEditVecAngLine==2){ArrayMEditAngle=ang(ArrayMEditAngle:pitch(),winText():toNumber(),ArrayMEditAngle:roll())}
+            if(ArrayMEditVecAngLine==3){ArrayMEditAngle=ang(ArrayMEditAngle:pitch(),ArrayMEditAngle:yaw(),winText():toNumber())}
+            Screen:egpText(98+ArrayMEditLine,(ArrayMEditLine+ArrayMLine):toString()+". "+ArrayMEditAngle:toString(),vec2(-60,ArrayMEditLine*10-65)) }
+        if(ArrayMMode==4){
+            ROM2Data[ArrayMLine+ArrayMEditLine,string]=winText()
+            Screen:egpText(98+ArrayMEditLine,(ArrayMEditLine+ArrayMLine):toString()+". "+WinText,vec2(-60,ArrayMEditLine*10-65))}
+        if(changed(ArrayMEditVecAngLine)|changed(ArrayMEditLine)){WinText=""}
+        #AllowWrite
+        if(egpAdvInrange(vec2(-150,0),vec2(-70,15),80)){ROM2["AllowWrite",number]=winMouse(2) Screen:egpColor(97,vec(255,255,255))}else{Screen:egpColor(97,vec(150,150,150))}
+        #Choise Line
+        if(winMouse(2)){
+            Screen:egpPos(98,vec2(145,ArrayMLine/ROM2Data:count()*120-52)) #Scroll Array
+            if(egpAdvInrange(vec2(140,-52),vec2(150,33),80)){ArrayMLine=int((CursorPos:y()-Screen:egpPos(80):y()+52)*ROM2Data:count()/120)}
+            for(I=1,12){if(egpAdvInrange(vec2(-70,-65+I*10),vec2(140,-55+I*10),80)){ArrayMEditLine=I}}
+            Screen:egpColor(98+ArrayMEditLine,vec(0,0,0)) }
+        }
+    if(changed(ArrayMNew)|changed(ArrayMView)|changed(ArrayMEdit)){for(I=99,110){Screen:egpRemove(I)}}
+    
+    if(windowClose(2,83,80,"ArrayM")){for(I=80,110){Screen:egpRemove(I)} AppActivity[2,number]=0 ArrayMNew=ArrayMView=ArrayMEdit=0 callAppPlus(-1)}
+    if(CallAppEvent==2){for(I=80,115){Screen:egpRemove(I)} CallAppEvent=0}
+}
+
+#SoundUrlPlayer
+if(AppActivity[3,number]){
+    if(!Screen:egpHasObject(115)){
+        Screen:egpBox(115,WindowAppPos[3,vector2],vec2(300,40)) Screen:egpColor(115,ROM1["Memory",array][2,vector])
+        Screen:egpBox(116,vec2(18,9),vec2(260,18)) 
+        Screen:egpTriangle(117,vec2(-142,-10),vec2(-142,15),vec2(-122,2.5)) Screen:egpColor(117,vec(0,0,0))
+        egpAdvBlackText(118,"SoundUrlPlayer",vec2(0,-15),20,115) Screen:egpAlign(118,1)
+        Screen:egpText(119,SURLShowURL,vec2(-110,4))
+        Screen:egpBox(123,vec2(-138,2.5),vec2(8,25)) 
+        Screen:egpBox(124,vec2(-126,2.5),vec2(8,25))
+        for(I=123,124){Screen:egpColor(I,vec4(0,0,0,0))}
+        for(I=116,125){Screen:egpParent(I,115)} }
+
+    windowInrange(3,115)
+    if(winMouse(3)){windowMove(3,115) 
+        if(clk("1")&egpAdvInrange(vec2(-142,-10),vec2(-122,15),115)){SURLPlay=!SURLPlay}
+        if(egpInrange(116)){WinTextEnable=116} }
+    if(egpAdvInrange(vec2(-142,-10),vec2(-122,15),115)){if(SURLPlay){for(I=123,124){Screen:egpColor(I,vec(255,255,255))}}else{Screen:egpColor(117,vec(255,255,255))}}
+    else{if(SURLPlay){for(I=123,124){Screen:egpColor(I,vec(0,0,0))}}else{Screen:egpColor(117,vec(0,0,0))}}
+    
+    if(WinTextEnable==116){SURLURL=winText()}
+    SURLURL=winChat("SURL","url")
+    
+    if(SURLURL:length()>28){SURLLine=SURLURL:length()-28}
+    for(I=1,28){SURLShowURL+=SURLURL[I+SURLLine]} egpAdvBlackText(119,SURLShowURL,vec2(-110,4),20,155) SURLShowURL=""
+    
+    if(SURLPlay){DialogAppWindow=115 SURLPlay=0}
+    if(DialogAppWindow==115){if(dialogAppWindow(2,"Print instructions?",115)){
+        print("If you have E2Power:
+        1. Decoment 491-493 lines
+        2. Coment (Delete) 479-485 line
+        3. Apply changes to E2
+If you have Stream core, you can change 484-489 lines.") DialogAppWindow=0}}
+    
+    #if(changed(SURLPlay)){
+    #    if(SURLPlay){soundURLload("1",SURLURL,1,0,entity():isConstrainedTo()) Screen:egpAlpha(117,0) for(I=123,124){Screen:egpAlpha(I,255)}}
+    #    else{soundURLpause("1") Screen:egpAlpha(117,255) for(I=123,124){Screen:egpAlpha(I,0)}}}  
+    
+    if(windowClose(3,120,115,"SoundURL")){for(I=115,125){Screen:egpRemove(I)} AppActivity[3,number]=0 callAppPlus(-1)}
+    if(CallAppEvent==3){for(I=115,125){Screen:egpRemove(I)} CallAppEvent=0}
+}
+
+#Radar
+if(AppActivity[4,number]){
+    if(!Screen:egpHasObject(130)){GPS["Type",string]=RDRType GPS["Entity",entity]=RDREntity GPS["Size",number]=RDRSize
+        Screen:egpBox(130,WindowAppPos[4,vector2],vec2(250,150)) Screen:egpColor(130,vec(0,150,150))
+        egpAdvWhiteText(134,"Radar [Beta]",vec2(0,-75),20,130) Screen:egpAlign(134,1)
+        egpAdvBox(135,vec2(50,6.5),vec2(150,137),vec(0,0,0),130)
+        for(I=1,2){
+            egpAdvBox(I+135,vec2(-75,20*I-72),vec2(90,15),vec(255,255,255),130)
+            Screen:egpBoxOutline(I+137,vec2(0,0),vec2(90,15)) Screen:egpColor(I+137,vec(0,0,0)) Screen:egpParent(I+137,I+135) }
+        egpAdvBlackText(140,RDRSize:toString(),vec2(-40,-5),20,136)
+        egpAdvBlackText(141,RDRType,vec2(-40,-5),20,137) }
+    
+    windowInrange(4,130)
+    if(winMouse(4)){windowMove(4,130)}
+    
+    #Render targets
+    if(changed(GPS["Targets",array]:count())|!Screen:egpHasObject(142)){
+        for(I=1,GPS["Targets",array]:count()){
+            egpAdvWhiteText(I+142,"",vec2(0,10),10,135) } }
+    
+    for(I=1,GPS["Targets",array]:count()){
+        Screen:egpText(I+142,"'"+int(RDREntity:pos():distance(GPS["Targets",array][I,entity]:pos())):toString()+"  "+GPS["Targets",array][I,entity]:name(),-vec2(sin(-RDREntity:bearing(GPS["Targets",array][I,entity]:pos()))*RDREntity:pos():distance(GPS["Targets",array][I,entity]:pos()),cos(-RDREntity:bearing(GPS["Targets",array][I,entity]:pos()))*RDREntity:pos():distance(GPS["Targets",array][I,entity]:pos()))/RDRSize*70) }
+    
+    if(winMouse(4)){
+        if(egpInrange(136)){WinTextEnable=136}
+        if(egpInrange(137)){WinTextEnable=137} }
+    
+    if(changed(RDRType)|changed(RDRSize)){GPS["Type",string]=RDRType GPS["Entity",entity]=RDREntity GPS["Size",number]=RDRSize}
+    if(clk("2")){for(I=1,20-GPS["Targets",array]:count()){Screen:egpRemove((20-I)+142)}}
+    
+    if(WinTextEnable==136){RDRSize=winText():toNumber() Screen:egpText(140,WinText,vec2(-40,-5))}
+    if(WinTextEnable==137){RDRType=winText() Screen:egpText(141,WinText,vec2(-40,-5))}
+    
+    if(windowClose(4,131,130,"Radar")){for(I=115,180){Screen:egpRemove(I)} AppActivity[4,number]=0 callAppPlus(-1)}
+    if(CallAppEvent==4){for(I=130,175){Screen:egpRemove(I)} CallAppEvent=0}
+}
+
+#About
+if(AppActivity[5,number]){
+    if(!Screen:egpHasObject(180)){
+        Screen:egpBox(180,WindowAppPos[5,vector2],vec2(302,152)) Screen:egpColor(180,vec(128,32,64))
+        egpAdvWhiteText(181,"About",vec2(0,-75),20,180) Screen:egpAlign(181,1)
+        egpAdvWhiteText(182,"Creator: scaled.",vec2(-140,-55),20,180)
+        egpAdvWhiteText(189,"SteamID: STEAM_0:1:52598362",vec2(-140,-45),20,180)
+        egpAdvWhiteText(190,"Version: Windows 10.2 update 9",vec2(-140,-35),20,180)
+        egpAdvWhiteText(191,"API Version: 1.1",vec2(-140,-25),20,180)
+        egpAdvWhiteText(192,"Ops use: "+ops():toString(),vec2(-140,-15),20,180)
+        egpAdvWhiteText(193,"Battery level: "+BatteryLevel:toString(),vec2(-140,-5),20,180)
+        egpAdvWhiteText(194,"Resolution: "+Resolution:x():toString()+"x"+Resolution:y():toString(),vec2(-140,5),20,180)
+        egpAdvWhiteText(195,"Count of installed apps: "+WindowPos:count():toString(),vec2(-140,15),20,180) }
+    
+    windowInrange(5,180)
+    if(winMouse(5)){windowMove(5,180)}
+    
+    Screen:egpText(192,"Ops use: "+ops():toString(),vec2(-140,-15))
+    Screen:egpText(193,"Battery level: "+(int(BatteryLevel*10^6)/10^6):toString(),vec2(-140,-5))
+    
+    if(egpButton(186,vec2(115,60),vec2(50,15),"Update",180)){DialogAppWindow=186}
+    if(DialogAppWindow==186){if(dialogAppWindow(2,"Print link?",180)){print("http://www.wiremod.com/forum/finished-contraptions/34849-windows-10-e2.html#post289837") DialogAppWindow=0}}
+    
+    if(windowClose(5,183,180,"About")){for(I=180,195){Screen:egpRemove(I)} AppActivity[5,number]=0 callAppPlus(-1)}
+    if(CallAppEvent==5){for(I=180,195){Screen:egpRemove(I)} CallAppEvent=0}
+}
+
+#battery
+if(clk("1")){
+    BatteryLevel+=(Energy-ops())/1000000
+    if(int(BatteryLevel*100)/100==16){if(!Energy){DialogWindow=3}}
+    if(BatteryLevel>101) {Energy=0 BatteryLevel=100.9}
+        if(Energy){TimerClk++ Screen:egpColor(41,vec(sin(TimerClk*5)*127+128,sin(TimerClk*5)*127+128,sin(TimerClk*5)*127+128))}
+        if(changed(Energy)&!Energy){Screen:egpColor(40,vec(255,255,255))} }
+if(clk("3"))             {ROM1["AllowWrite",number]=1 ROM1Data[3,number]=BatteryLevel} 
+if(ops()>9500)           {Power=500 if(ops()>9600){Power=2000}}
+
+}else{Power=2000 BatteryLevel+=Energy/1000000 if((clk("2")&find():keyUse()&find():aimEntity()==Screen:entity())|OnButton){reset()}}
+
+if(clk("2")){Energy=EnergyIn["voltage",number]*EnergyIn["amperage",number]*130
+    if(BatteryLevel<=1){
+        if(Energy>1000)            {ROM1["AllowWrite",number]=1 ROM1Data[3,number]=1.1 reset()} 
+        if(changed(BatteryLevel))  {Screen:egpClear() SystemOn=0 print("Low battery! Please, connect powerbank in Energy input.")} } }
+if(clk("egpClear")) {Screen:egpClear() stoptimer("egpClear")}
+if(first())         {Screen:egpResolution(vec2(0,0),Resolution)}

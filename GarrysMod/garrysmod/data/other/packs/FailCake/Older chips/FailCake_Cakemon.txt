@@ -1,0 +1,4450 @@
+@name FailCake Cakemon
+# Main Vars
+@persist [E O]:entity [E2Settings GlobalVars]:table
+@persist [CAKEMON_DATA CAKEMON_DATA_ORIGINAL CAKEMON_INDXBYNAME CAKEMON_TYPES CAKEMON_STATUS CAKEMON_ATCK CAKEMON_ATCKINDXBYNAME CAKEMON_SOUNDEFFECT]:table
+@persist [PLY1_CAKEMONS PLY2_CAKEMONS SeatData PLY_ANIMS_DATA]:table
+# Battle System
+@persist [PLYS_BATTLECAKEMON CURRENT_TRAINER_TURN]:table
+# Holo System
+@persist [CAKEMON_HOLO_BATTLE CAKEMON_HOLO_CACHE CAKEMON_HOLOS CAKEMON_HOLO_ANIMDATA]:table
+# Queue System
+@persist QUEUE_ENABLED [CAKEMON_SPAWN_QUEUE CAKEMON_QUEUE_LASTUSED CAKEMON_QUEUE]:table QUEUE_INDEX CAKEMON_QUEUE_SET
+# Other Vars 
+@persist HOLO_INDEX GLOBAL_COUNTER [CAMERA_EVENTS]:table
+@trigger all
+
+########################
+## FUNCTIONS          ##
+########################
+if(first() || duped()){
+    
+    #################
+    ### UTILITIES ###
+    #################  
+    
+    function void announceChairs(Deb:string){
+        E2Settings["CHAIRS",array][1,entity]:printColorDriver(vec(255,155,0),"[",vec(255,0,0),"Battle",vec(255,155,0),"] ",vec(255,255,255),Deb)
+        E2Settings["CHAIRS",array][2,entity]:printColorDriver(vec(255,155,0),"[",vec(255,0,0),"Battle",vec(255,155,0),"] ",vec(255,255,255),Deb)    
+    }
+    
+    function void announceChair(Deb:string,Driver:entity){
+        Driver:printColorDriver(vec(255,155,0),"[",vec(255,0,0),"Battle",vec(255,155,0),"] ",vec(255,255,255),Deb)
+    }
+    
+    function void onDebug(Deb:string){
+        printColor(vec(255,155,0),"[DEBUG] ",vec(255,255,255),Deb)    
+    }
+    
+    function void onInfo(Ibfo:string){
+        printColor(vec(255,155,0),"[Info] ",vec(255,255,255),Ibfo)    
+    }
+    
+    function void onError(Err:string,Beep:number){
+        
+        if(Beep){
+            E:soundPlay(9,2,"replay/cameracontrolerror.wav")
+            E:soundPlay(10,3,"common/bugreporter_failed.wav")
+        }
+        
+        printColor(vec(255,0,0),"[Error] ",vec(255,255,255),Err)     
+    }
+
+    function table insertInTable(Tbl:table,Ori:table){
+    
+        local TEMP = Ori
+        TEMP:pushTable(Tbl)
+        return TEMP    
+        
+    }
+    
+    function string prettyCountText(Txt:string,Count:number){
+        ## I dont wanna use loops.
+        local FT = "          " # 10 Spaces.
+        FT = FT:left(abs(Txt:length() - Count))
+        return FT + Txt
+        
+    }
+    
+    function vector html2Vector(Data:string){
+        local Cl = Data:explode("=")
+        local V1 = Cl[1,string]:toNumber()
+        local V2 = Cl[2,string]:toNumber()
+        local V3 = Cl[3,string]:toNumber()
+        
+        return vec(V1,V2,V3)
+    }
+    
+    function angle html2Angle(Data:string){
+        local Cl = Data:explode("=")
+        local V1 = Cl[1,string]:toNumber()
+        local V2 = Cl[2,string]:toNumber()
+        local V3 = Cl[3,string]:toNumber()
+        
+        return ang(V1,V2,V3)
+    }
+    
+    function number array:isSteamIDinArray(ID:string){
+        local I = 1
+        while(perf()){
+            if(I > This:count()){ return 0 }
+            if(This[I,string]:trim() == ID){ return 1 }
+            I++
+        }
+    }
+    
+    ############
+    ### MATH ###
+    ############    
+    # 1 = Bug
+    # 2 = Dragon
+    # 3 = Ice
+    # 4 = Fighting
+    # 5 = Fire
+    # 6 = Flying
+    # 7 = Grass
+    # 8 = Ghost
+    # 9 = Ground
+    # 10 = Electric
+    # 11 = Normal
+    # 12 = Psychic
+    # 13 = Rock
+    # 14 = Water
+    # 15 = Poison
+    
+    function number getIndexByName(Name:string){
+        return CAKEMON_INDXBYNAME[Name:lower(),number]  
+    }
+    
+    function table getTypeByID(ID:number){
+        return CAKEMON_TYPES[ID,table]    
+    }
+    
+    function string getTypeName(Type:number){
+        if(Type == 1){ return "Bug" }
+        if(Type == 2){ return "Dragon" }  
+        if(Type == 3){ return "Ice" }  
+        if(Type == 4){ return "Fighting" }  
+        if(Type == 5){ return "Fire" }  
+        if(Type == 6){ return "Flying" }  
+        if(Type == 7){ return "Grass" }  
+        if(Type == 8){ return "Ghost" }  
+        if(Type == 9){ return "Ground" }  
+        if(Type == 10){ return "Electric" }  
+        if(Type == 11){ return "Normal" }  
+        if(Type == 12){ return "Psychic" }  
+        if(Type == 13){ return "Rock" }  
+        if(Type == 14){ return "Water" }  
+        if(Type == 15){ return "Poison" }  
+    }
+
+    
+    function number calculateTYPE(T:number,D:number){
+        
+        # 0 = No dmg
+        # 0.5 = Not very effective
+        # 1 = normal
+        # 2 = very effective
+        
+        # Normal
+        if(T == 11 && D == 13){ return 0.5 }
+        if(T == 11 && D == 8){ return 0 }
+        
+        # Fire
+        if(T == 5 && D == 5){ return 0.5 }
+        if(T == 5 && D == 14){ return 0.5 }
+        if(T == 5 && D == 13){ return 0.5 }
+        if(T == 5 && D == 2){ return 0.5 }
+        if(T == 5 && D == 7){ return 2 }
+        if(T == 5 && D == 3){ return 2 }
+        if(T == 5 && D == 1){ return 2 }
+        
+        # Water
+        if(T == 14 && D == 5){ return 2 }
+        if(T == 14 && D == 14){ return 0.5 }
+        if(T == 14 && D == 7){ return 0.5 }
+        if(T == 14 && D == 9){ return 2 }
+        if(T == 14 && D == 13){ return 2 }
+        if(T == 14 && D == 2){ return 0.5 }
+        
+        # Electric
+        if(T == 10 && D == 14){ return 2 }
+        if(T == 10 && D == 10){ return 0.5 }
+        if(T == 10 && D == 7){ return 0.5 }
+        if(T == 10 && D == 9){ return 0 }
+        if(T == 10 && D == 6){ return 2 }
+        if(T == 10 && D == 2){ return 0.5 }
+        
+        # Grass
+        if(T == 7 && D == 5){ return 0.5 }
+        if(T == 7 && D == 14){ return 2 }
+        if(T == 7 && D == 7){ return 0.5 }
+        if(T == 7 && D == 15){ return 0.5 }
+        if(T == 7 && D == 9){ return 2 }
+        if(T == 7 && D == 6){ return 0.5 }
+        if(T == 7 && D == 1){ return 0.5 }
+        if(T == 7 && D == 13){ return 2 }
+        if(T == 7 && D == 2){ return 0.5 }
+        
+        # Ice
+        if(T == 3 && D == 14){ return 0.5 }
+        if(T == 3 && D == 7){ return 2 }
+        if(T == 3 && D == 3){ return 0.5 }
+        if(T == 3 && D == 9){ return 2 }
+        if(T == 3 && D == 6){ return 2 }
+        if(T == 3 && D == 2){ return 2 }
+        
+        # Fighting
+        if(T == 4 && D == 11){ return 2 }
+        if(T == 4 && D == 3){ return 2 }
+        if(T == 4 && D == 15){ return 0.5 }
+        if(T == 4 && D == 6){ return 0.5 }
+        if(T == 4 && D == 12){ return 0.5 }
+        if(T == 4 && D == 1){ return 0.5 }
+        if(T == 4 && D == 13){ return 2 }
+        if(T == 4 && D == 8){ return 0 }
+        
+        # Poison
+        if(T == 15 && D == 7){ return 2 }
+        if(T == 15 && D == 15){ return 0.5 }
+        if(T == 15 && D == 9){ return 0.5 }
+        if(T == 15 && D == 1){ return 2 }
+        if(T == 15 && D == 13){ return 0.5 }
+        if(T == 15 && D == 8){ return 0.5 }
+
+        # Ground
+        if(T == 9 && D == 5){ return 2 }
+        if(T == 9 && D == 10){ return 2 }
+        if(T == 9 && D == 7){ return 0.5 }
+        if(T == 9 && D == 15){ return 2 }
+        if(T == 9 && D == 6){ return 0 }
+        if(T == 9 && D == 1){ return 0.5 }
+        if(T == 9 && D == 13){ return 2 }
+      
+        # Fly
+        if(T == 6 && D == 10){ return 0.5 }
+        if(T == 6 && D == 7){ return 2 }
+        if(T == 6 && D == 4){ return 2 }
+        if(T == 6 && D == 1){ return 2 }
+        if(T == 6 && D == 13){ return 0.5 }
+        
+        # Psychic
+        if(T == 12 && D == 4){ return 2 }
+        if(T == 12 && D == 15){ return 2 }
+        if(T == 12 && D == 12){ return 0.5 }
+        
+        # Bug
+        if(T == 1 && D == 5){ return 0.5 }
+        if(T == 1 && D == 7){ return 2 }
+        if(T == 1 && D == 4){ return 0.5 }
+        if(T == 1 && D == 15){ return 2 }
+        if(T == 1 && D == 6){ return 0.5 }
+        if(T == 1 && D == 12){ return 2 }
+        
+        # Rock
+        if(T == 13 && D == 5){ return 2 }
+        if(T == 13 && D == 3){ return 2 }
+        if(T == 13 && D == 4){ return 0.5 }
+        if(T == 13 && D == 9){ return 0.5 }
+        if(T == 13 && D == 6){ return 2 }
+        if(T == 13 && D == 1){ return 2 }
+        
+        # GHOST
+        if(T == 8 && D == 11){ return 0 }
+        if(T == 8 && D == 12){ return 0 }
+        if(T == 8 && D == 8){ return 2 }
+        
+        # DRAGON
+        if(T == 2 && D == 2){ return 2 }
+        
+        return 1
+        
+    }
+    
+    function number containsType(AttackerType:array,Type:number){
+        
+        if(AttackerType[1,string]:toNumber() == Type || AttackerType[2,string]:toNumber() == Type ){
+            return 1
+        }
+        
+        return 0
+    }
+
+    function number calculateSTAB(AttackerType:array,AttackType:number){
+        if(AttackerType[1,string]:toNumber() == AttackType || AttackerType[2,string]:toNumber() == AttackType ){
+            return 1.5   
+        }else{
+            return 1
+        }
+    }
+    
+    #table(CakemonDT[2,string],CakemonDT[3,number],CakemonDT[3,number],array(0,0),1,CakemonDT[7,table],ACC,EVASION) - Check : http://bulbapedia.bulbagarden.net/wiki/Statistic
+    function number calculateAccuracy(AttackData:table,AttackerBATTLESTATS:table,DefenderBATTLESTATS:table){
+        local AtckACC = AttackData[5,number] / 100
+        local AttackerACC = AttackerBATTLESTATS[7,number] / 100
+        local DefenderEVASION = DefenderBATTLESTATS[8,number] / 100
+        
+        return AtckACC * (AttackerACC / DefenderEVASION)  
+    }
+    
+    # Based on http://www.dragonflycave.com/statstages.aspx
+    function number getStageMultiplier(Stage:number){
+ 
+        if(Stage == -6){
+            return 0.25
+        }elseif(Stage == -5){
+            return 0.28
+        }elseif(Stage == -4){
+            return 0.33
+        }elseif(Stage == -3){
+            return 0.40
+        }elseif(Stage == -2){
+            return 0.50
+        }elseif(Stage == -1){
+            return 0.66
+        }elseif(Stage == 0){
+            return 1
+        }elseif(Stage == 1){
+            return 1.5
+        }elseif(Stage == 2){
+            return 2
+        }elseif(Stage == 3){
+            return 2.5
+        }elseif(Stage == 4){
+            return 3
+        }elseif(Stage == 5){
+            return 3.5
+        }elseif(Stage == 6){
+            return 4
+        }
+        
+        return 0
+        
+    }
+
+    # CAKEMON_DATA:pushTable(table(Type,Name,calculateHP(HP),calculateOtherStats(ATCK),calculateOtherStats(DEF),calculateOtherStats(SPEED),FinalAttack))
+    # table(Name,Power,Type,SpecialMove,Acc)
+    #  ## NameID,InitialHP,HP,CurrentSTAT(array),Alive,ACC,EVASION,AttackSTAGE,DefenseSTAGE
+    function table calculateDMG(AttackerSTATS:table,DefenderSTATS:table,AttackData:table,AttackerBATTLESTATS:table,DefenderBATTLESTATS:table){
+        
+        local Level =  E2Settings["LEVEL",number]
+        
+        local Attack = AttackData[2,number]
+        local AttackPower = AttackerSTATS[4,number] * getStageMultiplier(AttackerBATTLESTATS[9,number])
+        local DefenseStat = DefenderSTATS[5,number] * getStageMultiplier(DefenderBATTLESTATS[10,number])
+        
+        local STAB = calculateSTAB(AttackerSTATS[1,array],AttackData[3,number])
+        local DM_1 = DefenderSTATS[1,array][1,string]:toNumber()
+        local DM_2 = DefenderSTATS[1,array][2,string]:toNumber()
+        
+        local TYPEDMG_1 = calculateTYPE(AttackData[3,number],DM_1)
+        local TYPEDMG_2 = calculateTYPE(AttackData[3,number],DM_2)
+        local TYPEDMG = TYPEDMG_1
+        
+        if(DM_2 != 0){
+            if(TYPEDMG_2 < TYPEDMG_1){
+              TYPEDMG = TYPEDMG_2   
+            }
+        }
+        
+        local RandomNumber = random(0.85,1)        
+        local FDamage = (((2*Level+10)/250) * (AttackPower / DefenseStat) * Attack + 2) * STAB * TYPEDMG * RandomNumber
+        
+        return table(round(FDamage),TYPEDMG)
+    }
+    
+    function number containsAttackSTAT(DefSTATS:table,AttackID:number){
+        if(DefSTATS[1,table][1,number] == AttackID || DefSTATS[2,table][1,number] == AttackID){
+            return 1   
+        }
+        return 0
+    }
+    
+    function number setAttackSTAT(DefenderSTATS:table,STATID:number,STATCount:number){
+        
+        local SPOT_1 = DefenderSTATS[4,table][1,table][1,number]
+        local SPOT_2 = DefenderSTATS[4,table][2,table][1,number]
+        
+        if(SPOT_1 == 0){
+            DefenderSTATS[4,table][1,table] = table(STATID,STATCount)
+            return 1
+        }else{
+            
+            if(SPOT_2 == 0){
+                DefenderSTATS[4,table][2,table] = table(STATID,STATCount)
+                return 1
+            }
+        }
+        
+        return -1
+    }
+    
+    # NameID,InitialHP,HP,CurrentSTAT(array),Alive,AttackBase,ACC,EVASION,AttackSTAGE,DefenseSTAGE,TYPE
+    function number executeSpecialATTACK(AttackerSTATS:table,DefenderSTATS:table,AttackData:table){
+        
+        local SpecialTYPE = AttackData[4,number]
+        local AttackerST = AttackerSTATS[4,table]
+        local DefenderST = DefenderSTATS[4,table]
+        local YAY = 0
+        
+        if(SpecialTYPE == 1 && containsType(DefenderSTATS[11,array],5) == 0){ # BURN (Fire cakemons are immune)
+            if(containsAttackSTAT(DefenderST,SpecialTYPE) == 0){
+                if(randint(1,100) < 30){ # 30% chance of inflicting burn
+                    YAY = setAttackSTAT(DefenderSTATS,SpecialTYPE,randint(3,5))
+                    announceChairs(DefenderSTATS[1,string] + " got burnt!")  
+                }
+            }else{
+                announceChairs(DefenderSTATS[1,string] + " is already burning!")   
+            }
+        }elseif(SpecialTYPE == 2 && containsType(DefenderSTATS[11,array],15) == 0){ # POISON (Poison cakemons are immune)
+            if(containsAttackSTAT(DefenderST,SpecialTYPE) == 0){
+                #if(randint(1,100) < 30){ # 30% chance of inflicting poison
+                    YAY = setAttackSTAT(DefenderSTATS,SpecialTYPE,randint(3,5))
+                    announceChairs(DefenderSTATS[1,string] + " got poisoned!")  
+                #}
+            }else{
+                announceChairs(DefenderSTATS[1,string] + " is already poisoned!")   
+            }
+        }elseif(SpecialTYPE == 3){ # PARALIZED
+            if(containsAttackSTAT(DefenderST,SpecialTYPE) == 0){
+                if(randint(1,100) < 80){ # 80% chance of inflicting paralized
+                    YAY = setAttackSTAT(DefenderSTATS,SpecialTYPE,randint(4,7))
+                    announceChairs(DefenderSTATS[1,string] + " got paralized")  
+                }
+            }else{
+                announceChairs(DefenderSTATS[1,string] + " is already paralized!")   
+            }
+        }elseif(SpecialTYPE == 4){ # SLEEP
+            if(containsAttackSTAT(DefenderST,SpecialTYPE) == 0){
+                if(randint(1,100) < 50){
+                    YAY = setAttackSTAT(DefenderSTATS,SpecialTYPE,randint(1,3))
+                    announceChairs(DefenderSTATS[1,string] + " is sleeping!")  
+                }
+            }else{
+                announceChairs(DefenderSTATS[1,string] + " is already sleeping!")   
+            }
+        }elseif(SpecialTYPE == 5){ # CONFUSED
+            if(containsAttackSTAT(DefenderST,SpecialTYPE) == 0){
+                YAY = setAttackSTAT(DefenderSTATS,SpecialTYPE,randint(1,4))
+                announceChairs(DefenderSTATS[1,string] + " got confused!")  
+            }else{
+                announceChairs(DefenderSTATS[1,string] + " is already confused!")   
+            }
+        }elseif(SpecialTYPE == 6){ # Def Up
+            if(AttackerSTATS[10,number] < 6){
+                AttackerSTATS[10,number] = AttackerSTATS[10,number] + 1
+                announceChairs(AttackerSTATS[1,string] + "'s Defense rose!")   
+            }else{
+                announceChairs(AttackerSTATS[1,string] + "'s Defense won't go higher/lower!") 
+            }   
+        }elseif(SpecialTYPE == 7){ #Def Down (enemy)
+            if(DefenderSTATS[10,number] > -6){
+                DefenderSTATS[10,number] = DefenderSTATS[10,number] - 1
+                announceChairs(DefenderSTATS[1,string] + "'s Defense fell!")   
+            }else{
+                announceChairs(DefenderSTATS[1,string] + "'s Defense won't go higher/lower!") 
+            }   
+        }elseif(SpecialTYPE == 8){ #Atk Up
+            if(AttackerSTATS[9,number] < 6){
+                AttackerSTATS[9,number] = AttackerSTATS[9,number] + 1
+                announceChairs(AttackerSTATS[1,string] + "'s Attack rose!")   
+            }else{
+                announceChairs(AttackerSTATS[1,string] + "'s Attack won't go higher/lower!") 
+            }   
+        }elseif(SpecialTYPE == 9){ #Atk Down (enemy)
+            if(DefenderSTATS[9,number] > -6){
+                DefenderSTATS[9,number] = DefenderSTATS[9,number] - 1
+                announceChairs(DefenderSTATS[1,string] + "'s Attack fell!")   
+            }else{
+                announceChairs(DefenderSTATS[1,string] + "'s Attack won't go higher/lower!") 
+            }   
+        }elseif(SpecialTYPE == 10){ # Speed up
+        
+        }elseif(SpecialTYPE == 11){ # Speed down
+        
+        }elseif(SpecialTYPE == 12){ # Trapped
+            if(containsAttackSTAT(DefenderST,SpecialTYPE) == 0){
+                YAY = setAttackSTAT(DefenderSTATS,SpecialTYPE,randint(1,4))
+            }
+        }elseif(SpecialTYPE == 13){ # High Crit Chance
+        
+        }elseif(SpecialTYPE == 14){ # Flitching
+            if(containsAttackSTAT(DefenderST,SpecialTYPE) == 0){ #http://bulbapedia.bulbagarden.net/wiki/Status_condition#Flinch
+                if(randint(1,100) < 80){
+                    YAY = setAttackSTAT(DefenderSTATS,SpecialTYPE,1)
+                    announceChairs(DefenderSTATS[1,string] + " is flitching!") 
+                }
+            }else{
+                announceChairs(DefenderSTATS[1,string] + " is already flitching!") 
+            }
+        }elseif(SpecialTYPE == 15 && containsType(DefenderSTATS[11,array],7) == 0){ # StealHP (Grass can't be affected)
+            if(containsAttackSTAT(DefenderST,SpecialTYPE) == 0){
+                YAY = setAttackSTAT(DefenderSTATS,SpecialTYPE,randint(1,4))
+            }
+        }elseif(SpecialTYPE == 16){ # Recover Half HP Hit
+            GlobalVars["setExecTYPE",number] = 1
+        }elseif(SpecialTYPE == 17){ # Freeze
+            if(containsAttackSTAT(DefenderST,SpecialTYPE) == 0){
+                YAY = setAttackSTAT(DefenderSTATS,SpecialTYPE,randint(3,6))
+            }else{
+                announceChairs(DefenderSTATS[1,string] + " is already frozen!")   
+            }
+        }elseif(SpecialTYPE == 18){ # SelfDmg
+            GlobalVars["setExecTYPE",number] = 2 # aka RECOIL : http://bulbapedia.bulbagarden.net/wiki/Recoil
+        }elseif(SpecialTYPE == 19){ # One HIT KO (DISABLED)
+            #GlobalVars["setExecTYPE",number] = 3 # aka ONE HIT
+        }elseif(SpecialTYPE == 20){ # Acc up
+            
+        }elseif(SpecialTYPE == 21){ # Acc down            
+        
+        }elseif(SpecialTYPE == 22){ # CopyMove
+            
+        }elseif(SpecialTYPE == 23){ # DisableMove
+            
+        }elseif(SpecialTYPE == 24){ # Raise Evasion
+            
+        }elseif(SpecialTYPE == 25){ # Suicide
+            GlobalVars["setExecTYPE",number] = 4
+        }elseif(SpecialTYPE == 26){ # RANDOM MOVE
+            YAY = 2
+        }
+        
+        
+        return YAY
+    }
+    
+    function number generateIV(){
+        return randint(1,31)   
+    }
+    
+    function number calculateCrit(Speed:number){
+        return (Speed / 512)   
+    }
+    
+    function table cakemonTakeDamage(CakemonDT:table,DMG:number){
+        local HP = round(CakemonDT[3,number] - DMG) ## Apply the damage
+        
+        if(HP <= 0){
+            HP = 0
+        }
+        
+        CakemonDT[3,number] = HP
+        return CakemonDT
+    }
+    
+    function table cakemonGiveHP(CakemonDT:table,HPS:number){
+        local HP = round(CakemonDT[3,number] + HPS) ## Apply the damage
+        
+        if(HP > CakemonDT[2,number]){
+            HP = CakemonDT[3,number]
+        }
+        
+        CakemonDT[3,number] = HP
+        return CakemonDT
+    }
+
+    function number calculateHP(Base:number){
+        local IV = generateIV()
+        return round(((((Base + IV) * 2) + (round(E2Settings["EV",number] / 4))) + E2Settings["LEVEL",number]) + 10)
+    }
+    
+    # Boost = 1.1 or 0.9
+    function number calculateOtherStats(Base:number){
+        local IV = generateIV()
+        return round((((((Base + IV) * 2) + (round(E2Settings["EV",number] / 4))) * E2Settings["LEVEL",number]) / 100 ) + 5)
+    }
+    
+    ############
+    ### CORE ###
+    ############
+    
+    function void cakemonRequestSpawnEffect(Location:vector){
+        if(CAKEMON_SPAWN_QUEUE:count() < 3){
+            CAKEMON_SPAWN_QUEUE:pushTable(table(0,-100,0,Location,0))
+        }
+    }
+    
+    function void cakemonSpawnEffect(){
+        if(CAKEMON_SPAWN_QUEUE:count() <= 0){ return }
+        
+        local I = 1
+        local Count = 1
+        
+        for(I = 1,CAKEMON_SPAWN_QUEUE:count()){
+            
+            if(CAKEMON_SPAWN_QUEUE[I,table][5,number] == 1){
+                Count++
+                continue
+            }
+            
+            local INDX = 9984 + I
+        
+            if(CAKEMON_SPAWN_QUEUE[I,table][1,number] == 0){
+                
+                CAKEMON_SPAWN_QUEUE[I,table][1,number] = 1
+                
+                holoScale(INDX,vec(3,5,5))
+                holoPos(INDX,CAKEMON_SPAWN_QUEUE[I,table][4,vector])
+                holoAlpha(INDX,0)
+                
+                local Rnd = randint(1,30)
+                
+                E:soundPlay(Rnd,10,"ui/hitsound_retro3.wav")
+                E:soundPlay(Rnd + 1,10,"weapons/barret_arm_shot.wav")
+                soundPitch(Rnd,70)
+                soundPitch(Rnd + 1,70)
+            }
+            
+            local Alpha = CAKEMON_SPAWN_QUEUE[I,table][2,number]
+            local PPDone = CAKEMON_SPAWN_QUEUE[I,table][3,number]
+            
+            if(Alpha > 0){
+                holoAlpha(INDX,Alpha)
+            }else{
+                holoAlpha(INDX,0)
+            }
+            
+            holoAng(INDX,E:toWorld(ang(-90,curtime()*250,0)))
+            
+            if(PPDone == 0){
+                if(Alpha < 250){     
+                    Alpha += 10          
+                }else{
+                    PPDone = 1
+                }
+            }else{
+                if(Alpha > 0){
+                    Alpha -= 10   
+                }else{
+                    # Done, disable it (if all is disabled clear table.)
+                    CAKEMON_SPAWN_QUEUE[I,table][5,number] = 1
+                    continue
+                }
+            }
+            
+            CAKEMON_SPAWN_QUEUE[I,table][2,number] = Alpha
+            CAKEMON_SPAWN_QUEUE[I,table][3,number] = PPDone
+        }
+        
+        if(Count > 2){
+            CAKEMON_SPAWN_QUEUE:clear()
+        }
+        
+    }
+    
+    # Model + "," + parseVector(Pos) + "," + parseAngle(Angle) + "," + parseVector(Scale) + "," + parseVector(Color) + "," +  Mat + "," +  Parent + "," + parseVector(E:pos()) + "," + AnimID + "?"
+    # models/props_phx/misc/egg.mdl,-2=0=7,20=0=0,2=2=2,255=255=255,models/debug/debugwhite,E,-3409.9916992188=-5433.1215820313=-12799.71875,body?
+    
+    function void requestCakemon(ID:string,Trainer:entity,OffsetPos:vector,AngleOffset:angle,Preview:number){
+        
+        local ShouldLoad = 0
+        ID = ID:lower()
+
+        if(CAKEMON_QUEUE_LASTUSED[Trainer:id(),table]:count() > 0){
+            
+            if(CAKEMON_QUEUE_LASTUSED[Trainer:id(),table][1,string] != ID){
+                ShouldLoad = 1
+            }elseif(CAKEMON_QUEUE_LASTUSED[Trainer:id(),table][2,entity] != Trainer){
+                # If holo Request owner changed player, re-create it
+                ShouldLoad = 1  
+            }
+            
+        }else{
+            ShouldLoad = 1
+        }
+        
+        if(ShouldLoad == 1){
+            
+            if(Preview != 1){
+                #ifdef holoAnim(number,string)
+                    local TrainerID = GlobalVars["Trainer_" +Trainer:id(),number]
+                    local AnimID = PLY_ANIMS_DATA["TROWCAKEMON",table][randint(1,PLY_ANIMS_DATA["TROWCAKEMON",table]:count()),string]
+                    
+                    local NumL = holoAnimNum(E2Settings["PLY_"+TrainerID+"_TRAINER",number],AnimID)
+     
+                    if(NumL > -1){
+                        local Dur = holoAnimLength(E2Settings["PLY_"+TrainerID+"_TRAINER",number])
+                        holoAnim(E2Settings["PLY_"+TrainerID+"_TRAINER",number],AnimID)
+                        timer("requestAnim_"+TrainerID+"_reset",Dur*1000)
+                    }
+                #endif
+            }
+            
+            local Data = CAKEMON_HOLOS[ID,string]
+            local RawData = Data:explode("?") ## Split PER Holos
+            local QPosition = CAKEMON_QUEUE_LASTUSED[Trainer:id(),table][3,number]
+            
+            if(CAKEMON_QUEUE[QPosition,table]:count() <= 0){
+                CAKEMON_QUEUE:pushTable(table(RawData,Trainer,OffsetPos,AngleOffset,Preview))
+            }else{
+                CAKEMON_QUEUE[QPosition,table] = table(RawData,Trainer,OffsetPos,AngleOffset,Preview)
+            }
+            
+            timer("queue_system_tick",200)
+            CAKEMON_QUEUE_LASTUSED[Trainer:id(),table] = table(ID,Trainer,CAKEMON_QUEUE:count() - 1) # The Queue Position 
+               
+        }
+        
+    }
+    
+    function number isAnimationValid(Animation:string){
+
+        if(Animation == "head"){ return 1 }
+        if(Animation == "body"){ return 1 }
+        if(Animation == "body_hover"){ return 1 }
+        if(Animation == "arm1_ud"){ return 1 }
+        if(Animation == "arm2_ud"){ return 1 }
+        if(Animation == "arm1_fb"){ return 1 }
+        if(Animation == "arm2_fb"){ return 1 }
+        if(Animation == "leg1_fb"){ return 1 }
+        if(Animation == "leg2_fb"){ return 1 }
+        if(Animation == "leg1_ud"){ return 1 }
+        if(Animation == "leg1_ud"){ return 1 }
+        if(Animation == "tail_fb"){ return 1 }
+        if(Animation == "tail_ub"){ return 1 }
+        
+        return 0
+    }
+    
+    function void removeCakemonQUEUE(){
+
+        CAKEMON_QUEUE:remove(1)
+        
+        QUEUE_ENABLED = 0
+        QUEUE_INDEX = 1
+                
+        timer("queue_system_tick",E2Settings["Queue_Tick",number])
+    }
+    
+    function void removeCakemon(Trainer:entity){
+        
+        local TrainerID = GlobalVars["Trainer_" +Trainer:id(),number]
+        local QUEUE_INDEX = 1
+        
+        while(perf()){
+            
+            if(QUEUE_INDEX  > E2Settings["MaxCakemon_holos",number]){ 
+                break
+            }
+            
+            local HoloID = CAKEMON_HOLO_BATTLE["HOLO_INDEX_CAKEMON_START_"+TrainerID:toString(),number] + QUEUE_INDEX - 1
+
+            holoModel(HoloID,"cube")
+            holoAlpha(HoloID,0)
+            
+            holoVisible(HoloID,players(),1)
+            holoVisible(HoloID,Trainer,1)
+            
+            holoPos(HoloID,E:toWorld(vec(0,0,50 + QUEUE_INDEX*40)))
+            holoUnparent(HoloID)
+            holoScale(HoloID,vec(1))
+            
+            QUEUE_INDEX++
+        }
+        
+    }
+    
+    function void parseCakemonQUEUE(Queue:table){
+        
+        if(CAKEMON_QUEUE:count() <= 0 || Queue:count() <= 0){
+            return   
+        }
+        
+        local RawData = Queue[1,array]
+        local Trainer = Queue[2,entity]
+        local OffsetPos = Queue[3,vector]
+        local AngleOffset = Queue[4,angle]
+        local Preview = Queue[5,number]
+        
+        local TrainerID = GlobalVars["Trainer_" +Trainer:id(),number]
+        
+        if(RawData:count() <= 0){
+            removeCakemonQUEUE()
+            onError("RawData Empty!",0)    
+            return
+        }
+
+        if(CAKEMON_QUEUE_SET == 0){
+            
+            HOLO_INDEX = CAKEMON_HOLO_BATTLE["HOLO_INDEX_CAKEMON_START_"+TrainerID:toString(),number]
+
+            QUEUE_INDEX = 1
+            CAKEMON_QUEUE_SET = 1 
+            
+            if(Preview == 0){
+                cakemonRequestSpawnEffect(OffsetPos)
+            }
+        }
+        
+        if(RawData:count() > E2Settings["MaxCakemon_holos",number]){
+            removeCakemonQUEUE()
+            onError("[Cakemon Holo Limit] Cakemon data exceed max cached holos! (Max : " + E2Settings["MaxCakemon_holos",number] + " )",0)
+            return    
+        }
+                
+        while(perf(E2Settings["PerfQuota",number])){
+            if(QUEUE_INDEX > RawData:count()){ 
+                ## Rotate Body Holo
+                local Body = CAKEMON_HOLO_ANIMDATA["TrainerID_" + Trainer:id():toString() + "_Animation_body",table][2,number]
+                local BodyHover = CAKEMON_HOLO_ANIMDATA["TrainerID_" + Trainer:id():toString() + "_Animation_body_hover",table][2,number]
+                
+                if(Body != 0){
+                    holoAng(Body,holoEntity(Body):angles() + AngleOffset)
+                }elseif(BodyHover != 0){
+                    holoAng(BodyHover,holoEntity(BodyHover):angles() + AngleOffset)
+                }
+                
+                # Hide unused Holos
+                if(E2Settings["ShowCache",number] != 2){
+                    local UNUSED = abs(RawData:count() - E2Settings["MaxCakemon_holos",number]) + 1
+                    local I = 0
+                    local Count = 1
+                    
+                    for(I = 0,UNUSED){
+                        holoAlpha(I + HOLO_INDEX,0)
+                        Count++
+                    }
+             
+                }
+                
+                CAKEMON_QUEUE_SET = 0
+                removeCakemonQUEUE()
+                break
+            }
+            
+            local Dt = RawData[QUEUE_INDEX,string]:explode(",")
+            
+            if(Dt:count() <= 0){
+                onError("Data is empty!",0)
+                removeCakemonQUEUE()
+                return
+            }
+            
+            
+            local Model = Dt[1,string]
+            local Pos = html2Vector(Dt[2,string]) * E2Settings["CakemonScale",number]
+            local Angle = html2Angle(Dt[3,string]) 
+            local Scale = html2Vector(Dt[4,string]) * E2Settings["CakemonScale",number]
+            local Color = html2Vector(Dt[5,string])
+            local Material = Dt[6,string]
+            local Parent = Dt[7,string]
+            local E2Pos = html2Vector(Dt[8,string])
+            local Animation = Dt[9,string]:lower()
+            
+            holoModel(HOLO_INDEX,Model)
+            holoUnparent(HOLO_INDEX)
+            
+            if(Preview == 1){
+                local Pls = players()
+                local I = 0
+                
+                for(I = 0,Pls:count()){
+                    if(Pls[I,entity] == Trainer){
+                        Pls:remove(I)
+                        break
+                    }
+                }
+            
+                holoVisible(HOLO_INDEX,Pls,0)
+            }
+            
+            local FinalPos = (Pos + OffsetPos)
+            
+            holoPos(HOLO_INDEX,FinalPos)
+            holoScale(HOLO_INDEX,Scale)
+            holoAng(HOLO_INDEX,Angle)
+            
+            if(Parent == "E"){
+                holoParent(HOLO_INDEX,E)
+            }else{
+                local Par = CAKEMON_HOLO_BATTLE["HOLO_INDEX_CAKEMON_START_"+TrainerID:toString(),number] + Parent:toNumber()             
+                holoParent(HOLO_INDEX,Par)
+            }
+
+            if(isAnimationValid(Animation) == 1){
+                CAKEMON_HOLO_ANIMDATA["TrainerID_" + Trainer:id():toString() + "_Animation_"+Animation,table] = table(AngleOffset + Angle,HOLO_INDEX,randint(0,2000),FinalPos)
+            }
+            
+            holoColor(HOLO_INDEX,Color)
+            holoMaterial(HOLO_INDEX,Material)
+            holoAlpha(HOLO_INDEX,255)
+            
+            HOLO_INDEX++
+            QUEUE_INDEX++
+        }
+    
+    }
+    
+    # head (will always go up and down) (The angle)
+    # body (will always go up and down) (The angle)
+    # body_hover (will always go up and down) (the position)
+    
+    # arm1_ud (will always go up and down) (The angle)
+    # arm2_ud (will always go up and down) (The angle)
+    
+    # arm1_fb (will always go forward and backwards) (The angle)
+    # arm2_fb (will always go forward and backwards) (The angle)
+    
+    # leg1_fb (will always go forward and backwards) (The angle)
+    # leg2_fb (will always go forward and backwards) (The angle)
+    # leg1_ud (will always go up and down) (The angle)
+    # leg1_ud (will always go up and down) (The angle)
+    
+    # tail_fb (will always go up and down) (The angle)
+    # tail_ub (will always go up and down) (The angle)
+    
+    function animateCakemon(Trainer:entity){
+        
+        local Anim_HEAD = CAKEMON_HOLO_ANIMDATA["TrainerID_" + Trainer:id():toString() + "_Animation_head",table]
+        local Anim_BODY_HOVER = CAKEMON_HOLO_ANIMDATA["TrainerID_" + Trainer:id():toString() + "_Animation_body_hover",table]
+        
+        local Anim_ARM1_UD = CAKEMON_HOLO_ANIMDATA["TrainerID_" + Trainer:id():toString() + "_Animation_arm1_ud",table]
+        local Anim_ARM2_UD = CAKEMON_HOLO_ANIMDATA["TrainerID_" + Trainer:id():toString() + "_Animation_arm2_ud",table]
+        local Anim_ARM1_FB = CAKEMON_HOLO_ANIMDATA["TrainerID_" + Trainer:id():toString() + "_Animation_arm1_fb",table]
+        local Anim_ARM2_FB = CAKEMON_HOLO_ANIMDATA["TrainerID_" + Trainer:id():toString() + "_Animation_arm2_fb",table]
+        
+        local Anim_LEG1_UD = CAKEMON_HOLO_ANIMDATA["TrainerID_" + Trainer:id():toString() + "_Animation_leg1_ud",table]
+        local Anim_LEG2_UD = CAKEMON_HOLO_ANIMDATA["TrainerID_" + Trainer:id():toString() + "_Animation_leg2_ud",table]
+        local Anim_LEG1_FB = CAKEMON_HOLO_ANIMDATA["TrainerID_" + Trainer:id():toString() + "_Animation_leg1_fb",table]
+        local Anim_LEG2_FB = CAKEMON_HOLO_ANIMDATA["TrainerID_" + Trainer:id():toString() + "_Animation_leg2_fb",table]
+
+        local Anim_TAIL_FB = CAKEMON_HOLO_ANIMDATA["TrainerID_" + Trainer:id():toString() + "_Animation_tail_fb",table]
+        local Anim_TAIL_UB = CAKEMON_HOLO_ANIMDATA["TrainerID_" + Trainer:id():toString() + "_Animation_tail_ub",table]
+        
+        if(Anim_BODY_HOVER:count() > 0){
+            holoPos(Anim_HEAD[2,number],Anim_HEAD[4,vector] + vec(0,0,cos(Anim_BODY_HOVER[3,number]*0.5)*5 + 10))
+            Anim_BODY_HOVER[3,number] = Anim_BODY_HOVER[3,number] + 1
+        }
+        
+        ## Animate head, up and down (angle) ##
+        if(Anim_HEAD:count() > 0){
+            holoAng(Anim_HEAD[2,number],Anim_HEAD[1,angle] + ang(cos(Anim_HEAD[3,number]*0.5)*5,0,0))
+            Anim_HEAD[3,number] = Anim_HEAD[3,number] + 1
+        }
+        
+        if(Anim_ARM1_FB:count() > 0){
+            holoAng(Anim_ARM1_FB[2,number],Anim_ARM1_FB[1,angle] + ang(cos(Anim_ARM1_FB[3,number]*0.5)*15,0,0))
+            Anim_ARM1_FB[3,number] = Anim_ARM1_FB[3,number] + 1
+        }
+        
+        if(Anim_ARM2_FB:count() > 0){
+            holoAng(Anim_ARM2_FB[2,number],Anim_ARM2_FB[1,angle] - ang(cos(Anim_ARM2_FB[3,number]*0.5)*15,0,0))
+            Anim_ARM2_FB[3,number] = Anim_ARM2_FB[3,number] + 1
+        }
+        if(Anim_ARM1_UD:count() > 0){
+            holoAng(Anim_ARM1_UD[2,number],Anim_ARM1_UD[1,angle] + ang(0,0,cos(Anim_ARM1_UD[3,number]*0.5)*15))
+            Anim_ARM1_UD[3,number] = Anim_ARM1_UD[3,number] + 1
+        }
+        
+        if(Anim_ARM2_UD:count() > 0){
+            holoAng(Anim_ARM2_UD[2,number],Anim_ARM2_UD[1,angle] - ang(0,0,cos(Anim_ARM2_UD[3,number]*0.5)*15))
+            Anim_ARM2_UD[3,number] = Anim_ARM2_UD[3,number] + 1
+        }
+
+        if(Anim_TAIL_UB:count() > 0){
+            holoAng(Anim_TAIL_UB[2,number],Anim_TAIL_UB[1,angle] + ang(cos(Anim_TAIL_UB[3,number]*0.5)*15,0,0))
+            Anim_TAIL_UB[3,number] = Anim_TAIL_UB[3,number] + 1
+        }
+        
+        if(Anim_TAIL_FB:count() > 0){
+            holoAng(Anim_TAIL_FB[2,number],Anim_TAIL_FB[1,angle] + ang(0,0,cos(Anim_TAIL_FB[3,number]*0.5)*15))
+            Anim_TAIL_FB[3,number] = Anim_TAIL_FB[3,number] + 1
+        }
+        
+    }
+    
+    # 0 = Normal
+    # 1 = Burn
+    # 2 = Poison
+    # 3 = Paralize
+    # 4 = Sleep
+    # 5 = Confused
+    # 6 = Def Up
+    # 7 = Def Down (enemy)
+    # 8 = Atk Up
+    # 9 = Atk Down (enemy)
+    # 10 = Spd Up
+    # 11 = Spd Down
+    # 12 = Trap
+    # 13 = High Crit Chance
+    # 14 = Flitching
+    # 15 = StealHP
+    # 16 = Recover Half HP Hit
+    # 17 = Frozen
+    # 18 = SelfDmg
+    # 19 = One Hit KO
+    # 20 = Acc Up
+    # 21 = Acc Down (enemy)
+    # 22 = CopyMove (enemy)
+    # 23 = DisableMove (enemy)
+    # 24 = Raise Evasive
+    # 25 = Suicide lol.
+    # 26 = RANDOM MOVE
+    # Name,Power,Type,Special,Acc (0=normal,1 = dmgUp,etc)
+    function void parseATTKData(Data:string){
+        
+        local Dt = Data:explode(",")
+        
+        local Name = Dt[1,string]
+        local Power = Dt[2,string]:toNumber()
+        
+        local Type = Dt[3,string]:toNumber() # Fire,Water,Etc..
+        local SpecialMove = Dt[4,string]:toNumber()
+        
+        local Acc = Dt[5,string]:toNumber()
+        
+        CAKEMON_ATCK[Name:lower(),table] = table(Name,Power,Type,SpecialMove,Acc)
+    }
+    
+    function void parseTYPEData(Data:string){
+        
+        local Dt = Data:explode(",")
+        
+        local Name = Dt[1,string]
+        local Color = html2Vector(Dt[2,string])
+        
+        CAKEMON_TYPES:pushTable(table(Name,Color))
+    }
+    
+    function number isSTATAllowed(ID:number){
+        local STAT = CAKEMON_STATUS[ID,table]
+        
+        if(STAT[2,vector]:x() != 0 && STAT[2,vector]:y() != 0 && STAT[2,vector]:z() != 0){
+            return 1    
+        }
+        
+        return 0
+    }
+    
+    function void parseSTATUSData(Data:string){
+        
+        local Dt = Data:explode(",")
+        
+        local ID = Dt[1,string]:toNumber()
+        local Name = Dt[2,string]
+        local Color = html2Vector(Dt[3,string])
+        
+        CAKEMON_STATUS[ID,table] = table(Name,Color)
+    }
+    
+    function void parseCakemonData(RawData:string){
+        
+        local Data = RawData:explode("|")
+        local STATS = Data[1,string]:explode(",")
+        
+        local Type = STATS[1,string]:explode("?")
+        
+        local Name = STATS[2,string]
+        local HP = STATS[3,string]:toNumber()
+        local ATCK = STATS[4,string]:toNumber()
+        local DEF = STATS[5,string]:toNumber()
+        
+        local SPEED = STATS[6,string]:toNumber()
+
+        # Parse Attack Data
+        
+        local AttackRaw = STATS[7,string]:explode("?")
+        
+        if(AttackRaw:count() < 4){
+            onError("Cakemon's " + Name + " attack data is incorrect! Found " + AttackRaw:count() + " needed is 4!",0)
+            return 
+        }
+        
+        local I = 1
+        local FinalAttack = table()
+        
+        for(I = 1,AttackRaw:count()){
+            local ATTK = AttackRaw[I,string]:lower()
+            
+            if(CAKEMON_ATCK:exists(ATTK)){
+                FinalAttack:pushTable(CAKEMON_ATCK[ATTK,table])
+            }else{
+                onError("Invalid Attack " + ATTK + "! Not found in Attack Database!",0)
+                continue
+            }
+        }
+        
+        if(FinalAttack:count() < 4){
+            onError("Cakemon's " + Name + " attack data is incorrect! Wrong/Missing Attack data!",0)
+            return 
+        }
+        
+        ####### ####
+        
+        if(Name == ""){ Name = "Unknown" }
+        
+        CAKEMON_DATA:pushTable(table(Type,Name,calculateHP(HP),calculateOtherStats(ATCK),calculateOtherStats(DEF),calculateOtherStats(SPEED),FinalAttack))
+        CAKEMON_INDXBYNAME[Name:lower(),number] = CAKEMON_DATA:count() 
+        
+        # Save cakemon Holos
+        CAKEMON_HOLOS[Name:lower(),string] = Data[2,string]
+    }
+    
+    ### BATTLE STUFF ##
+    
+    function void prepareBattleDATA(){
+        
+        local I = GlobalVars["I_var",number]
+        local ID = GlobalVars["battlePrepared",number]
+        
+        local Trainer = E2Settings["CHAIRS",array][1,entity]:driver():id()
+        local TBL = PLY1_CAKEMONS
+        
+        if(ID > 2 || ID <= 0){
+            
+            GlobalVars["battlePrepared",number] = -1
+            E2Settings["E2_STATUS",string] = "INGAME_BATTLE"
+            
+            onDebug("Battle Data is Ready! Starting Battle MODE!")
+            return
+        }
+        
+        if(ID == 2){
+            Trainer = E2Settings["CHAIRS",array][2,entity]:driver():id()
+            TBL = PLY2_CAKEMONS
+        }
+        
+        while(perf()){
+        
+            if(I > TBL:keys():count()){
+                I = 1
+                GlobalVars["battlePrepared",number] = GlobalVars["battlePrepared",number] + 1
+                break
+            }
+            
+            local Tabl_key = TBL:keys()[I,string]
+            local Tabl = TBL[Tabl_key,table]
+            local CakemonName = Tabl_key
+            
+            local Indx = getIndexByName(CakemonName)
+            local CakemonDT = CAKEMON_DATA[Indx,table]
+            local COUNT = Tabl[2,number]
+            
+            local ACC = 100 # According to http://bulbapedia.bulbagarden.net/wiki/Statistic
+            local EVASION = 100 # According to http://bulbapedia.bulbagarden.net/wiki/Statistic
+            local HP = CakemonDT[3,number]
+            local NAME = CakemonDT[2,string]
+            
+            ## NameID,InitialHP,HP,CurrentSTAT(array),Alive,AttackBase,ACC,EVASION,AttackSTAGE,DefenseSTAGE,TYPE
+            PLYS_BATTLECAKEMON[Trainer:toString()+"_CakemonBTL",table][COUNT,table] = table(NAME,HP,HP,table(table(0,0),table(0,0)),1,CakemonDT[7,table],ACC,EVASION,0,0,CakemonDT[1,array])
+            I++
+        }
+        
+        GlobalVars["I_var",number] = I
+        
+    }
+    
+     
+    function table randomlyPickBTLTrainer(){
+        local Rnd = randint(1,2)
+        
+        CURRENT_TRAINER_TURN = table(E2Settings["CHAIRS",array][Rnd,entity]:driver(),Rnd)
+        local Name = CURRENT_TRAINER_TURN[1,entity]:name()
+        if(CURRENT_TRAINER_TURN[1,entity] == noentity()){ Name = "Unknown" }
+
+        announceChairs("Trainer " + Name + " was randomly selected to start first!")
+        
+        local Next = Rnd
+        Next += 1
+        if(Next > 2){Next = 1} 
+
+        return table(CURRENT_TRAINER_TURN[1,entity],E2Settings["CHAIRS",array][Next,entity]:driver())  
+    }
+    
+    function void setNextTrainer(){
+        
+        local Next = CURRENT_TRAINER_TURN[2,number]
+        
+        Next += 1
+        if(Next > 2){Next = 1}
+        local Trainer = E2Settings["CHAIRS",array][Next,entity]:driver()
+        announceChair("Its your turn!",Trainer)
+        
+        CURRENT_TRAINER_TURN = table(Trainer,Next)
+        GlobalVars["Attacker_trainer",entity] = Trainer
+        
+        local NextNext = Next
+        NextNext += 1
+        if(NextNext > 2){NextNext = 1}
+        
+        GlobalVars["Defender_trainer",entity] = E2Settings["CHAIRS",array][NextNext,entity]:driver()
+        announceChair("Its the other player's turn",GlobalVars["Defender_trainer",entity])
+        
+        # Check the other trainer cakemon STATS
+        GlobalVars["CheckingStats",number] = 1
+    }
+    
+    function void entity:doAttackSoundEffect(Type:number){
+        local TBL = CAKEMON_SOUNDEFFECT[Type,table][randint(1,CAKEMON_SOUNDEFFECT[Type,table]:count()),table] 
+        local INDX = randint(1,1000) + 9999
+        This:soundPlay(INDX,10,TBL[1,string])
+        soundPitch(INDX,TBL[2,number])
+    }
+    
+    function number executeSpecialPosAttack(AttackerSTATS:table){
+        
+        local AttackerST = AttackerSTATS[4,table]
+        ## If the cakemon is confused
+        if(containsAttackSTAT(AttackerST,5)){ # http://bulbapedia.bulbagarden.net/wiki/Status_condition#Confusion
+            announceChairs(AttackerSTATS[1,string] + " is confused!")
+            
+            if(randint(1,100) < 50){
+                #self hit
+                cakemonTakeDamage(AttackerSTATS,40)
+                announceChairs("It hurt itself in its confusion!")
+                return 1
+            }
+        }elseif(containsAttackSTAT(AttackerST,15)){ # Flitch
+            announceChairs(AttackerSTATS[1,string] + " flinched!")
+            return 1
+        }
+        
+        return 0
+    }
+    
+    # 0 = No dmg
+    # 0.5 = Not very effective
+    # 1 = normal
+    # 1.5 = very effective
+    function void executeBattle(AttackID:string){
+        
+        if(AttackID == ""){ return }
+        
+        local AttackDT = CAKEMON_ATCK[AttackID:lower(),table]
+        
+        local AttackingTrainer = GlobalVars["Attacker_trainer",entity]
+        local DefendingTrainer = GlobalVars["Defender_trainer",entity]
+    
+        local AttackerTBL = PLYS_BATTLECAKEMON[AttackingTrainer:id():toString() + "_SelectedCakemon",table]
+        local DefenderTBL = PLYS_BATTLECAKEMON[DefendingTrainer:id():toString() + "_SelectedCakemon",table]
+        
+        local AttackerCK = CAKEMON_DATA[CAKEMON_INDXBYNAME[AttackerTBL[1,string]:lower(),number],table]
+        local DefenderCK = CAKEMON_DATA[CAKEMON_INDXBYNAME[DefenderTBL[1,string]:lower(),number],table]
+        
+        local Anim_BODY_HOVER = CAKEMON_HOLO_ANIMDATA["TrainerID_" + AttackingTrainer:id():toString() + "_Animation_body_hover",table][2,number]
+        local Anim_BODY = CAKEMON_HOLO_ANIMDATA["TrainerID_" + AttackingTrainer:id():toString() + "_Animation_body",table][2,number]
+        
+        # Setup Stuff
+        if(GlobalVars["BTL_SEQUENCE",number] == 0){
+            
+            announceChairs("Cakemon " + AttackerCK[2,string] + " is using " + AttackID + "!")
+            
+            if(GlobalVars["BTL_SEQUENCE",number] != -1){
+                GlobalVars["BTL_SEQUENCE",number] = -1
+                timer("BTL_SEQUENCE_HOLD_1",600)
+            }
+            
+        }elseif(GlobalVars["BTL_SEQUENCE",number] == 1){
+        
+            ## Check accuracy
+            local MoveAccuracy = calculateAccuracy(AttackDT,AttackerTBL,DefenderTBL)
+            local IsMiss = 0
+            
+            # Only calculate if its less than 1 (1 = 100%)
+            if(MoveAccuracy < 1){
+                local MoveACC = MoveAccuracy * 100
+                if(randint(1,100) > MoveACC){
+                    IsMiss = 1
+                }
+            }
+            
+            if(IsMiss == 0){
+                
+                # Check if cakemon is confused (or other special stats that require after attacking)
+                local Skip = executeSpecialPosAttack(AttackerTBL)
+                
+                if(Skip == 0){
+                    
+                    # Check if its special (special attacks don't do damage) - Name,Power,Type,SpecialMove,Acc
+                    if(AttackDT[4,number] != 0){
+                        local Yay = executeSpecialATTACK(AttackerTBL,DefenderTBL,AttackDT)
+                        if(Yay == -1){
+                            announceChairs("But it can't get more stats")
+                        }elseif(Yay == 2){ # Random attack
+                        
+                            local KS = CAKEMON_ATCK:keys()
+                            AttackDT = CAKEMON_ATCK[KS[randint(1,KS:count()),string],table]
+                            announceChairs("Cakemon " + AttackerCK[2,string] + " is using " + AttackDT[1,string] + "!")
+                            
+                            # Re-check special stats
+                            local Yay2 = executeSpecialATTACK(AttackerTBL,DefenderTBL,AttackDT)
+                            if(Yay2 == -1){
+                               announceChairs("But it can't get more stats") 
+                            }
+                        }
+                    }
+                    
+                    ## Do sound Effects
+                    if(Anim_BODY == 0){
+                        holoEntity(Anim_BODY_HOVER):doAttackSoundEffect(AttackDT[3,number])
+                    }else{
+                        holoEntity(Anim_BODY):doAttackSoundEffect(AttackDT[3,number])
+                    }
+                    
+                    
+                    if(AttackDT[2,number] != 0){
+                        ## Do Damage | (AttackerSTATS:table,DefenderSTATS:table,AttackData:table)
+                        local DamageTBL = calculateDMG(AttackerCK,DefenderCK,AttackDT,AttackerTBL,DefenderTBL)
+                        DefenderTBL = cakemonTakeDamage(DefenderTBL,DamageTBL[1,number])
+                            
+                        # Critical HIT #
+                        if(DamageTBL[2,number] == 2){
+                            local BL = table("ambient_mp3/bumper_car_cheer1.mp3","ambient_mp3/bumper_car_cheer2.mp3","ambient_mp3/bumper_car_cheer3.mp3","passtime/crowd_cheer.wav")
+                            holoEntity(13343):soundPlay(95959,10,BL[randint(1,BL:count()),string]) # WOOOOOWWW
+                            announceChairs("Its super effective!")
+                        }elseif(DamageTBL[2,number] == 0.5){
+                            holoEntity(13343):soundPlay(95959,10,"passtime/crowd_react_neg.wav") # BOOOO!!!
+                            announceChairs("It doesn't seem to be very effective..")
+                        }elseif(DamageTBL[2,number] == 0){
+                            holoEntity(13343):soundPlay(95959,10,"passtime/crowd_react_neg.wav")
+                            announceChairs("Its not effective..")
+                        }
+                        
+                        if(GlobalVars["setExecTYPE",number] == 1){ # Absorve
+                            AttackerTBL = cakemonGiveHP(AttackerTBL,DamageTBL[1,number]*0.5)
+                            announceChairs(AttackerTBL[1,string] + " absorved some HP!")
+                            GlobalVars["setExecTYPE",number] = 0
+                        }elseif(GlobalVars["setExecTYPE",number] == 2){ #Recoil
+                            announceChairs(AttackerTBL[1,string] + " hurt it self with the recoil!")
+                            AttackerTBL = cakemonTakeDamage(AttackerTBL,DamageTBL[1,number]*0.25)
+                            GlobalVars["setExecTYPE",number] = 0
+                        }elseif(GlobalVars["setExecTYPE",number] == 4){ #SUICIDE
+                            AttackerTBL = cakemonTakeDamage(AttackerTBL,AttackerTBL[3,number]) # Take all HP
+                            GlobalVars["setExecTYPE",number] = 0
+                        }
+                    } 
+                }
+                
+            }else{
+                holoEntity(13343):soundPlay(95959 + randint(1,1000),10,"passtime/crowd_react_pos.wav")
+                announceChairs("But it failed!")
+            }
+            
+            GlobalVars["BTL_SEQUENCE",number] = 2  
+        }elseif(GlobalVars["BTL_SEQUENCE",number] == 2){
+      
+            # Check defender first
+            if(GlobalVars[DefendingTrainer:id():toString()+"_ChooseCKM",number] == 0){
+                if(DefenderTBL[3,number] <= 0 ){
+                    
+                    DefenderTBL[5,number] = 0 
+                    
+                    announceChairs(DefenderTBL[1,string] + " fainted!")
+                    GlobalVars[DefendingTrainer:id():toString()+"_ChooseCKM",number] = 1
+                    GlobalVars["BTL_SEQUENCE",number] = -1
+                    
+                    local Seat1 = E2Settings["CHAIRS",array][1,entity]
+                    SeatData["SeatDATA_"+Seat1:id()+"_DEAD",table]:clear()
+                    
+                    local Seat2 = E2Settings["CHAIRS",array][1,entity]
+                    SeatData["SeatDATA_"+Seat2:id()+"_DEAD",table]:clear()
+                    
+                    announceChairs("Trainer "+DefendingTrainer:name()+" is choosing the next cakemon!")
+                }else{
+                    GlobalVars["BTL_SEQUENCE",number] = 3
+                }
+            }
+            
+        }elseif(GlobalVars["BTL_SEQUENCE",number] == 3){
+    
+            # Check attacker (self destruct)
+            if(GlobalVars[AttackingTrainer:id():toString()+"_ChooseCKM",number] == 0){
+                if(AttackerTBL[3,number] <= 0){
+                    
+                    AttackerTBL[5,number] = 0 
+                    
+                    announceChairs(AttackerTBL[1,string] + " fainted!")
+                    GlobalVars[AttackingTrainer:id():toString()+"_ChooseCKM",number] = 1
+                    GlobalVars["BTL_SEQUENCE",number] = -1
+                                        
+                    local Seat1 = E2Settings["CHAIRS",array][1,entity]
+                    SeatData["SeatDATA_"+Seat1:id()+"_DEAD",table]:clear()
+                    
+                    local Seat2 = E2Settings["CHAIRS",array][1,entity]
+                    SeatData["SeatDATA_"+Seat2:id()+"_DEAD",table]:clear()
+                    
+                    announceChairs("Trainer "+AttackingTrainer:name()+" is choosing the next cakemon!")
+                }else{
+                    GlobalVars["BTL_SEQUENCE",number] = 4
+                }
+            }
+            
+        }elseif(GlobalVars["BTL_SEQUENCE",number] == 4){
+        
+            # Reset Attack VARS #
+            GlobalVars["BTL_SEQUENCE",number] = 0
+            GlobalVars["RequestATCK_ID",string] = ""
+            GlobalVars["setExecTYPE",number] = 0
+            
+            GlobalVars["ForceRefreshBattle",number] = 1
+            
+            # Set next trainer turn #
+            setNextTrainer()
+            
+            return
+        }
+          
+    }
+    
+    function void doSTATEffect(CakemonDATA:table,STATID:table){
+        if(STATID[1,number] == 1){ # BURN losse 0.0625
+            CakemonDATA = cakemonTakeDamage(CakemonDATA,CakemonDATA[2,number]*0.0625)
+            announceChairs(CakemonDATA[1,string] + " hurt by the burn!")
+        }elseif(STATID[1,number] == 2){ # POISON losse 0.0625
+            CakemonDATA = cakemonTakeDamage(CakemonDATA,CakemonDATA[2,number]*0.0625)
+            announceChairs(CakemonDATA[1,string] + " hurt by the poison!")
+        }elseif(STATID[1,number] == 3){ # PARALISED
+            if(randint(1,100) > 75){
+                announceChairs(CakemonDATA[1,string] + " is paralized and cannot attack!")
+                GlobalVars["SkipCakemon_TURN",number] = 1 
+            }else{
+                announceChairs(CakemonDATA[1,string] + " is paralised")
+            }
+        }elseif(STATID[1,number] == 4){ # SLEEP
+            announceChairs(CakemonDATA[1,string] + " is sleeping and cannot attack!")
+            GlobalVars["SkipCakemon_TURN",number] = 1 
+        }elseif(STATID[1,number] == 17){ # FREEZE
+        
+            if(randint(1,100) < 30){
+                announceChairs(CakemonDATA[1,string] + " is frozen.. but it got free!")
+                STATID[2,number] = 0
+            }else{
+                announceChairs(CakemonDATA[1,string] + " is frozen and cannot attack!")
+            }
+            
+            GlobalVars["SkipCakemon_TURN",number] = 1 
+        }
+    }
+    
+    function void doENDSTAT(CakemonDATA:table,STATID:table){
+        if(STATID[1,number] == 1){
+            announceChairs(CakemonDATA[1,string]+" is no longer affected by burn!")   
+        }elseif(STATID[1,number] == 2){
+            announceChairs(CakemonDATA[1,string]+" is no longer affected by poison!")  
+        }elseif(STATID[1,number] == 3){
+            announceChairs(CakemonDATA[1,string]+" is no longer paralized!")  
+        }elseif(STATID[1,number] == 4){
+            announceChairs(CakemonDATA[1,string]+" is no longer sleeping!")  
+        }elseif(STATID[1,number] == 5){
+            announceChairs(CakemonDATA[1,string]+" is no longer confused!")  
+        }elseif(STATID[1,number] == 17){
+            announceChairs(CakemonDATA[1,string]+" is no longer frozen!")  
+        }
+    }
+    
+    ## NameID,InitialHP,HP,CurrentSTAT(array),Alive,ACC,EVASION,AttackSTAGE,DefenseSTAGE,TYPE
+    function void executeBattleSTAT(CakemonDATA:table){
+
+        # Check if Cakemon contains STATS
+        local STATS = CakemonDATA[4,table]
+        local TYPE_1 = STATS[1,table]
+        local TYPE_2 = STATS[2,table]
+        
+        if(GlobalVars["CheckingStats",number] == 1){
+
+            ## Check the first STAT
+            if(TYPE_1[1,number] != 0){
+                
+                if(TYPE_1[2,number] > 0){
+                    # Apply the effect
+                    doSTATEffect(CakemonDATA,TYPE_1)
+                    ## Remove from one round
+                    CakemonDATA[4,table][1,table][2,number] = CakemonDATA[4,table][1,table][2,number] - 1
+                }else{
+                    # Show the effect passing
+                    doENDSTAT(CakemonDATA,TYPE_1)
+                    # Reset STATS
+                    CakemonDATA[4,table][1,table] = table(0,0)
+                }
+                
+                GlobalVars["CheckingStats",number] = -1
+                timer("STAT_NEXT_1",800)  
+            }else{
+                GlobalVars["CheckingStats",number] = 2
+            }
+ 
+        }elseif(GlobalVars["CheckingStats",number] == 2){
+            ## Check the second STAT
+            
+            if(TYPE_2[1,number] != 0){ 
+                
+                if(TYPE_2[2,number] > 0){
+                    # Apply the effect
+                    doSTATEffect(CakemonDATA,TYPE_2)
+                    ## Remove from one round
+                    CakemonDATA[4,table][2,table][2,number] = CakemonDATA[4,table][2,table][2,number] - 1
+                }else{
+                    # Show the effect passing
+                    doENDSTAT(CakemonDATA,TYPE_2)
+                    # Reset STATS
+                    CakemonDATA[4,table][2,table] = table(0,0)
+                }
+                
+                GlobalVars["CheckingStats",number] = -1
+                timer("STAT_NEXT_2",800)
+            }else{
+                GlobalVars["CheckingStats",number] = 3
+            }
+        }elseif(GlobalVars["CheckingStats",number] == 3){
+                    
+            GlobalVars["CheckingStats",number] = 0
+            
+            if(GlobalVars["SkipCakemon_TURN",number] == 1){
+                GlobalVars["SkipCakemon_TURN",number] = 0
+                setNextTrainer()
+            }
+        }
+        
+    }
+    
+    ###################
+    
+    function array findEGP(){
+        
+        findIncludePlayerProps(owner())
+        findByClass("gmod_wire_egp_hud")
+        
+        return findToArray() 
+    }
+    
+    function array getSeats(){
+            
+             findIncludePlayerProps(owner())
+             findByClass("prop_vehicle_prisoner_pod")
+             findByModel("models/nova/jeep_seat")
+
+             local Chrs = findToArray()
+             local TotalSeats = array()
+             local I = 1
+            
+             for(I = 1,Chrs:count()){
+    
+               if(Chrs[I,entity]:isVehicle() && Chrs[I,entity]:getAlpha() > 0){
+                TotalSeats:pushEntity(Chrs[I,entity])
+                Chrs[I,entity]:setPos(E2Settings["SeatPOS",vector] + vec(I*24,0,0))
+                Chrs[I,entity]:setAng(E:toWorld(ang(0,0,0)))
+                Chrs[I,entity]:propFreeze(1)
+                Chrs[I,entity]:setColor(255,0,0)
+                
+                if(TotalSeats:count() >= 2){
+                    return TotalSeats
+                }
+                
+               }  
+             }
+            
+             return TotalSeats
+    }
+          
+    function void createHolo(Model:string,Scl:vector,Pos:vector,Ang:angle,Color:vector,Mat:string){
+
+         holoCreate(HOLO_INDEX)
+         holoModel(HOLO_INDEX,Model)
+         holoPos(HOLO_INDEX,Pos)
+         holoAng(HOLO_INDEX,Ang)
+         holoScale(HOLO_INDEX,Scl)
+         holoParent(HOLO_INDEX,E)
+         holoColor(HOLO_INDEX,Color)
+         holoMaterial(HOLO_INDEX,Mat)
+
+         HOLO_INDEX+=1
+   }
+   
+   function number entity:generateCakeChar(Rev:number){
+        
+        holoCreate(HOLO_INDEX)
+        holoModel(HOLO_INDEX,This:model())
+        holoScale(HOLO_INDEX,vec(1,1,1)*1.5)
+        holoParent(HOLO_INDEX,E)
+        
+        if(Rev == 1){
+            holoPos(HOLO_INDEX,E2Settings["P1_POS",vector])
+            holoAng(HOLO_INDEX,E:toWorld(ang(0,0,0)))
+        }else{
+            holoPos(HOLO_INDEX,E2Settings["P2_POS",vector])
+            holoAng(HOLO_INDEX,E:toWorld(ang(0,180,0)))
+        }
+        
+        #ifdef holoAnim(number,string)
+           holoAnim(HOLO_INDEX,PLY_ANIMS_DATA["IDLE_STAND",table][randint(1,PLY_ANIMS_DATA["IDLE_STAND",table]:count()),string])
+        #endif
+        
+        local OLDHOLO = HOLO_INDEX
+        HOLO_INDEX+=1
+        
+        return OLDHOLO
+   }
+
+   function void buildStadium(Offset:vector){
+       
+       onDebug("Building Stadium..")
+    
+       ### GENERATED CODE ###
+    
+       createHolo("models/hunter/plates/plate5x16.mdl",vec(1),E:toWorld(vec(-1.12,-15.84,20.99))+ Offset,E:toWorld(ang(0,-90,0)),vec(255,255,255),"phoenix_storms/concrete0")
+       createHolo("models/hunter/blocks/cube1x2x05.mdl",vec(1),E:toWorld(vec(-677.28,90.93,18.06))+ Offset,E:toWorld(ang(90,90,180)),vec(255,255,255),"phoenix_storms/metal_plate")
+       createHolo("models/hunter/blocks/cube075x1x075.mdl",vec(1),E:toWorld(vec(383.37,-377.49,12.04))+ Offset,E:toWorld(ang(0,-88.11,90)),vec(255,255,255),"phoenix_storms/metal_plate")
+       createHolo("models/hunter/blocks/cube075x6x075.mdl",vec(1),E:toWorld(vec(592.1,-15.93,6.2))+ Offset,E:toWorld(ang(0,-0.01,0)),vec(255,255,255),"phoenix_storms/pack2/metalbox2")
+       createHolo("models/hunter/blocks/cube075x6x075.mdl",vec(1),E:toWorld(vec(-617.97,-15.83,6.2))+ Offset,E:toWorld(ang(0,-180,0)),vec(255,255,255),"phoenix_storms/pack2/metalbox2")
+       createHolo("models/hunter/blocks/cube2x4x05.mdl",vec(1),E:toWorld(vec(651.43,-15.94,18.06))+ Offset,E:toWorld(ang(0,-0.01,0)),vec(255,255,255),"phoenix_storms/trains/track_plateside")
+       createHolo("models/hunter/blocks/cube075x1x075.mdl",vec(1),E:toWorld(vec(-409.3,-377.42,12.04))+ Offset,E:toWorld(ang(0,-91.9,-90)),vec(255,255,255),"phoenix_storms/metal_plate")
+       createHolo("models/hunter/blocks/cube2x4x05.mdl",vec(1),E:toWorld(vec(-677.28,-15.83,18.06))+ Offset,E:toWorld(ang(0,-180,0)),vec(255,255,255),"phoenix_storms/trains/track_plateside")
+       createHolo("models/hunter/blocks/cube075x1x075.mdl",vec(1),E:toWorld(vec(-618.3,129.38,12.13))+ Offset,E:toWorld(ang(0,160.01,90)),vec(255,255,255),"phoenix_storms/metal_plate")
+       createHolo("models/hunter/blocks/cube6x6x05.mdl",vec(1),E:toWorld(vec(426.03,-15.9,12.13))+ Offset,E:toWorld(ang(0,-0.01,0)),vec(63,133,66),"phoenix_storms/concrete0")
+       createHolo("models/hunter/blocks/cube075x6x075.mdl",vec(1),E:toWorld(vec(484.17,244.23,6.2))+ Offset,E:toWorld(ang(0,44.98,0)),vec(255,255,255),"phoenix_storms/pack2/metalbox2")
+       createHolo("models/weapons/w_models/w_drg_ball.mdl",vec(1),E:toWorld(vec(337.39,428.7,-371.58))+ Offset,E:toWorld(ang(34.37,138.82,130.59)),vec(255,255,255),"")
+       createHolo("models/hunter/blocks/cube075x1x075.mdl",vec(1),E:toWorld(vec(592.46,129.28,12.13))+ Offset,E:toWorld(ang(0,19.98,-90)),vec(255,255,255),"phoenix_storms/metal_plate")
+       createHolo("models/hunter/blocks/cube075x1x075.mdl",vec(1),E:toWorld(vec(592.39,-161.14,12.13))+ Offset,E:toWorld(ang(0,-20.01,90)),vec(255,255,255),"phoenix_storms/metal_plate")
+       createHolo("models/hunter/blocks/cube6x6x05.mdl",vec(1),E:toWorld(vec(-392.53,-158.53,12.13))+ Offset,E:toWorld(ang(0,135,0)),vec(63,133,66),"phoenix_storms/concrete0")
+       createHolo("models/hunter/blocks/cube075x1x075.mdl",vec(1),E:toWorld(vec(-409.36,345.69,12.04))+ Offset,E:toWorld(ang(0,91.91,90)),vec(255,255,255),"phoenix_storms/metal_plate")
+       createHolo("models/hunter/blocks/cube075x6x075.mdl",vec(1),E:toWorld(vec(-509.97,-275.97,6.2))+ Offset,E:toWorld(ang(0,-135,0)),vec(255,255,255),"phoenix_storms/pack2/metalbox2")
+       createHolo("models/hunter/blocks/cube1x2x05.mdl",vec(1),E:toWorld(vec(651.41,-122.7,18.06))+ Offset,E:toWorld(ang(90,89.99,180)),vec(255,255,255),"phoenix_storms/metal_plate")
+       createHolo("models/hunter/blocks/cube075x6x075.mdl",vec(1),E:toWorld(vec(484.06,-276.05,6.2))+ Offset,E:toWorld(ang(0,-45.01,0)),vec(255,255,255),"phoenix_storms/pack2/metalbox2")
+       createHolo("models/hunter/blocks/cube075x1x075.mdl",vec(1),E:toWorld(vec(383.54,345.63,12.04))+ Offset,E:toWorld(ang(0,88.08,-90)),vec(255,255,255),"phoenix_storms/metal_plate")
+       createHolo("models/hunter/blocks/cube6x6x05.mdl",vec(1),E:toWorld(vec(-451.9,-15.83,12.13))+ Offset,E:toWorld(ang(0,-180,0)),vec(63,133,66),"phoenix_storms/concrete0")
+       createHolo("models/hunter/blocks/cube075x1x075.mdl",vec(1),E:toWorld(vec(-618.28,-161.05,12.13))+ Offset,E:toWorld(ang(0,-160,-90)),vec(255,255,255),"phoenix_storms/metal_plate")
+       createHolo("models/hunter/blocks/cube6x6x05.mdl",vec(1),E:toWorld(vec(366.69,126.8,12.13))+ Offset,E:toWorld(ang(0,44.99,0)),vec(63,133,66),"phoenix_storms/concrete0")
+       createHolo("models/hunter/blocks/cube1x2x05.mdl",vec(1),E:toWorld(vec(651.44,90.82,18.06))+ Offset,E:toWorld(ang(90,89.99,180)),vec(255,255,255),"phoenix_storms/metal_plate")
+       createHolo("models/hunter/blocks/cube6x6x05.mdl",vec(1),E:toWorld(vec(-392.53,126.87,12.13))+ Offset,E:toWorld(ang(0,135,0)),vec(63,133,66),"phoenix_storms/concrete0")
+       createHolo("models/hunter/blocks/cube6x6x05.mdl",vec(1),E:toWorld(vec(366.64,-158.59,12.13))+ Offset,E:toWorld(ang(0,44.99,0)),vec(63,133,66),"phoenix_storms/concrete0")
+       createHolo("models/hunter/blocks/cube075x6x075.mdl",vec(1),E:toWorld(vec(-510,244.31,6.2))+ Offset,E:toWorld(ang(0,135.01,0)),vec(255,255,255),"phoenix_storms/pack2/metalbox2")
+       createHolo("models/hunter/blocks/cube1x2x05.mdl",vec(1),E:toWorld(vec(-677.28,-122.6,18.06))+ Offset,E:toWorld(ang(90,90,180)),vec(255,255,255),"phoenix_storms/metal_plate")
+       
+       # Floor
+       createHolo("models/props_hightower_event/underworld_lava.mdl",vec(1 / 5),E:toWorld(vec(10,40,-10)) + Offset,E:toWorld(ang(0,90,0)),vec(255),"nature/underworld_lava001")
+    
+       # CakeBall
+       Offset = vec(-4,0,0)
+       # 42
+       createHolo("plane",vec(19),E2Settings["Floor",entity]:toWorld(vec(0,0,0.2)) + Offset,E:toWorld(ang(0)),vec(255),"expression 2/cog_prop")
+       createHolo("plane",vec(19),E2Settings["Floor",entity]:toWorld(vec(0,0,0.2)) + Offset,E:toWorld(ang(0)),vec(255,0,0),"expression 2/cog_prop")
+    
+       createHolo("hq_tube_thin",vec(5,5,0.025)*4,E2Settings["Floor",entity]:toWorld(vec(0,0,0)) + Offset,E:toWorld(ang(0)),vec(40),"models/debug/debugwhite")
+       createHolo("hq_cylinder",vec(5,5,0.01)*3.95,E2Settings["Floor",entity]:toWorld(vec(0,0,-1.85)) + Offset,E:toWorld(ang(0.35,0,0)),vec(40),"models/debug/debugwhite")
+    
+       createHolo("hq_tube",vec(1.8,1.8,0.025)*4,E2Settings["Floor",entity]:toWorld(vec(0,0,1)) + Offset,E:toWorld(ang(0)),vec(40),"")
+       createHolo("hq_cylinder",vec(1.8,1.8,0.015)*3.5,E2Settings["Floor",entity]:toWorld(vec(0,0,1)) + Offset,E:toWorld(ang(0)),vec(200),"")
+     
+       createHolo("hq_tube",vec(1.8,1.8,0.025)*4,E2Settings["Floor",entity]:toWorld(vec(0,0,1)) + Offset,E:toWorld(ang(0)),vec(40),"")
+        
+       # Clipping
+       holoClipEnabled(29,1,1)
+       holoClipEnabled(30,1,1)
+    
+       E:soundPlay(1,10,"ui/quest_alert.wav") 
+       onDebug("Final Remaining Holos : " + holoRemainingSpawns()) 
+    }
+     
+    ## ATTACKS ##
+    # SUICIDE ATTACK 
+    # weapons/loose_cannon_explode.wav
+    
+    function void setupSoundEffects(){
+    
+        # BUG
+        CAKEMON_SOUNDEFFECT[1,table] = table(
+            table("items/powerup_pickup_plague_infected.wav",100),
+            table("misc/halloween/spell_bat_impact.wav",100),
+            table("misc/halloween/spell_bat_cast.wav",100)
+        )
+        
+        # DRAGON
+        CAKEMON_SOUNDEFFECT[2,table] = table(
+            table("misc/halloween/spell_fireball_cast.wav",100),
+            table("misc/halloween/spell_fireball_impact.wav",100),
+            table("misc/halloween/spell_meteor_impact.wav",100),
+            table("misc/halloween/spell_meteor_cast.wav",100),
+            table("misc/halloween/spell_mirv_explode_secondary.wav",100),
+            table("items/powerup_pickup_supernova_activate.wav",100)
+        )
+        
+        # ICE
+        CAKEMON_SOUNDEFFECT[3,table] = table(
+            table("weapons/icicle_freeze_victim_01.wav",100),
+            table("physics/glass/glass_impact_bullet4.wav",100),
+            table("physics/glass/glass_strain1.wav",100),
+            table("physics/glass/glass_strain2.wav",100),
+            table("physics/glass/glass_strain3.wav",100),
+            table("physics/glass/glass_strain4.wav",100)
+        )
+        
+        # Fighting | Normal | Grass
+        CAKEMON_SOUNDEFFECT[4,table] = table(
+            table("passtime/projectile_swoosh1.wav",100),
+            table("passtime/projectile_swoosh2.wav",100),
+            table("passtime/projectile_swoosh3.wav",100),
+            table("passtime/projectile_swoosh4.wav",100),
+            table("passtime/projectile_swoosh5.wav",100),
+            table("passtime/projectile_swoosh6.wav",100)
+        )
+        
+        # FIRE
+        CAKEMON_SOUNDEFFECT[5,table] = table(
+            table("weapons/flame_thrower_airblast_rocket_redirect.wav",100),
+            table("player/flame_out.wav",100),
+            table("items/powerup_pickup_reflect_reflect_damage.wav",150),
+            table("items/powerup_pickup_supernova.wav",150)
+        )
+        
+        # Flying
+        CAKEMON_SOUNDEFFECT[6,table] = table(
+            table("physics/nearmiss/whoosh_large1.wav",100),
+            table("items/powerup_pickup_reflect.wav",255),
+            table("items/powerup_pickup_reflect_reflect_damage.wav",255),
+            table("items/powerup_pickup_supernova_activate.wav",255),
+            table("items/powerup_pickup_supernova.wav",255)
+        )
+        
+        # Grass
+        CAKEMON_SOUNDEFFECT[7,table] = CAKEMON_SOUNDEFFECT[4,table]:clone()
+        
+        # Ghost
+        CAKEMON_SOUNDEFFECT[8,table] = table(
+            table("misc/halloween/spell_stealth.wav",100),
+            table("misc/halloween/spell_mirv_cast.wav",100),
+            table("misc/halloween/spell_skeleton_horde_cast.wav",100)
+        )
+        
+        # Ground
+        CAKEMON_SOUNDEFFECT[9,table] = CAKEMON_SOUNDEFFECT[4,table]:clone()
+        
+        # Electric
+        CAKEMON_SOUNDEFFECT[10,table] = table(
+            table("weapons/physcannon/energy_disintegrate4.wav",100),
+            table("weapons/physcannon/energy_disintegrate5.wav",100),
+            table("weapons/cow_mangler_explosion_normal_01.wav",100),
+            table("weapons/cow_mangler_explosion_normal_02.wav",100),
+            table("weapons/cow_mangler_explosion_normal_03.wav",100),
+            table("weapons/cow_mangler_explosion_normal_04.wav",100),
+            table("weapons/cow_mangler_explosion_normal_05.wav",100),
+            table("weapons/cow_mangler_explosion_normal_06.wav",100)
+        )
+        
+        # Normal
+        CAKEMON_SOUNDEFFECT[11,table] = CAKEMON_SOUNDEFFECT[4,table]:clone()
+        
+        # Psychic
+        CAKEMON_SOUNDEFFECT[12,table] = table(
+            table("weapons/shooting_star_shoot.wav",100),
+            table("weapons/shooting_star_shoot_charged.wav",100),
+            table("weapons/shooting_star_shoot_crit.wav",100),
+            table("misc/halloween/merasmus_spell.wav",100)
+        )
+        
+        # Rock
+        CAKEMON_SOUNDEFFECT[13,table] = table(
+            table("physics/concrete/boulder_impact_hard1.wav",100),
+            table("physics/concrete/boulder_impact_hard2.wav",100),
+            table("physics/concrete/boulder_impact_hard3.wav",100),
+            table("physics/concrete/boulder_impact_hard4.wav",100),
+            table("physics/concrete/concrete_break2.wav",100),
+            table("physics/concrete/concrete_break3.wav",100)
+        )
+        
+        # Water
+        CAKEMON_SOUNDEFFECT[14,table] = table(
+            table("physics/surfaces/underwater_impact_bullet1.wav",100),
+            table("physics/surfaces/underwater_impact_bullet2.wav",100),
+            table("physics/surfaces/underwater_impact_bullet3.wav",100)
+        )
+        
+        # Poison
+        CAKEMON_SOUNDEFFECT[15,table] = CAKEMON_SOUNDEFFECT[1,table]:clone()
+    }
+    
+    ##############
+    ### CAMERA ###
+    ##############
+    
+    function void registerCameraEvents(){
+        CAMERA_EVENTS["ROTATE_CENTER",number] = 1
+        CAMERA_EVENTS["TRAINER1_PAN",number] = 2
+        CAMERA_EVENTS["TRAINER2_PAN",number] = 3
+        CAMERA_EVENTS["MIDDLE_PAN",number] = 4
+    }
+    
+    function string cameraChooseRandomSequence(LastSeq:string){
+        local CAM_CL = CAMERA_EVENTS:clone()
+        CAM_CL:remove(LastSeq)
+        
+        return CAM_CL:keys()[randint(1,CAM_CL:keys():count()),string]
+    }
+    
+    function string cameraChooseNextSequence(LastSeq:string){
+        
+        local SequenceID = CAMERA_EVENTS[LastSeq,number] + 1
+        if(SequenceID > CAMERA_EVENTS:count()){
+            SequenceID = 1
+        }
+        
+        return CAMERA_EVENTS:keys()[SequenceID,string]
+    }
+    
+    function void cameraFadeIn(){
+        
+        if(GlobalVars["CAMFade",number] < 255){
+            GlobalVars["CAMFade",number] = GlobalVars["CAMFade",number] + 1   
+        }else{
+            GlobalVars["CAMFade",number] = 255
+        }
+        
+        holoAlpha(13343,GlobalVars["CAMFade",number])
+
+    }
+    
+    function void cameraFadeOut(){
+        
+        if(GlobalVars["CAMFade",number] > 1){
+            GlobalVars["CAMFade",number] = GlobalVars["CAMFade",number] - 1  
+        }else{
+            GlobalVars["CAMFade",number] = 0
+        }
+        
+        holoAlpha(13343,GlobalVars["CAMFade",number])
+    }
+    
+    function void cameraPan(){
+        
+        if(changed(GlobalVars["CameraPan",string]) && CAMERA_EVENTS[GlobalVars["CameraPan",string],number] == 1){
+            GlobalVars["CAMIndx",number] = randint(6,10)
+        }
+        
+        if(CAMERA_EVENTS[GlobalVars["CameraPan",string],number] == 1){
+            local CamPos = E2Settings["MiddlePOS",vector] + vec(cos(curtime()*2)*500,sin(curtime()*2)*500,400)
+            local CamAng = (E2Settings["MiddlePOS",vector] - CamPos):toAngle()
+            
+            if(GlobalVars["CAMIndx",number] < 3){ # Start Fading
+                cameraFadeIn()
+            }elseif(GlobalVars["CAMIndx",number] > 2.5){
+                cameraFadeOut()
+            }
+            
+            if(GlobalVars["CAMIndx",number] > 0){
+                GlobalVars["CAMIndx",number] = GlobalVars["CAMIndx",number] - 0.01    
+            }else{
+                GlobalVars["CAMIndx",number] = 0
+                GlobalVars["CameraPan",string] = cameraChooseRandomSequence(GlobalVars["CameraPan",string])
+            }
+            
+            cameraPos(3,CamPos)
+            cameraAng(3,CamAng)
+            
+            holoPos(13343,CamPos)
+        }
+        
+        
+        if(changed(GlobalVars["CameraPan",string]) && CAMERA_EVENTS[GlobalVars["CameraPan",string],number] != 1){
+            GlobalVars["CAMIndx",number] = 0
+        }
+        
+        if(CAMERA_EVENTS[GlobalVars["CameraPan",string],number] == 2){
+            
+            local CamPos = mix(E2Settings["P1_POS",vector] + vec(0,0,200),E2Settings["P2_POS",vector] + vec(0,0,200),GlobalVars["CAMIndx",number])
+            local CamAng = (E2Settings["P2_POS",vector] - CamPos):toAngle()
+                        
+            cameraPos(3,CamPos)
+            cameraAng(3,CamAng)
+            
+            holoPos(13343,CamPos)
+            
+            if(GlobalVars["CAMIndx",number] > 0.7){ # Start Fading
+                cameraFadeIn()
+            }elseif(GlobalVars["CAMIndx",number] > 0.05){
+                cameraFadeOut()
+            }
+            
+            if(GlobalVars["CAMIndx",number] >= 1){
+                GlobalVars["CAMIndx",number] = 0
+                GlobalVars["CameraPan",string] = cameraChooseRandomSequence(GlobalVars["CameraPan",string])
+            }else{
+                GlobalVars["CAMIndx",number] = GlobalVars["CAMIndx",number] + 0.001
+            }
+            
+        }
+        
+        if(CAMERA_EVENTS[GlobalVars["CameraPan",string],number] == 3){
+            
+            local CamPos = mix(E2Settings["P2_POS",vector] + vec(0,0,200),E2Settings["P1_POS",vector] + vec(0,0,200),GlobalVars["CAMIndx",number])
+            local CamAng = (E2Settings["P1_POS",vector] - CamPos):toAngle()
+                        
+            cameraPos(3,CamPos)
+            cameraAng(3,CamAng)
+            
+            holoPos(13343,CamPos)
+            
+            if(GlobalVars["CAMIndx",number] > 0.7){ # Start Fading
+                cameraFadeIn()
+            }elseif(GlobalVars["CAMIndx",number] > 0.05){
+                cameraFadeOut()
+            }
+            
+            if(GlobalVars["CAMIndx",number] >= 1){
+                GlobalVars["CAMIndx",number] = 0
+                GlobalVars["CameraPan",string] = cameraChooseRandomSequence(GlobalVars["CameraPan",string])
+            }else{
+                GlobalVars["CAMIndx",number] = GlobalVars["CAMIndx",number] + 0.001
+            }
+            
+        }
+        
+        if(CAMERA_EVENTS[GlobalVars["CameraPan",string],number] == 4){
+            
+            local CamPos = mix(E2Settings["P1_POS",vector] + vec(0,400,150),E2Settings["P2_POS",vector] + vec(0,400,150),GlobalVars["CAMIndx",number])            
+            cameraPos(3,CamPos)
+            cameraAng(3,ang(0,-90,0))
+            
+            holoPos(13343,CamPos)
+            
+            if(GlobalVars["CAMIndx",number] > 0.7){ # Start Fading
+                cameraFadeIn()
+            }elseif(GlobalVars["CAMIndx",number] > 0.05){
+                cameraFadeOut()
+            }
+            
+            if(GlobalVars["CAMIndx",number] >= 1){
+                GlobalVars["CAMIndx",number] = 0
+                GlobalVars["CameraPan",string] = cameraChooseRandomSequence(GlobalVars["CameraPan",string])
+            }else{
+                GlobalVars["CAMIndx",number] = GlobalVars["CAMIndx",number] + 0.001
+            }
+            
+        }
+        
+    }
+    
+    ################
+    ### HUD CONT ###
+    ################
+    
+    function void wirelink:createChooseMenu(Ply:entity){
+        
+        local ScrW = egpScrW(Ply)
+        local ScrH = egpScrH(Ply)
+        
+        local Scale = ScrW / ScrH
+        local Center = vec2( ScrW / 2 , ScrH / 2)
+        
+        ####################
+        ## HARD EGP RESET ##
+        ####################
+        EGP_INDEX = 1
+        This:egpClear()
+        ####################
+        
+        #############
+        # BG FX  
+        This:egpBox(EGP_INDEX,Center,vec2(ScrW + 5,ScrH))
+        This:egpAngle(EGP_INDEX,180)
+        This:egpMaterial(EGP_INDEX,"gui/gradient")  
+        This:egpColor(EGP_INDEX,vec(1))
+        EGP_INDEX += 1
+        #####################
+        
+        #############
+        # Cakeball Spot   
+        This:egpBox(EGP_INDEX,vec2(ScrW - 721,348),vec2(30,110)*Scale)
+        This:egpColor(EGP_INDEX,vec4(20,20,20,240))
+        EGP_INDEX += 1
+        # BG OUTLINE Cakeball Spot 
+        This:egpBoxOutline(EGP_INDEX,vec2(ScrW - 721,348),vec2(30,110)*Scale)
+        This:egpColor(EGP_INDEX,vec4(255,40,0,255))
+        EGP_INDEX += 1
+        #####################
+        
+        
+        #############
+        # BG       
+        This:egpRoundedBox(EGP_INDEX,vec2(ScrW - 340,400),vec2(400,250)*Scale)
+        This:egpColor(EGP_INDEX,vec4(20,20,20,240))
+        EGP_INDEX += 1
+        # BG OUTLINE
+        This:egpRoundedBoxOutline(EGP_INDEX,vec2(ScrW - 340,400),vec2(400,250)*Scale)
+        This:egpColor(EGP_INDEX,vec4(0,121,222,255))
+        EGP_INDEX += 1
+        #####################
+        
+        #############
+        # TitleBG
+        This:egpBox(EGP_INDEX,vec2(ScrW - 150,100),vec2(350,50)*Scale)
+        This:egpColor(EGP_INDEX,vec4(20,20,20,240))
+        EGP_INDEX += 1
+        # TitleBG Outline
+        This:egpBoxOutline(EGP_INDEX,vec2(ScrW - 150,100),vec2(350,50)*Scale)
+        This:egpColor(EGP_INDEX,vec4(0,121,222,255))
+        EGP_INDEX += 1
+        #####################
+        
+        #############
+        # CakeMon Title
+        This:egpText(EGP_INDEX,"Cake",vec2(ScrW - 340,40))
+        This:egpColor(EGP_INDEX,vec(240))
+        This:egpFont(EGP_INDEX,"WireGPU_ConsoleFont",62*Scale)
+        This:egpAlign(EGP_INDEX,1)
+        EGP_INDEX += 1
+        
+        This:egpText(EGP_INDEX,"mon",vec2(ScrW - 110,40))
+        This:egpColor(EGP_INDEX,vec4(255,0,0,255))
+        This:egpFont(EGP_INDEX,"WireGPU_ConsoleFont",62*Scale)
+        This:egpAlign(EGP_INDEX,1)
+        EGP_INDEX += 1
+        #####################
+        
+        ## Help Info
+        This:egpBox(EGP_INDEX,vec2(440,ScrH - 30),vec2(500,5)*Scale)
+        This:egpMaterial(EGP_INDEX,"gui/gradient")
+        This:egpColor(EGP_INDEX,vec(0,121,222))
+        EGP_INDEX += 1
+        
+        ## Help Material
+        This:egpBox(EGP_INDEX,vec2(32,ScrH - 52),vec2(16,16)*Scale)
+        This:egpMaterial(EGP_INDEX,"icon16/information.png")
+        This:egpColor(EGP_INDEX,vec(255))
+        EGP_INDEX += 1
+        
+        ## Help
+        This:egpText(EGP_INDEX,"W | S : Move Up / Down  -  A | D : Change Pages   -   Mouse1 | Mouse2 : Select / Unselect  -   R : Ready / NotReady",vec2(560,ScrH - 62))
+        This:egpColor(EGP_INDEX,vec(255))
+        This:egpFont(EGP_INDEX,"Marlett",12*Scale)
+        This:egpAlign(EGP_INDEX,1)
+        EGP_INDEX += 1
+        
+    }
+    
+    function number wirelink:generateSTAT(Ply:entity,STATUS:table,Pos:vector2,IsEnemy:number,EGPINDEX:number){
+        
+        local ScrW = egpScrW(Ply)
+        local ScrH = egpScrH(Ply)
+        
+        local Scale = ScrW / ScrH
+        local Center = vec2( ScrW / 2 , ScrH / 2)
+        
+        # Type,Count
+        local STAT_1 = CAKEMON_STATUS[STATUS[1,table][1,number],table]
+        local STAT_1_NAME = STAT_1[1,string]
+        local STAT_1_COLOR = STAT_1[2,vector]
+        
+        local STAT_2 = CAKEMON_STATUS[STATUS[2,table][1,number],table]
+        local STAT_2_NAME = STAT_2[1,string]
+        local STAT_2_COLOR = STAT_2[2,vector]
+        
+        if(STAT_1:count() > 0 && STAT_1_COLOR != vec(0)){
+                
+            ## BG SQUARE
+            This:egpBox(EGPINDEX,Pos - vec2(175,-90),vec2(35,15)*Scale)
+            This:egpColor(EGPINDEX,STAT_1_COLOR)
+            EGPINDEX += 1
+            
+            This:egpBoxOutline(EGPINDEX,Pos - vec2(175,-90),vec2(35,15)*Scale)
+            This:egpColor(EGPINDEX,vec(20))
+            EGPINDEX += 1
+            
+            ## STAT NAME
+            This:egpText(EGPINDEX,STAT_1_NAME,Pos - vec2(175,-79))
+            This:egpColor(EGPINDEX,vec(255))
+            This:egpFont(EGPINDEX,"WireGPU_ConsoleFont",12*Scale)
+            This:egpAlign(EGPINDEX,1)
+            EGPINDEX += 1
+            
+        }
+        
+        ## SECOND STATS
+        if(STAT_2:count() > 0 && STAT_2_COLOR != vec(0)){
+            ## BG SQUARE
+            This:egpBox(EGPINDEX,Pos - vec2(110,-90),vec2(35,15)*Scale)
+            This:egpColor(EGPINDEX,STAT_2_COLOR)
+            EGPINDEX += 1
+            
+            This:egpBoxOutline(EGPINDEX,Pos - vec2(110,-90),vec2(35,15)*Scale)
+            This:egpColor(EGPINDEX,vec(20))
+            EGPINDEX += 1
+            
+            ## STAT NAME
+            This:egpText(EGPINDEX,STAT_2_NAME,Pos - vec2(110,-79))
+            This:egpColor(EGPINDEX,vec(255))
+            This:egpFont(EGPINDEX,"WireGPU_ConsoleFont",12*Scale)
+            This:egpAlign(EGPINDEX,1)
+            EGPINDEX += 1
+        }
+        
+        if(IsEnemy){
+            ## BG SQUARE
+            This:egpBox(EGPINDEX,Pos - vec2(-65,-90),vec2(65,15)*Scale)
+            This:egpColor(EGPINDEX,vec(155,43,30))
+            EGPINDEX += 1
+            
+            This:egpBoxOutline(EGPINDEX,Pos - vec2(-65,-90),vec2(65,15)*Scale)
+            This:egpColor(EGPINDEX,vec(20))
+            EGPINDEX += 1
+            
+            ## STAT NAME
+            This:egpText(EGPINDEX,"ENEMY",Pos - vec2(-65,-79))
+            This:egpColor(EGPINDEX,vec(255))
+            This:egpFont(EGPINDEX,"WireGPU_ConsoleFont",12*Scale)
+            This:egpAlign(EGPINDEX,1)
+            EGPINDEX += 1
+        }
+        
+        return EGPINDEX
+    }
+    
+    function number wirelink:createLifeBar(Ply:entity,EGP_INDEX:number,IsPlyTurn:number,IsEnemy:number){
+        
+        local ScrW = egpScrW(Ply)
+        local ScrH = egpScrH(Ply)
+        
+        local Scale = ScrW / ScrH
+        local Center = vec2( ScrW / 2 , ScrH / 2)
+        
+        local Data = PLYS_BATTLECAKEMON[Ply:id():toString() + "_SelectedCakemon",table]
+        local Name = Data[1,string]
+        local InitialHP = Data[2,number]
+        local HP = Data[3,number]
+
+        local Pos = vec2()
+        
+        if(IsEnemy){
+            Pos = vec2(250,70)
+        }else{
+            if(IsPlyTurn){
+                Pos = vec2(ScrW - 200,ScrH - 320)
+            }else{
+                Pos = vec2(ScrW - 200,ScrH - 120)
+            }
+        }
+        
+        ## SQUARE HP
+        local HPC = (HP*150)/InitialHP
+        local Size = vec2(HPC,9)*Scale # MAX : 150
+        local BoxPos = Pos - vec2(172,0) + vec2(21,0)*Scale + vec2(Size:x() * 0.5,0)
+
+        This:egpBox(EGP_INDEX,BoxPos + vec2(0,3),Size)
+        
+        if(HP > 50){
+            This:egpColor(EGP_INDEX,vec(43,171,45))
+        }elseif(HP > 30 && HP <= 50){
+            This:egpColor(EGP_INDEX,vec(233,173,50))
+        }elseif(HP <= 30){
+            This:egpColor(EGP_INDEX,vec(215,65,46))
+        }
+        
+        This:egpAlign(EGP_INDEX,1)
+        EGP_INDEX += 1
+        
+        This:egpBoxOutline(EGP_INDEX,BoxPos+ vec2(0,3),Size)
+        This:egpColor(EGP_INDEX,vec(20))
+        EGP_INDEX += 1
+        
+        ## BG SQUARE
+        This:egpBox(EGP_INDEX,Pos - vec2(172,0),vec2(44,25)*Scale)
+        This:egpColor(EGP_INDEX,vec(20))
+        EGP_INDEX += 1
+        
+        ## BG SQUARE BTTOM
+        This:egpBox(EGP_INDEX,Pos + vec2(-33,25),vec2(200,3)*Scale)
+        This:egpColor(EGP_INDEX,vec(20))
+        EGP_INDEX += 1
+        
+        ## HP 
+        This:egpText(EGP_INDEX,"HP :",Pos - vec2(207,23))
+        This:egpColor(EGP_INDEX,vec(247,216,125))
+        This:egpFont(EGP_INDEX,"WireGPU_ConsoleFont",24*Scale)
+        This:egpAlign(EGP_INDEX,0)
+        EGP_INDEX += 1
+        
+        
+        ## BG SQUARE Lasrt
+        This:egpBox(EGP_INDEX,Pos + vec2(136,0),vec2(10,25)*Scale)
+        This:egpColor(EGP_INDEX,vec(20))
+        EGP_INDEX += 1
+        
+        ## BG SQUARE 1pixel
+        This:egpBox(EGP_INDEX,Pos + vec2(148,31 + 14),vec2(4,60 + 15)*Scale)
+        This:egpColor(EGP_INDEX,vec(20))
+        EGP_INDEX += 1
+        
+        ## BG SQUARE 2pixel
+        This:egpBox(EGP_INDEX,Pos + vec2(155,31 + 14),vec2(4,54 + 15)*Scale)
+        This:egpColor(EGP_INDEX,vec(20))
+        EGP_INDEX += 1
+        
+        ## BG SQUARE 3pixel
+        This:egpBox(EGP_INDEX,Pos + vec2(162,31 + 14),vec2(4,48 + 15)*Scale)
+        This:egpColor(EGP_INDEX,vec(20))
+        EGP_INDEX += 1
+        
+        ## BG SQUARE 4pixel
+        This:egpBox(EGP_INDEX,Pos + vec2(168,31 + 14),vec2(4,42 + 15)*Scale)
+        This:egpColor(EGP_INDEX,vec(20))
+        EGP_INDEX += 1
+        
+        ## BG SQUARE Lasrt
+        This:egpBox(EGP_INDEX,Pos + vec2(136,95),vec2(10,15)*Scale)
+        This:egpColor(EGP_INDEX,vec(20))
+        EGP_INDEX += 1
+        
+        ## BG SQUARE BTTOM
+        This:egpBox(EGP_INDEX,Pos + vec2(-45,109),vec2(220,3)*Scale)
+        This:egpColor(EGP_INDEX,vec(20))
+        EGP_INDEX += 1
+        
+        ## BG SQUARE BTTOM 1pixel
+        This:egpBox(EGP_INDEX,Pos + vec2(-214,98),vec2(4,15)*Scale)
+        This:egpColor(EGP_INDEX,vec(20))
+        EGP_INDEX += 1
+        
+        ## BG SQUARE BTTOM 2pixel
+        This:egpBox(EGP_INDEX,Pos + vec2(-221,103),vec2(4,10)*Scale)
+        This:egpColor(EGP_INDEX,vec(20))
+        EGP_INDEX += 1
+        
+        ## BG SQUARE BTTOM 3pixel
+        This:egpBox(EGP_INDEX,Pos + vec2(-228,106),vec2(4,6)*Scale)
+        This:egpColor(EGP_INDEX,vec(20))
+        EGP_INDEX += 1
+        
+        ## HP COUNT
+        This:egpText(EGP_INDEX,HP+" / "+InitialHP,Pos + vec2(0,-4.5))
+        This:egpColor(EGP_INDEX,vec(255))
+        This:egpFont(EGP_INDEX,"Consolas",8*Scale)
+        This:egpAlign(EGP_INDEX,1)
+        EGP_INDEX += 1
+        
+        ## Chirumon Name
+        This:egpText(EGP_INDEX,Name,Pos - vec2(0,50))
+        This:egpColor(EGP_INDEX,vec(30))
+        This:egpFont(EGP_INDEX,"WireGPU_ConsoleFont",24*Scale)
+        This:egpAlign(EGP_INDEX,1)
+        EGP_INDEX += 1
+        
+        ## Generate STATS - array(array(0,0),array(0,0))
+        EGP_INDEX = This:generateSTAT(Ply,Data[4,table],Pos,IsEnemy,EGP_INDEX)
+        
+        return EGP_INDEX
+    }
+    
+    function number wirelink:updateBattleHUD(Trainer:entity,Enemy:entity,IsPlyTurn:number,IsForced:number,EGPINDEX:number){
+        
+        ## Draw Initial ##
+        # NameID,InitialHP,HP,CurrentSTAT(array),Alive
+        
+        if(IsForced == 0){
+            # Generate Owner cakemon
+            EGPINDEX = This:createLifeBar(Trainer,EGPINDEX,IsPlyTurn,0)
+        }
+        
+        # Generate Enemy cakemon
+        EGPINDEX = This:createLifeBar(Enemy,EGPINDEX,IsPlyTurn,1)
+        
+        return EGPINDEX
+    }   
+    
+    function number wirelink:createAttack(Ply:entity,AttackDT:table,Pos:vector2,EGPINDEX:number){
+        
+        local ScrW = egpScrW(Ply)
+        local ScrH = egpScrH(Ply)
+        
+        local Scale = ScrW / ScrH
+        local Center = vec2( ScrW / 2 , ScrH / 2)
+        
+        if(AttackDT:count() < 4){
+            return EGPINDEX
+        }
+        
+        ## Attack 1 Data
+        This:egpBox(EGPINDEX,Pos,vec2(180,30)*Scale)
+        This:egpColor(EGPINDEX,getTypeByID(AttackDT[1,table][3,number])[2,vector])
+        EGPINDEX += 1
+        
+        This:egpBoxOutline(EGPINDEX,Pos,vec2(180,30)*Scale)
+        This:egpColor(EGPINDEX,vec4(60,60,60,255))
+        EGPINDEX += 1
+        
+        This:egpText(EGPINDEX,AttackDT[1,table][1,string],Pos - vec2(0,20))
+        This:egpColor(EGPINDEX,vec4(255))
+        This:egpFont(EGPINDEX,"WireGPU_ConsoleFontt",20*Scale)
+        This:egpAlign(EGPINDEX,1)
+        EGPINDEX += 1
+        
+        ## Attack 2 Data
+        This:egpBox(EGPINDEX,Pos + vec2(330,0),vec2(180,30)*Scale)
+        This:egpColor(EGPINDEX,getTypeByID(AttackDT[2,table][3,number])[2,vector])
+        EGPINDEX += 1
+    
+        This:egpBoxOutline(EGPINDEX,Pos + vec2(330,0),vec2(180,30)*Scale)
+        This:egpColor(EGPINDEX,vec4(60,60,60,255))
+        EGPINDEX += 1
+        
+        This:egpText(EGPINDEX,AttackDT[2,table][1,string],Pos + vec2(330,0) - vec2(0,20))
+        This:egpColor(EGPINDEX,vec4(255))
+        This:egpFont(EGPINDEX,"WireGPU_ConsoleFont",20*Scale)
+        This:egpAlign(EGPINDEX,1)
+        EGPINDEX += 1
+        
+        ## Attack 3 Data
+        This:egpBox(EGPINDEX,Pos + vec2(0,60),vec2(180,30)*Scale)
+        This:egpColor(EGPINDEX,getTypeByID(AttackDT[3,table][3,number])[2,vector])
+        EGPINDEX += 1
+        
+        This:egpBoxOutline(EGPINDEX,Pos + vec2(0,60),vec2(180,30)*Scale)
+        This:egpColor(EGPINDEX,vec4(60,60,60,255))
+        EGPINDEX += 1
+        
+        This:egpText(EGPINDEX,AttackDT[3,table][1,string],Pos + vec2(0,60) - vec2(0,20))
+        This:egpColor(EGPINDEX,vec4(255))
+        This:egpFont(EGPINDEX,"WireGPU_ConsoleFont",20*Scale)
+        This:egpAlign(EGPINDEX,1)
+        EGPINDEX += 1
+        
+        ## Attack 4 Data
+        This:egpBox(EGPINDEX,Pos + vec2(330,60),vec2(180,30)*Scale)
+        This:egpColor(EGPINDEX,getTypeByID(AttackDT[4,table][3,number])[2,vector])
+        EGPINDEX += 1
+    
+        This:egpBoxOutline(EGPINDEX,Pos + vec2(330,60),vec2(180,30)*Scale)
+        This:egpColor(EGPINDEX,vec4(60,60,60,255))
+        EGPINDEX += 1
+        
+        This:egpText(EGPINDEX,AttackDT[4,table][1,string],Pos + vec2(330,60) - vec2(0,20))
+        This:egpColor(EGPINDEX,vec4(255))
+        This:egpFont(EGPINDEX,"WireGPU_ConsoleFont",20*Scale)
+        This:egpAlign(EGPINDEX,1)
+        EGPINDEX += 1
+        
+        return EGPINDEX
+        
+    }
+    
+    function number wirelink:generateBattleMenu(Ply:entity,Pos:vector2,UD:number,EGPINDEX:number){
+        
+        local ScrW = egpScrW(Ply)
+        local ScrH = egpScrH(Ply)
+        
+        local Scale = ScrW / ScrH
+        local Center = vec2( ScrW / 2 , ScrH / 2) 
+        
+        ## Background ##
+        This:egpRoundedBox(EGPINDEX,Pos + vec2(300,50),vec2(250,100)*Scale)
+        This:egpColor(EGPINDEX,vec(10))
+        EGPINDEX += 1
+        
+        This:egpRoundedBoxOutline(EGPINDEX,Pos+ vec2(300,50),vec2(250,100)*Scale)
+        This:egpColor(EGPINDEX,vec(50))
+        EGPINDEX += 1
+        
+        ## Battle
+        This:egpBox(EGPINDEX,Pos + vec2(300,10),vec2(240,35)*Scale)
+        
+        if(UD == 1){
+            This:egpColor(EGPINDEX,vec(200,100,0))
+        }else{
+            This:egpColor(EGPINDEX,vec(10))
+        }
+        
+        EGPINDEX += 1
+    
+        This:egpBoxOutline(EGPINDEX,Pos + vec2(300,10),vec2(240,35)*Scale)
+        This:egpColor(EGPINDEX,vec4(60,60,60,255))
+        EGPINDEX += 1
+        
+        This:egpText(EGPINDEX,"Battle!",Pos + vec2(300,-16))
+        This:egpColor(EGPINDEX,vec4(255))
+        This:egpFont(EGPINDEX,"WireGPU_ConsoleFont",26*Scale)
+        This:egpAlign(EGPINDEX,1)
+        EGPINDEX += 1
+        
+        
+        ## Choose Cakemon
+        This:egpBox(EGPINDEX,Pos + vec2(300,90),vec2(240,35)*Scale)
+        
+        if(UD == 2){
+            This:egpColor(EGPINDEX,vec(200,100,0))
+        }else{
+            This:egpColor(EGPINDEX,vec(10))
+        }
+        
+        EGPINDEX += 1
+    
+        This:egpBoxOutline(EGPINDEX,Pos + vec2(300,90),vec2(240,35)*Scale)
+        This:egpColor(EGPINDEX,vec4(60,60,60,255))
+        EGPINDEX += 1
+        
+        This:egpText(EGPINDEX,"Change Cakemon!",Pos + vec2(300,70))
+        This:egpColor(EGPINDEX,vec4(255))
+        This:egpFont(EGPINDEX,"WireGPU_ConsoleFont",21*Scale)
+        This:egpAlign(EGPINDEX,1)
+        
+        EGPINDEX += 1
+        
+        return EGPINDEX
+    }
+    
+    
+    function table wirelink:generateAttackMenu(Ply:entity,AttackDT:table,Pos:vector2,UpD:number,LfR:number,EGPINDEX:number){
+        
+        local ScrW = egpScrW(Ply)
+        local ScrH = egpScrH(Ply)
+        
+        local Scale = ScrW / ScrH
+        local Center = vec2( ScrW / 2 , ScrH / 2)
+        local ATCKINDX = ""
+        
+        if(AttackDT:count() < 4){
+            return table(EGPINDEX,"")
+        }
+ 
+        ## Background ##
+        This:egpRoundedBox(EGPINDEX,Pos + vec2(165,50),vec2(390,100)*Scale)
+        This:egpColor(EGPINDEX,vec(10))
+        EGPINDEX += 1
+        This:egpRoundedBoxOutline(EGPINDEX,Pos+ vec2(165,50),vec2(390,100)*Scale)
+        This:egpColor(EGPINDEX,vec(50))
+        EGPINDEX += 1
+        
+        ## Attack 1 Data
+        This:egpBox(EGPINDEX,Pos,vec2(180,30)*Scale)
+        
+        if(UpD == 1 && LfR == 1){
+            This:egpColor(EGPINDEX,getTypeByID(AttackDT[1,table][3,number])[2,vector])
+            ATCKINDX = AttackDT[1,table][1,string]
+        }else{
+            This:egpColor(EGPINDEX,vec(10))
+        }
+        
+        EGPINDEX += 1
+        
+        This:egpBoxOutline(EGPINDEX,Pos,vec2(180,30)*Scale)
+        This:egpColor(EGPINDEX,vec4(60,60,60,255))
+        EGPINDEX += 1
+        
+        This:egpText(EGPINDEX,AttackDT[1,table][1,string],Pos - vec2(0,20))
+        This:egpColor(EGPINDEX,vec4(255))
+        This:egpFont(EGPINDEX,"WireGPU_ConsoleFont",20*Scale)
+        This:egpAlign(EGPINDEX,1)
+        EGPINDEX += 1
+        
+        ## Attack 2 Data
+        This:egpBox(EGPINDEX,Pos + vec2(330,0),vec2(180,30)*Scale)
+        
+        if(UpD == 1 && LfR == 2){
+            This:egpColor(EGPINDEX,getTypeByID(AttackDT[2,table][3,number])[2,vector])
+            ATCKINDX = AttackDT[2,table][1,string]
+        }else{
+            This:egpColor(EGPINDEX,vec(10))
+        }
+        
+        EGPINDEX += 1
+    
+        This:egpBoxOutline(EGPINDEX,Pos + vec2(330,0),vec2(180,30)*Scale)
+        This:egpColor(EGPINDEX,vec4(60,60,60,255))
+        EGPINDEX += 1
+        
+        This:egpText(EGPINDEX,AttackDT[2,table][1,string],Pos + vec2(330,0) - vec2(0,20))
+        This:egpColor(EGPINDEX,vec4(255))
+        This:egpFont(EGPINDEX,"WireGPU_ConsoleFont",20*Scale)
+        This:egpAlign(EGPINDEX,1)
+        EGPINDEX += 1
+        
+        ## Attack 3 Data
+        This:egpBox(EGPINDEX,Pos + vec2(0,60),vec2(180,30)*Scale)
+        
+        if(UpD == 2 && LfR == 1){
+            This:egpColor(EGPINDEX,getTypeByID(AttackDT[3,table][3,number])[2,vector])
+            ATCKINDX = AttackDT[3,table][1,string]
+        }else{
+            This:egpColor(EGPINDEX,vec(10))
+        }
+        
+        EGPINDEX += 1
+        
+        This:egpBoxOutline(EGPINDEX,Pos + vec2(0,60),vec2(180,30)*Scale)
+        This:egpColor(EGPINDEX,vec4(60,60,60,255))
+        EGPINDEX += 1
+        
+        This:egpText(EGPINDEX,AttackDT[3,table][1,string],Pos + vec2(0,60) - vec2(0,20))
+        This:egpColor(EGPINDEX,vec4(255))
+        This:egpFont(EGPINDEX,"WireGPU_ConsoleFont",20*Scale)
+        This:egpAlign(EGPINDEX,1)
+        EGPINDEX += 1
+        
+        ## Attack 4 Data
+        This:egpBox(EGPINDEX,Pos + vec2(330,60),vec2(180,30)*Scale)
+        
+        if(UpD == 2 && LfR == 2){
+            This:egpColor(EGPINDEX,getTypeByID(AttackDT[4,table][3,number])[2,vector])
+            ATCKINDX = AttackDT[4,table][1,string]
+        }else{
+            This:egpColor(EGPINDEX,vec(10))
+        }
+        
+        EGPINDEX += 1
+    
+        This:egpBoxOutline(EGPINDEX,Pos + vec2(330,60),vec2(180,30)*Scale)
+        This:egpColor(EGPINDEX,vec4(60,60,60,255))
+        EGPINDEX += 1
+        
+        This:egpText(EGPINDEX,AttackDT[4,table][1,string],Pos + vec2(330,60) - vec2(0,20))
+        This:egpColor(EGPINDEX,vec4(255))
+        This:egpFont(EGPINDEX,"WireGPU_ConsoleFont",20*Scale)
+        This:egpAlign(EGPINDEX,1)
+        EGPINDEX += 1
+        
+        ## Exit Menu
+        This:egpBox(EGPINDEX,Pos + vec2(170,115),vec2(180,20)*Scale)
+        
+        if(UpD == 3){
+            This:egpColor(EGPINDEX,vec(200,0,0))
+        }else{
+            This:egpColor(EGPINDEX,vec(10))
+        }
+        
+        EGPINDEX += 1
+    
+        This:egpBoxOutline(EGPINDEX,Pos + vec2(170,115),vec2(180,20)*Scale)
+        This:egpColor(EGPINDEX,vec4(60,60,60,255))
+        EGPINDEX += 1
+        
+        This:egpText(EGPINDEX,"Back",Pos + vec2(165,100))
+        This:egpColor(EGPINDEX,vec4(255))
+        This:egpFont(EGPINDEX,"WireGPU_ConsoleFont",16*Scale)
+        This:egpAlign(EGPINDEX,1)
+        EGPINDEX += 1
+        
+        return table(EGPINDEX,ATCKINDX)
+        
+    }
+    
+    function number wirelink:createCakeball(Ply:entity,IsFilled:number,Pos:vector2,EGPINDEX:number){
+        
+        local ScrW = egpScrW(Ply)
+        local ScrH = egpScrH(Ply)
+        
+        local Scale = ScrW / ScrH
+        local Center = vec2( ScrW / 2 , ScrH / 2)
+        
+        This:egpCircle(EGPINDEX,Pos,vec2(8,8)*Scale)
+        
+        if(IsFilled){
+            This:egpColor(EGPINDEX,vec4(255,150,0,255))
+        }else{
+            This:egpColor(EGPINDEX,vec4(80,80,80,255))
+        }
+        
+        EGPINDEX += 1
+        
+        This:egpCircleOutline(EGPINDEX,Pos,vec2(8,8)*Scale)
+        This:egpColor(EGPINDEX,vec4(1,1,1,255))
+        EGPINDEX += 1
+        
+
+        This:egpLine(EGPINDEX,Pos - vec2(15,0),Pos + vec2(15,0))
+        This:egpColor(EGPINDEX,vec4(2,2,2,255))
+        EGPINDEX += 1
+        
+        This:egpCircle(EGPINDEX,Pos,vec2(4,4)*Scale)
+        
+        if(IsFilled){
+            This:egpColor(EGPINDEX,vec4(255,100,0,255))
+        }else{
+            This:egpColor(EGPINDEX,vec4(50,50,50,255))
+        }
+        
+        EGPINDEX += 1
+        
+        This:egpCircleOutline(EGPINDEX,Pos,vec2(4,4)*Scale)
+        This:egpColor(EGPINDEX,vec4(2,2,2,255))
+        EGPINDEX += 1
+        
+        return EGPINDEX
+    }
+    
+    function table wirelink:cleanUnused(Data:table){
+        ## CLEAN UNUSED INDEX
+        if(Data["EGP_LASTINDX",number] > 0 && Data["EGP_INDEX",number] < Data["EGP_LASTINDX",number]){
+                        
+            local Unused = Data["EGP_LASTINDX",number]
+            local I = Data["EGP_INDEX",number]
+                    
+            while(perf()){
+                if(I > Unused) { break }
+                This:egpRemove(I)  
+                I++
+            }
+        }
+            
+        Data["EGP_LASTINDX",number] = Data["EGP_INDEX",number]
+        
+        return Data
+    }
+    
+    function number wirelink:generateDisplayCakeMON(Ply:entity,Data:table,Pos:vector2,BGType:number,EGPINDEX:number){
+        
+        local ScrW = egpScrW(Ply)
+        local ScrH = egpScrH(Ply)
+        local Scale = ScrW / ScrH
+        
+        ## First Type
+        local TypeDT_1 = getTypeByID(Data[1,array][1,string]:toNumber())
+        local TypeName = TypeDT_1[1,string]
+        local TypeColor = TypeDT_1[2,vector]
+        
+        ## Second Type
+        local TypeDT_2 = getTypeByID(Data[1,array][2,string]:toNumber())
+        local TypeName_2 = TypeDT_2[1,string]
+        local TypeColor_2 = TypeDT_2[2,vector]
+        
+        This:egpBox(EGPINDEX,Pos,vec2(280,30)*Scale)
+        
+        if(BGType == 0){
+            This:egpColor(EGPINDEX,vec(10))
+        }elseif(BGType == 1){
+            This:egpColor(EGPINDEX,vec(0,200,0))
+        }elseif(BGType == 2){
+            This:egpColor(EGPINDEX,vec(200,100,0))
+        }
+        
+        EGPINDEX+=1
+        
+        This:egpBoxOutline(EGPINDEX,Pos,vec2(280,30)*Scale)
+        This:egpColor(EGPINDEX,vec(30))
+        EGPINDEX+=1
+        
+        # Name
+        This:egpText(EGPINDEX,Data[2,string],Pos - vec2(75,20))
+        This:egpColor(EGPINDEX,vec(240))
+        This:egpFont(EGPINDEX,"Coolvetica",24*Scale)
+        This:egpAlign(EGPINDEX,1)
+        EGPINDEX+=1
+        
+        #############################
+        # Type Color
+        This:egpBox(EGPINDEX,Pos + vec2(190,0),vec2(50,20)*Scale)
+        This:egpColor(EGPINDEX,TypeColor)
+        EGPINDEX+=1
+
+        This:egpBoxOutline(EGPINDEX,Pos + vec2(190,0),vec2(50,20)*Scale)
+        This:egpColor(EGPINDEX,vec(30))
+        EGPINDEX+=1
+        
+        # TypeName
+        This:egpText(EGPINDEX,TypeName,Pos + vec2(190,-10))
+        This:egpColor(EGPINDEX,vec(240))
+        This:egpFont(EGPINDEX,"Coolvetica",12*Scale)
+        This:egpAlign(EGPINDEX,1)
+        EGPINDEX+=1
+        
+        if(TypeDT_2:count() > 0 && TypeName_2 != ""){
+            # Type Color
+            This:egpBox(EGPINDEX,Pos + vec2(90,0),vec2(50,20)*Scale)
+            This:egpColor(EGPINDEX,TypeColor_2)
+            EGPINDEX+=1
+    
+            This:egpBoxOutline(EGPINDEX,Pos + vec2(90,0),vec2(50,20)*Scale)
+            This:egpColor(EGPINDEX,vec(30))
+            EGPINDEX+=1
+            
+            # TypeName
+            This:egpText(EGPINDEX,TypeName_2,Pos + vec2(90,-10))
+            This:egpColor(EGPINDEX,vec(240))
+            This:egpFont(EGPINDEX,"Coolvetica",12*Scale)
+            This:egpAlign(EGPINDEX,1)
+            EGPINDEX+=1
+        }
+        
+        return EGPINDEX
+    }
+    
+    function number wirelink:generateCakeMON(Ply:entity,Data:table,Pos:vector2,BGType:number,EGPINDEX:number){
+        
+        local ScrW = egpScrW(Ply)
+        local ScrH = egpScrH(Ply)
+        local Scale = ScrW / ScrH
+        
+        local CakemonName = Data[2,string]
+        
+        ## First Type
+        local TypeDT_1 = getTypeByID(Data[1,array][1,string]:toNumber())
+        local TypeName = TypeDT_1[1,string]
+        local TypeColor = TypeDT_1[2,vector]
+        
+        ## Second Type
+        local TypeDT_2 = getTypeByID(Data[1,array][2,string]:toNumber())
+        local TypeName_2 = TypeDT_2[1,string]
+        local TypeColor_2 = TypeDT_2[2,vector]
+
+        This:egpBox(EGPINDEX,Pos,vec2(340,30)*Scale)
+        
+        if(BGType == 0){
+            This:egpColor(EGPINDEX,vec(10))
+        }elseif(BGType == 1){
+            This:egpColor(EGPINDEX,vec(0,200,0))
+        }elseif(BGType == 2){
+            This:egpColor(EGPINDEX,vec(200,100,0))
+        }elseif(BGType == 3){
+            This:egpColor(EGPINDEX,vec(200,0,0))
+        }
+        
+        EGPINDEX+=1
+        
+        This:egpBoxOutline(EGPINDEX,Pos,vec2(340,30)*Scale)
+        This:egpColor(EGPINDEX,vec(30))
+        EGPINDEX+=1
+        
+        # Name
+        This:egpText(EGPINDEX,CakemonName,Pos - vec2(150,20))
+        This:egpColor(EGPINDEX,vec(240))
+        This:egpFont(EGPINDEX,"Coolvetica",24*Scale)
+        This:egpAlign(EGPINDEX,1)
+        EGPINDEX+=1
+        
+        # Type Color
+        This:egpBox(EGPINDEX,Pos + vec2(250,0),vec2(50,20)*Scale)
+        This:egpColor(EGPINDEX,TypeColor)
+        EGPINDEX+=1
+
+        This:egpBoxOutline(EGPINDEX,Pos + vec2(250,0),vec2(50,20)*Scale)
+        This:egpColor(EGPINDEX,vec(30))
+        EGPINDEX+=1
+        
+        # TypeName
+        This:egpText(EGPINDEX,TypeName,Pos + vec2(250,-10))
+        This:egpColor(EGPINDEX,vec(240))
+        This:egpFont(EGPINDEX,"Coolvetica",12*Scale)
+        This:egpAlign(EGPINDEX,1)
+        EGPINDEX+=1
+        
+        if(TypeDT_2:count() > 0 && TypeName_2 != ""){
+            # Type Color
+            This:egpBox(EGPINDEX,Pos + vec2(150,0),vec2(50,20)*Scale)
+            This:egpColor(EGPINDEX,TypeColor_2)
+            EGPINDEX+=1
+    
+            This:egpBoxOutline(EGPINDEX,Pos + vec2(150,0),vec2(50,20)*Scale)
+            This:egpColor(EGPINDEX,vec(30))
+            EGPINDEX+=1
+            
+            # TypeName
+            This:egpText(EGPINDEX,TypeName_2,Pos + vec2(150,-10))
+            This:egpColor(EGPINDEX,vec(240))
+            This:egpFont(EGPINDEX,"Coolvetica",12*Scale)
+            This:egpAlign(EGPINDEX,1)
+            EGPINDEX+=1
+        }
+        
+        return EGPINDEX
+    }
+    
+    function table wirelink:updateSelectMenu(Ply:entity,Data:table){
+        
+        ## GLOBAL VARS DATA ##
+        
+        local ScrW = egpScrW(Ply)
+        local ScrH = egpScrH(Ply)
+        
+        local Scale = ScrW / ScrH
+        local Center = vec2( ScrW / 2 , ScrH / 2)
+
+        ######################
+        
+        if(Data["RequestUpdate",number] == 1){
+            
+            ## Reset EGP
+            
+            Data["EGP_INDEX",number] = 20
+            
+            Data["I_var",number] = 1
+            Data["Count_var",number] = 1
+            
+            if(Data["TotalPages",number] == 0){
+              Data["TotalPages",number] = floor(((CAKEMON_DATA:count()-1) / E2Settings["MaxPerPage",number]) + 1 )
+            }
+            
+            if(Data["SelectedINDX_UD",number] > E2Settings["MaxPerPage",number]){
+                Data["SelectedINDX_UD",number] = 1
+            }elseif(Data["SelectedINDX_UD",number] < 1){
+                Data["SelectedINDX_UD",number] = E2Settings["MaxPerPage",number]
+            }
+               
+            if(Data["SelectedINDX_LR",number] > Data["TotalPages",number] ){
+                Data["SelectedINDX_LR",number] = 1
+            }elseif(Data["SelectedINDX_LR",number] < 1){
+                Data["SelectedINDX_LR",number] = Data["TotalPages",number]
+            }
+            
+            #############    
+            ## Current Page / Max
+            This:egpText(Data["EGP_INDEX",number],".: Page " + Data["SelectedINDX_LR",number] + " of " + Data["TotalPages",number] + " :.",vec2(ScrW - 345,200))
+            This:egpColor(Data["EGP_INDEX",number],vec(255))
+            This:egpFont(Data["EGP_INDEX",number],"Marlett",25*Scale)
+            This:egpAlign(Data["EGP_INDEX",number],1)
+            Data["EGP_INDEX",number] = Data["EGP_INDEX",number] + 1
+ 
+            Data["RequestUpdate",number] = 2
+        }
+        
+        if(Data["RequestUpdate",number] == 2){
+            
+            local Selected = Data["SelectedINDX_UD",number]
+            local PageSkip = abs(E2Settings["MaxPerPage",number] * (Data["SelectedINDX_LR",number] - 1) + 1)
+            local Max = E2Settings["MaxPerPage",number] + PageSkip
+            
+            if(Data["I_var",number] == 1){
+                Data["I_var",number] = PageSkip
+            }
+            
+            local I = Data["I_var",number]
+            local Count = Data["Count_var",number]
+            
+            while(perf(E2Settings["PerfQuota",number])){
+                
+                if(I >= Max){
+                    Data["RequestUpdate",number] = 3 # Start Updating the second table
+                    I = 1
+                    Count = 1
+                    break
+                }
+                
+                local Name = CAKEMON_DATA[I,table][2,string]
+                local Indx = getIndexByName(Name)
+                local Generated = 0
+                local OldINX = 0
+                
+                if(Count == Selected){
+                    
+                    if(Generated == 0){
+                        if(Data["Cakemon_Seleted",table][Name,table][1,number] == 0){
+                            OldINX = Data["EGP_INDEX",number]
+                            Data["EGP_INDEX",number] = This:generateCakeMON(Ply,CAKEMON_DATA[I,table],vec2(ScrW - 345,Count*55 + 235),1,Data["EGP_INDEX",number])
+                            Generated = 1
+                        }else{
+                            OldINX = Data["EGP_INDEX",number]
+                            Data["EGP_INDEX",number] = This:generateCakeMON(Ply,CAKEMON_DATA[I,table],vec2(ScrW - 345,Count*55 + 235),3,Data["EGP_INDEX",number])
+                            Generated = 1
+                        }
+                    }
+                    
+                    if(Data["Key_M1",number]){
+                        Data["Key_M1",number] = 0
+                        
+                        if(Data["Cakemon_Seleted",table]:keys():count() < E2Settings["BATTLE_MaxCakemons",number] && Data["Cakemon_Seleted",table][Name,table][1,number] == 0 && Name != ""){  
+                            Data["Cakemon_Seleted",table][Name,table] = table(Indx,Data["Cakemon_Seleted",table]:keys():count() + 1)
+                            Data["EGP_INDEX",number] = OldINX
+                            continue
+                        }
+                        
+                    }elseif(Data["Key_M2",number]){
+                        Data["Key_M2",number] = 0
+                        
+                        if(Data["Cakemon_Seleted",table]:keys():count() > 0 && Data["Cakemon_Seleted",table][Name,table][1,number] != 0 && Name != ""){
+                            Data["Cakemon_Seleted",table]:remove(Name)
+                            Data["EGP_INDEX",number] = OldINX
+                            continue
+                        }
+                    }    
+                    
+                    ## Request Preview Cakemon
+                    if(Name != ""){
+                        
+                        Data["CurrentPreview_Cakemon",table] = CAKEMON_DATA[I,table]
+                        requestCakemon(Name:lower(),Ply,E2Settings["MiddlePOS",vector] + vec(0,0,50),E:toWorld(ang(0,-45,0)),1)
+                        
+                    }else{
+                        Data["CurrentPreview_Cakemon",table] = table() # Clean old TABLE
+                        
+                    }
+                    
+                }else{
+                
+                    if(Generated == 0){
+                        if(Data["Cakemon_Seleted",table][Name,table][1,number] != 0){
+                            Data["EGP_INDEX",number] = This:generateCakeMON(Ply,CAKEMON_DATA[I,table],vec2(ScrW - 345,Count*55 + 235),2,Data["EGP_INDEX",number])
+                            Generated = 1
+                        }else{
+                            Data["EGP_INDEX",number] = This:generateCakeMON(Ply,CAKEMON_DATA[I,table],vec2(ScrW - 345,Count*55 + 235),0,Data["EGP_INDEX",number])
+                            Generated = 1
+                        }
+                    }
+                    
+                } 
+                 
+                Count += 1
+                I += 1
+            }
+            
+            Data["Count_var",number] = Count
+            Data["I_var",number] = I
+            
+        }elseif(Data["RequestUpdate",number] == 3){
+            # Show Selected Cakemons
+            local I = Data["I_var",number]
+            
+            while(perf(E2Settings["PerfQuota",number])){
+                if(I > E2Settings["BATTLE_MaxCakemons",number]){
+                    Data["RequestUpdate",number] = 4
+                    I = 1
+                    break 
+                }
+                
+                local Sel = 0
+                
+                if(I <= Data["Cakemon_Seleted",table]:keys():count()){
+                    Sel = 1
+                }else{
+                    Sel = 0
+                }
+                
+                Data["EGP_INDEX",number] = This:createCakeball(Ply,Sel,vec2(ScrW - 720,450 + -I*30),Data["EGP_INDEX",number])
+                I++
+            }
+            
+            Data["I_var",number] = I
+            
+        }elseif(Data["RequestUpdate",number] == 4){ 
+         
+            # Show Attacks! From Data["CurrentPreview_Cakemon",string]
+            
+            if(Data["CurrentPreview_Cakemon",table]:count() > 0 ){
+                
+                #############
+                # BG INFO CAKEMON     
+                This:egpRoundedBox(Data["EGP_INDEX",number],vec2(ScrW - 340,ScrH - 290),vec2(400,170)*Scale)
+                This:egpColor(Data["EGP_INDEX",number],vec4(20,20,20,240))
+                Data["EGP_INDEX",number] = Data["EGP_INDEX",number] + 1
+                
+                # BG OUTLINE INFO CAKEMON 
+                This:egpRoundedBoxOutline(Data["EGP_INDEX",number],vec2(ScrW - 340,ScrH - 290),vec2(400,170)*Scale)
+                This:egpColor(Data["EGP_INDEX",number],vec4(0,121,222,255))
+                Data["EGP_INDEX",number] = Data["EGP_INDEX",number] + 1
+                #####################
+                
+                local PrCake = Data["CurrentPreview_Cakemon",table][7,table]
+                Data["EGP_INDEX",number] = This:createAttack(Ply,PrCake,vec2(ScrW - 510,ScrH - 355),Data["EGP_INDEX",number])
+
+                # Attack Label
+                This:egpText(Data["EGP_INDEX",number],"Attacks",vec2(ScrW - 350,ScrH - 437))
+                This:egpColor(Data["EGP_INDEX",number],vec(255))
+                This:egpFont(Data["EGP_INDEX",number],"Marlett",32*Scale)
+                This:egpAlign(Data["EGP_INDEX",number],1)
+                Data["EGP_INDEX",number] = Data["EGP_INDEX",number] + 1
+                
+                ## Stats Label - HP
+                This:egpText(Data["EGP_INDEX",number],"HP : " + prettyCountText(Data["CurrentPreview_Cakemon",table][3,number]:toString(),3),vec2(ScrW - 342,ScrH - 245))
+                This:egpColor(Data["EGP_INDEX",number],vec(255))
+                This:egpFont(Data["EGP_INDEX",number],"Marlett",30*Scale)
+                This:egpAlign(Data["EGP_INDEX",number],1)
+                Data["EGP_INDEX",number] = Data["EGP_INDEX",number] + 1
+                
+                ## Stats Label - ATK
+                This:egpText(Data["EGP_INDEX",number],"ATK : " + prettyCountText(Data["CurrentPreview_Cakemon",table][4,number]:toString(),3),vec2(ScrW - 580,ScrH - 190))
+                This:egpColor(Data["EGP_INDEX",number],vec(255))
+                This:egpFont(Data["EGP_INDEX",number],"Marlett",20*Scale)
+                This:egpAlign(Data["EGP_INDEX",number],0)
+                Data["EGP_INDEX",number] = Data["EGP_INDEX",number] + 1
+                
+                ## Stats Label - DEF
+                This:egpText(Data["EGP_INDEX",number],"DEF : "+ prettyCountText(Data["CurrentPreview_Cakemon",table][5,number]:toString(),3),vec2(ScrW - 410,ScrH - 190))
+                This:egpColor(Data["EGP_INDEX",number],vec(255))
+                This:egpFont(Data["EGP_INDEX",number],"Marlett",20*Scale)
+                This:egpAlign(Data["EGP_INDEX",number],0)
+                Data["EGP_INDEX",number] = Data["EGP_INDEX",number] + 1
+                
+                ## Stats Label - SPEED
+                This:egpText(Data["EGP_INDEX",number],"SPD : "+ prettyCountText(Data["CurrentPreview_Cakemon",table][6,number]:toString(),3),vec2(ScrW - 240,ScrH - 190))
+                This:egpColor(Data["EGP_INDEX",number],vec(255))
+                This:egpFont(Data["EGP_INDEX",number],"Marlett",20*Scale)
+                This:egpAlign(Data["EGP_INDEX",number],0)
+                Data["EGP_INDEX",number] = Data["EGP_INDEX",number] + 1
+                
+            }
+            
+            ## Update Button
+            if(Data["Cakemon_Seleted",table]:keys():count() >= E2Settings["BATTLE_MaxCakemons",number]){
+                if(Data["Key_R",number]){
+                    Data["Key_R",number] = 0
+                    Data["Cakemon_Ready",number] = !Data["Cakemon_Ready",number]                   
+                }  
+            }else{
+                Data["Key_R",number] = 0
+                Data["Cakemon_Ready",number]  = 0
+            }
+            
+            
+            if(Data["Cakemon_Seleted",table]:keys():count() >= E2Settings["BATTLE_MaxCakemons",number]){
+                
+                #############
+                # SelectBG
+                #####################
+                This:egpBox(Data["EGP_INDEX",number],vec2(ScrW - 788,220),vec2(105,35)*Scale)
+                This:egpColor(Data["EGP_INDEX",number],vec4(20,20,20,240))
+                Data["EGP_INDEX",number] = Data["EGP_INDEX",number] + 1
+                # SelectBG Outline
+                This:egpBoxOutline(Data["EGP_INDEX",number],vec2(ScrW - 788,220),vec2(105,35)*Scale)
+                This:egpColor(Data["EGP_INDEX",number],vec4(255,40,0,255))
+                Data["EGP_INDEX",number] = Data["EGP_INDEX",number] + 1
+                #####################
+                
+                if(Data["Cakemon_Ready",number]){
+                    if(GlobalVars["ReadyCheck",number] > 0){
+                        This:egpText(Data["EGP_INDEX",number],"Starting",vec2(ScrW - 789,190))
+                        This:egpColor(Data["EGP_INDEX",number],vec(200,40,0))
+                    }else{
+                        This:egpText(Data["EGP_INDEX",number],"Ready",vec2(ScrW - 789,190))  
+                        This:egpColor(Data["EGP_INDEX",number],vec(0,225,0))  
+                    }
+                }else{
+                    This:egpText(Data["EGP_INDEX",number],"Ready",vec2(ScrW - 789,190))
+                    This:egpColor(Data["EGP_INDEX",number],vec(60,60,60))
+                }
+                
+                This:egpFont(Data["EGP_INDEX",number],"Marlett",30*Scale)
+                This:egpAlign(Data["EGP_INDEX",number],1)
+                Data["EGP_INDEX",number] = Data["EGP_INDEX",number] + 1
+            }
+            
+            ## Clean Unused
+            Data = This:cleanUnused(Data)
+            #######
+            
+            
+            if(Data["Cakemon_Ready_CHALL",number]){
+                Data["Cakemon_Ready_ID",number] = Data["EGP_INDEX",number]
+                
+                ## Other Player Ready
+                This:egpBox(Data["EGP_INDEX",number],vec2(ScrW - 32,ScrH - 52),vec2(16,16)*Scale)
+                This:egpMaterial(Data["EGP_INDEX",number],"icon16/accept.png")
+                This:egpColor(Data["EGP_INDEX",number],vec(255))
+                Data["EGP_INDEX",number] = Data["EGP_INDEX",number] + 1
+                
+                This:egpText(Data["EGP_INDEX",number],"Challenger is ready!",vec2(ScrW - 160,ScrH - 62))
+                This:egpColor(Data["EGP_INDEX",number],vec(255))
+                This:egpFont(Data["EGP_INDEX",number],"Marlett",12*Scale)
+                This:egpAlign(Data["EGP_INDEX",number],1)
+                Data["EGP_INDEX",number] = Data["EGP_INDEX",number] + 1
+                
+                This:egpBox(Data["EGP_INDEX",number],vec2(ScrW - 160,ScrH - 30),vec2(500,5)*Scale)
+                This:egpAngle(Data["EGP_INDEX",number],180)
+                This:egpMaterial(Data["EGP_INDEX",number],"gui/gradient")
+                This:egpColor(Data["EGP_INDEX",number],vec(0,121,0))
+                Data["EGP_INDEX",number] = Data["EGP_INDEX",number] + 1 
+                   
+            }else{
+                This:egpRemove(Data["Cakemon_Ready_ID",number])
+                This:egpRemove(Data["Cakemon_Ready_ID",number] + 1)
+                This:egpRemove(Data["Cakemon_Ready_ID",number] + 2)
+            }
+            
+            Data["RequestUpdate",number] = 0
+        }
+        
+        return Data
+    }
+    
+    function table wirelink:updateBattleMenu(Ply:entity,Enemy:entity,IsPlayerTurn:number,Data:table,PLY_CAKEMONS:table,IsForced:number){
+        
+        ## GLOBAL VARS DATA ##
+        
+        local ScrW = egpScrW(Ply)
+        local ScrH = egpScrH(Ply)
+        
+        local Scale = ScrW / ScrH
+        local Center = vec2( ScrW / 2 , ScrH / 2)
+
+        ######################
+        
+        if(Data["RequestUpdate",number] == 1){
+            ## Reset EGP
+            
+            Data["EGP_INDEX",number] = 20
+            
+            Data["I_var",number] = 1
+            Data["Count_var",number] = 1
+            
+            Data["EGP_INDEX",number] = This:updateBattleHUD(Ply,Enemy,IsPlayerTurn,IsForced,Data["EGP_INDEX",number])
+       
+            ## Check Index for battle ##
+            if(Data["BTL_Menu",string] == "BATTLE"){
+                if(Data["SelectedINDX_UD",number] > 3){
+                     Data["SelectedINDX_UD",number] = 1    
+                }elseif( Data["SelectedINDX_UD",number] < 1){
+                     Data["SelectedINDX_UD",number] = 3
+                }
+                
+                if(Data["SelectedINDX_LR",number] > 2){
+                     Data["SelectedINDX_LR",number] = 1    
+                }elseif( Data["SelectedINDX_LR",number] < 1){
+                     Data["SelectedINDX_LR",number] = 2
+                }
+            }elseif(Data["BTL_Menu",string] == "MENU"){
+                Data["SelectedINDX_LR",number] = 1
+                
+                if(Data["SelectedINDX_UD",number] > 2){
+                     Data["SelectedINDX_UD",number] = 1    
+                }elseif( Data["SelectedINDX_UD",number] < 1){
+                     Data["SelectedINDX_UD",number] = 2
+                }
+            }elseif(Data["BTL_Menu",string] == "FORCE_CHOOSE"){
+                
+                ## Check Index for battle ##
+                Data["SelectedINDX_LR",number] = 1
+                    
+                if(Data["SelectedINDX_UD",number] > PLY_CAKEMONS:count()){
+                    Data["SelectedINDX_UD",number] = 1
+                }elseif(Data["SelectedINDX_UD",number] < 1){
+                    Data["SelectedINDX_UD",number] = PLY_CAKEMONS:count()
+                }
+        
+            }
+            
+            Data["RequestUpdate",number] = 2
+            
+        }elseif(Data["RequestUpdate",number] == 2){
+            
+            if(IsPlayerTurn){
+
+                local SelectedCakemon = PLYS_BATTLECAKEMON[Ply:id():toString() + "_SelectedCakemon",table]
+                
+                if(Data["BTL_Menu",string] == "MENU"){
+                    
+                    Data["EGP_INDEX",number] = This:generateBattleMenu(Ply,vec2(ScrW - 540,ScrH - 150),Data["SelectedINDX_UD",number],Data["EGP_INDEX",number])
+                    
+                    if(Data["Key_M1",number]){
+                        Data["Key_M1",number] = 0
+                        if(Data["SelectedINDX_UD",number] == 1){
+                            
+                            Data["BTL_Menu",string] = "BATTLE"
+                            Data["RequestUpdate",number] = 1
+                            return Data
+                            
+                        }elseif(Data["SelectedINDX_UD",number] == 2){
+                        
+                            Data["BTL_Menu",string] = "CHOOSE"
+                            Data["RequestUpdate",number] = 1
+                            return Data
+                            
+                        }
+                    }
+                    
+                }elseif(Data["BTL_Menu",string] == "BATTLE"){
+                    
+                    local TBL = This:generateAttackMenu(Ply,SelectedCakemon[6,table],vec2(ScrW - 540,ScrH - 150),Data["SelectedINDX_UD",number],Data["SelectedINDX_LR",number],Data["EGP_INDEX",number])
+                    Data["EGP_INDEX",number] = TBL[1,number]
+                    
+                    if(Data["Key_M1",number]){
+                        Data["Key_M1",number] = 0
+                        
+                        if(TBL[2,string] == ""){
+                            
+                            Data["BTL_Menu",string] = "MENU"
+                            Data["RequestUpdate",number] = 1
+                            
+                            return Data
+                            
+                        }else{
+                        
+                            # It means its an attack
+                            GlobalVars["RequestATCK_ID",string] = TBL[2,string]
+                            GlobalVars["BTL_SEQUENCE",number] = 0
+                            
+                            # Clear menu and re-gen HUD
+                            This:egpClear()
+                            Data["EGP_INDEX",number] = This:updateBattleHUD(Ply,Enemy,0,IsForced,Data["EGP_INDEX",number])
+                            
+                        }
+                        
+                    }
+                    
+                }elseif(Data["BTL_Menu",string] == "CHOOSE"){
+                    # Build player pokemon 
+                }elseif(Data["BTL_Menu",string] == "FORCE_CHOOSE"){
+        
+                    local I = Data["I_var",number]
+                    local Selected = Data["SelectedINDX_UD",number]
+                    
+                    while(perf(E2Settings["PerfQuota",number])){
+                        
+                        if(I > SelectedCakemon:count()){
+                            Data["RequestUpdate",number] = 3 # Start Updating the second table
+                            I = 1
+                            break
+                        }
+        
+                        local Name = SelectedCakemon:keys()[I,string]
+                        local Indx = getIndexByName(Name)
+                        local CakemonDT = SelectedCakemon[Indx,table]
+                        local Generated = 0
+        
+                        if(I == Selected){
+                            
+                            if(Generated == 0){
+                                Data["EGP_INDEX",number] = This:generateDisplayCakeMON(Ply,CakemonDT,Center + vec2(0,I*55 - 234),1,Data["EGP_INDEX",number])
+                                Generated = 1
+                            }
+                            
+                            if(Data["Key_M1",number]){
+                                Data["Key_M1",number] = 0
+                            }   
+                        
+                        }else{
+                        
+                            if(Generated == 0){
+                                if(Data["Cakemon_SORT_Selected",table][Name,number] != 0){
+                                    Data["EGP_INDEX",number] = This:generateDisplayCakeMON(Ply,CakemonDT,Center + vec2(0,I*55 - 234),2,Data["EGP_INDEX",number])
+                                    Generated = 1
+                                }else{
+                                    Data["EGP_INDEX",number] = This:generateDisplayCakeMON(Ply,CakemonDT,Center + vec2(0,I*55 - 234),0,Data["EGP_INDEX",number])
+                                    Generated = 1
+                                }
+                            }
+                            
+                        } 
+            
+                        I += 1
+        
+                    }
+                    
+                    Data["I_var",number] = I
+                    
+                }
+
+            }
+            
+            ## Clean Unused
+            Data = This:cleanUnused(Data)
+            #######
+            
+            Data["RequestUpdate",number] = 0
+            
+        }
+        
+        return Data
+    }
+    
+    function void battleSeatController(Force:number,ForceEntity:entity){
+        
+        # Seat1
+        local Seat1 = E2Settings["CHAIRS",array][1,entity]
+        local DT1 = SeatData["SeatDATA_"+Seat1:id(),table]
+        local UpdateDT1 = 0
+            
+        # Seat2
+        local Seat2 = E2Settings["CHAIRS",array][2,entity]
+        local DT2 = SeatData["SeatDATA_"+Seat2:id(),table]
+        local UpdateDT2 = 0
+        
+        local CurrentPlayer = CURRENT_TRAINER_TURN[1,entity]
+        local IsForced = 0
+        
+        if(ForceEntity != noentity()){
+            CurrentPlayer = ForceEntity
+            DT1["BTL_Menu",string] = "FORCE_CHOOSE"
+            DT2["BTL_Menu",string] = "FORCE_CHOOSE"
+            Force = 1
+            IsForced = 1
+        }
+        
+        local AllowMenu_P1 = 1
+        local AllowMenu_P2 = 1
+        
+        # Setup Vars
+        if(DT1["WasSetup",number] == 0 && Seat1:driver() != noentity()){
+            DT1["WasSetup",number] = 1
+            DT1["SelectedINDX_UD",number] = 1
+            DT1["SelectedINDX_LR",number] = 1
+            DT1["RequestUpdate",number] = 1 
+            
+            DT1["BTL_Menu",string] = "MENU"
+        }
+        
+        if(DT2["WasSetup",number] == 0 && Seat2:driver() != noentity()){   
+            DT2["WasSetup",number] = 1
+            DT2["SelectedINDX_UD",number] = 1
+            DT2["SelectedINDX_LR",number] = 1 
+            DT2["RequestUpdate",number] = 1
+            
+            DT2["BTL_Menu",string] = "MENU"
+        }  
+
+        if(Seat1:driver():id() == CurrentPlayer:id()){
+            ## Parse Seat1 Stuff
+
+            ######################
+            ## Seat 1 Controlls ##
+            ######################
+        
+            if(changed(Seat1:driver():keyForward()) && Seat1:driver():keyForward()){
+                DT1["SelectedINDX_UD",number] = DT1["SelectedINDX_UD",number] - 1
+                UpdateDT1 = 1
+            }elseif(changed(Seat1:driver():keyBack()) && Seat1:driver():keyBack()){
+                DT1["SelectedINDX_UD",number] = DT1["SelectedINDX_UD",number] + 1 
+                UpdateDT1 = 1
+            }elseif(changed(Seat1:driver():keyLeft()) && Seat1:driver():keyLeft()){
+                DT1["SelectedINDX_LR",number] = DT1["SelectedINDX_LR",number] - 1
+                UpdateDT1 = 1
+            }elseif(changed(Seat1:driver():keyRight()) && Seat1:driver():keyRight()){
+                DT1["SelectedINDX_LR",number] = DT1["SelectedINDX_LR",number] + 1
+                UpdateDT1 = 1
+            }
+            
+            if(changed(Seat1:driver():keyAttack1()) && Seat1:driver():keyAttack1()){
+                DT1["Key_M1",number] = 1
+                UpdateDT1 = 1
+            }
+            
+            if(changed(Seat1:driver():keyAttack2()) && Seat1:driver():keyAttack2()){
+                DT1["Key_M2",number] = 1
+                UpdateDT1 = 1
+            }
+            
+            AllowMenu_P2 = 0
+            
+        }elseif(Seat2:driver():id() == CurrentPlayer:id()){
+            ## Parse Seat2 Stuff
+   
+            ######################
+            ## Seat 2 Controlls ##
+            ######################
+        
+            if(changed(Seat2:driver():keyForward()) && Seat2:driver():keyForward()){
+                DT2["SelectedINDX_UD",number] = DT2["SelectedINDX_UD",number] - 1
+                UpdateDT2 = 1
+            }elseif(changed(Seat2:driver():keyBack()) && Seat2:driver():keyBack()){
+                DT2["SelectedINDX_UD",number] = DT2["SelectedINDX_UD",number] + 1 
+                UpdateDT2 = 1
+            }elseif(changed(Seat2:driver():keyLeft()) && Seat2:driver():keyLeft()){
+                DT2["SelectedINDX_LR",number] = DT2["SelectedINDX_LR",number] - 1
+                UpdateDT2 = 1
+            }elseif(changed(Seat2:driver():keyRight()) && Seat2:driver():keyRight()){
+                DT2["SelectedINDX_LR",number] = DT2["SelectedINDX_LR",number] + 1
+                UpdateDT2 = 1
+            }
+            
+            if(changed(Seat2:driver():keyAttack1()) && Seat2:driver():keyAttack1()){
+                DT2["Key_M1",number] = 1
+                UpdateDT2 = 1
+            }
+            
+            if(changed(Seat2:driver():keyAttack2()) && Seat2:driver():keyAttack2()){
+                DT2["Key_M2",number] = 1
+                UpdateDT2 = 1
+            }
+            
+            AllowMenu_P1 = 0
+        }
+        
+        #######################
+        ## Update Controller ##
+        #######################
+        # Did data change ?
+            
+        if((UpdateDT1 == 1 || Force) && DT1["RequestUpdate",number] == 0){
+            DT1["RequestUpdate",number] = 1
+        }
+            
+        if((UpdateDT2 == 1 || Force) && DT2["RequestUpdate",number] == 0){
+            DT2["RequestUpdate",number] = 1
+        }
+            
+        ## Update Menu For Chair 1
+        if(DT1["RequestUpdate",number] != 0 && Seat1:driver() != noentity()){
+            SeatData["SeatDATA_"+Seat1:id(),table] = E2Settings["HUD_1",wirelink]:updateBattleMenu(Seat1:driver(),Seat2:driver(),AllowMenu_P1,DT1,PLY1_CAKEMONS,IsForced)
+        }
+            
+        ## Update Menu For Chair 2
+        if(DT2["RequestUpdate",number] != 0 && Seat2:driver() != noentity()){
+            SeatData["SeatDATA_"+Seat2:id(),table] = E2Settings["HUD_2",wirelink]:updateBattleMenu(Seat2:driver(),Seat1:driver(),AllowMenu_P2,DT2,PLY2_CAKEMONS,IsForced)
+        }
+        
+    }
+    
+    function void seatController(Force:number){
+        
+            # Seat1
+            local Seat1 = E2Settings["CHAIRS",array][1,entity]
+            local DT1 = SeatData["SeatDATA_"+Seat1:id(),table]
+            local UpdateDT1 = 0
+            
+            # Seat2
+            local Seat2 = E2Settings["CHAIRS",array][2,entity]
+            local DT2 = SeatData["SeatDATA_"+Seat2:id(),table]
+            local UpdateDT2 = 0
+            
+            # Setup Vars
+            if(DT1["WasSetup",number] == 0 && Seat1:driver() != noentity()){
+                
+                DT1["WasSetup",number] = 1
+                DT1["SelectedINDX_UD",number] = 1
+                DT1["SelectedINDX_LR",number] = 1
+                DT1["Cakemon_Ready",number] = 0
+                DT1["Cakemon_Ready_CHALL",number] = 0
+                  
+                if(GlobalVars["EGP_MenuID",string] == "SELECT"){
+                    DT1["Cakemon_Seleted",table] = table()
+                }
+            }
+            
+            if(DT2["WasSetup",number] == 0 && Seat2:driver() != noentity()){
+                
+                DT2["WasSetup",number] = 1
+                DT2["SelectedINDX_UD",number] = 1
+                DT2["SelectedINDX_LR",number] = 1
+                DT2["Cakemon_Ready",number] = 0
+                DT2["Cakemon_Ready_CHALL",number] = 0
+                
+                if(GlobalVars["EGP_MenuID",string] == "SELECT"){
+                    DT2["Cakemon_Seleted",table] = table()
+                }
+ 
+            }
+            
+            ###########################
+            ## Ready Status Controll ##
+            ###########################
+
+            DT2["Cakemon_Ready_CHALL",number] = DT1["Cakemon_Ready",number]
+            DT1["Cakemon_Ready_CHALL",number] = DT2["Cakemon_Ready",number]
+                
+            if(changed(DT1["Cakemon_Ready",number])){
+                UpdateDT2 = 1
+            }
+                
+            if(changed(DT2["Cakemon_Ready",number])){
+                UpdateDT1 = 1
+            }
+                
+            ## Both Ready ##
+            if(DT1["Cakemon_Ready",number] == 1 && DT2["Cakemon_Ready",number] == 1){
+                    
+                if(GlobalVars["ReadyCheck",number] <= 0){
+                    GlobalVars["ReadyCheck",number] = 1
+                    timer("ReadyBeep",1000)
+                }
+                    
+                    
+            }elseif(GlobalVars["ReadyCheck",number] > 0){
+                GlobalVars["ReadyCheck",number] = 0
+                stoptimer("ReadyBeep")
+                holoEntity(13343):soundPlay(45,4,"ui/halloween_loot_found.wav")
+            }
+            
+            ######################
+            ## Seat 1 Controlls ##
+            ######################
+        
+            if(changed(Seat1:driver():keyForward()) && Seat1:driver():keyForward()){
+                DT1["SelectedINDX_UD",number] = DT1["SelectedINDX_UD",number] - 1
+                UpdateDT1 = 1
+            }elseif(changed(Seat1:driver():keyBack()) && Seat1:driver():keyBack()){
+                DT1["SelectedINDX_UD",number] = DT1["SelectedINDX_UD",number] + 1 
+                UpdateDT1 = 1
+            }elseif(changed(Seat1:driver():keyLeft()) && Seat1:driver():keyLeft()){
+                DT1["SelectedINDX_LR",number] = DT1["SelectedINDX_LR",number] - 1
+                UpdateDT1 = 1
+            }elseif(changed(Seat1:driver():keyRight()) && Seat1:driver():keyRight()){
+                DT1["SelectedINDX_LR",number] = DT1["SelectedINDX_LR",number] + 1
+                UpdateDT1 = 1
+            }
+            
+            if(changed(Seat1:driver():keyAttack1()) && Seat1:driver():keyAttack1()){
+                DT1["Key_M1",number] = 1
+                UpdateDT1 = 1
+            }
+            
+            if(changed(Seat1:driver():keyAttack2()) && Seat1:driver():keyAttack2()){
+                DT1["Key_M2",number] = 1
+                UpdateDT1 = 1
+            }
+            
+            if(changed(Seat1:driver():keyReload()) && Seat1:driver():keyReload()){
+                DT1["Key_R",number] = 1
+                UpdateDT1 = 1
+            }
+            
+            if(changed(Seat1:driver():keySprint()) && Seat1:driver():keySprint()){
+                DT1["Key_SHIFT",number] = 1
+                UpdateDT1 = 1
+            }
+            
+            ######################
+            ## Seat 2 Controlls ##
+            ######################
+            if(changed(Seat2:driver():keyForward()) && Seat2:driver():keyForward()){
+                DT2["SelectedINDX_UD",number] = DT2["SelectedINDX_UD",number] - 1
+                UpdateDT2 = 1
+            }elseif(changed(Seat2:driver():keyBack()) && Seat2:driver():keyBack()){
+                DT2["SelectedINDX_UD",number] = DT2["SelectedINDX_UD",number] + 1 
+                UpdateDT2 = 1
+            }elseif(changed(Seat2:driver():keyLeft()) && Seat2:driver():keyLeft()){
+                DT2["SelectedINDX_LR",number] = DT2["SelectedINDX_LR",number] - 1
+                UpdateDT2 = 1
+            }elseif(changed(Seat2:driver():keyRight()) && Seat2:driver():keyRight()){
+                DT2["SelectedINDX_LR",number] = DT2["SelectedINDX_LR",number] + 1
+                UpdateDT2 = 1
+            }
+            
+            if(changed(Seat2:driver():keyAttack1()) && Seat2:driver():keyAttack1()){
+                DT2["Key_M1",number] = 1
+                UpdateDT2 = 1
+            }
+            
+            if(changed(Seat2:driver():keyAttack2()) && Seat2:driver():keyAttack2()){
+                DT2["Key_M2",number] = 1
+                UpdateDT2 = 1
+            }
+            
+            if(changed(Seat2:driver():keyReload()) && Seat2:driver():keyReload()){
+                DT2["Key_R",number] = 1
+                UpdateDT2 = 1
+            }
+            
+            if(changed(Seat2:driver():keySprint()) && Seat2:driver():keySprint()){
+                DT2["Key_SHIFT",number] = 1
+                UpdateDT2 = 1
+            }
+            
+            
+            #######################
+            ## Update Controller ##
+            #######################
+            # Did data change ?
+            
+            if((UpdateDT1 == 1 || Force) && DT1["RequestUpdate",number] == 0){
+                DT1["RequestUpdate",number] = 1
+            }
+            
+            if((UpdateDT2 == 1 || Force) && DT2["RequestUpdate",number] == 0){
+                DT2["RequestUpdate",number] = 1
+            }
+            
+            ## Update Menu For Chair 1
+            if(DT1["RequestUpdate",number] != 0 && Seat1:driver() != noentity()){
+                if(GlobalVars["EGP_MenuID",string] == "SELECT"){
+                    SeatData["SeatDATA_"+Seat1:id(),table] = E2Settings["HUD_1",wirelink]:updateSelectMenu(Seat1:driver(),DT1)
+                }
+            }
+            
+            ## Update Menu For Chair 2
+            if(DT2["RequestUpdate",number] != 0 && Seat2:driver() != noentity()){
+                if(GlobalVars["EGP_MenuID",string] == "SELECT"){
+                    SeatData["SeatDATA_"+Seat2:id(),table] = E2Settings["HUD_2",wirelink]:updateSelectMenu(Seat2:driver(),DT2)
+                }
+            }
+
+    }
+    
+    function void resetGame(){
+        
+        ## Delete Trainer Models ##
+        holoDelete(E2Settings["PLY_1_TRAINER",number])
+        holoDelete(E2Settings["PLY_2_TRAINER",number])
+        
+        ## Reset Camera System ##
+        GlobalVars["CAMIndx",number] = 0
+        GlobalVars["CAMFade",number] = 255
+        
+        ## Disable animation ##
+        GlobalVars["EnableANIM",number] = 0
+        
+        cameraToggle(3,0,E2Settings["CHAIRS",array][1,entity])
+        cameraToggle(3,0,E2Settings["CHAIRS",array][2,entity]) 
+
+        holoAlpha(13343,0)
+        
+        SeatData["SeatDATA_"+E2Settings["CHAIRS",array][1,entity]:id(),table]:clear()
+        SeatData["SeatDATA_"+E2Settings["CHAIRS",array][2,entity]:id(),table]:clear()
+        
+        E2Settings["HUD_1",wirelink]:egpClear()
+        E2Settings["HUD_2",wirelink]:egpClear()
+        
+        stoptimer("ambient_cheer")
+
+        onDebug("Game Reset!")
+        soundPurge()
+    }
+
+}
+
+
+########################
+## STARTUP            ##
+########################
+if(first() || duped()){
+    
+    ## Runs
+    runOnTick(1)
+    runOnHTTP(1)
+    runOnLast(1)
+    runOnChat(1)
+    runOnList(1)
+    
+    propSpawnEffect(0)
+    propSpawnUndo(0)
+    ########
+    
+    E = entity()
+    O = owner()
+    # E2 Cakemon Settings #
+    E2Settings["LEVEL",number] = 40
+    E2Settings["EV",number] = 350
+
+    
+    ## E2 Default Settings ##
+    E2Settings["CAKEMON_WEB",string] = "http://www.failcake.me/e2_scripts/cakemon.php"
+    E2Settings["E2_STATUS",string] = "PREP"
+    E2Settings["SeatPOS",vector] = E:toWorld(vec(-45,-400,80))
+    
+    ###############
+    ## ATTENTION ##
+    ###############
+    E2Settings["E2_Protection",number] = 1 # SET THIS BACK TO 1 BEFORE RE-SPAWNING E2
+    ###############
+    ## WHITELIST ##
+    E2Settings["Whitelist",array] = array("STEAM_0:1:20785590","STEAM_0:0:20768284",
+    "STEAM_0:0:30990511","STEAM_0:1:30059930","STEAM_0:1:40775960",
+    "STEAM_0:1:23706362","STEAM_0:0:18823712","STEAM_0:0:24013359",
+    "STEAM_0:1:29196568","STEAM_0:0:56021974","STEAM_0:0:53599124","STEAM_0:0:42437032","STEAM_0:0:95253678")
+    
+    E2Settings["Whitelist_ENABLED",number] = 0
+    ###############
+    
+    E2Settings["MaxPerPage",number] = 6
+    E2Settings["MaxCakemon_holos",number] = 18
+    E2Settings["PerfQuota",number] = 80
+    
+    E2Settings["ShowCache",number] = 0 # 0 = Hide All | 1 = Show Cache / Don't clean holos | 2 = Hide All 
+    
+    E2Settings["Queue_Tick",number] = 600
+    E2Settings["AnimationTICK",number] = 50
+    E2Settings["BattleTICK",number] = 50
+    
+    E2Settings["CakemonScale",number] = 3
+    E2Settings["MaxCheckCount",number] = 3
+    #####################
+    
+    ## DEBUG SETTINGS ##
+    E2Settings["DebugMode",number] = 0
+    E2Settings["DebugScreen",string] = "PREPBATTLE"
+    E2Settings["DebugInjectCakemonsData",number] = 1
+    E2Settings["SkipChairWait",number] = 1
+    #####################
+    
+    ## POSITIONS SETTINGS ##
+    E2Settings["MiddlePOS",vector] = E:toWorld(vec(0,0,0))
+    E2Settings["P1_POS",vector] = E:toWorld(vec(-650,0,50))
+    E2Settings["P2_POS",vector] = E:toWorld(vec(650,0,50))
+    E2Settings["CAKEMON_P1_POS",vector] = E2Settings["P1_POS",vector] + vec(350,0,-10)
+    E2Settings["CAKEMON_P2_POS",vector] = E2Settings["P2_POS",vector] + vec(-350,0,-10)
+    #####################
+    
+    ## BATTLE SETTINGS ##
+    E2Settings["BATTLE_MaxCakemons",number] = 3
+    #####################
+    
+    ## Other Vars ##
+    HOLO_INDEX = 0
+    GlobalVars["IsE2Ready",number] = 0
+    GlobalVars["EnableANIM",number] = 0
+    
+    E2Settings["Player_1",entity] = noentity()
+    E2Settings["Player_2",entity] = noentity()
+    E2Settings["MaxHOLOS",number] = holoRemainingSpawns()
+    
+    # Setup the start holos for cakemon generating
+    CAKEMON_HOLO_BATTLE["HOLO_INDEX_CAKEMON_START_1",number] = 3400
+    CAKEMON_HOLO_BATTLE["HOLO_INDEX_CAKEMON_START_2",number] = 3500
+    
+    if(E2Settings["E2_Protection",number]){
+        ## E2 Protection
+        
+        #ifdef propSpawnEffect(number)
+            propSpawnEffect(0)
+            
+            local PropProtection = propSpawn("models/beer/wiremod/gate_e2.mdl",E:toWorld(vec(0,0,0)),E:angles(),1)
+            E:propNotSolid(1)
+            E = PropProtection
+            
+        #else 
+            E2Settings["E2_Protection",number] = 0
+        #endif
+        
+    }
+    
+    ## ANIM DATA ##
+    PLY_ANIMS_DATA["IDLE_STAND",table] = table("pose_standing_01","pose_standing_02","pose_ducking_01","idle_suitcase")
+    PLY_ANIMS_DATA["TROWCAKEMON",table] = table("seq_baton_swing","seq_throw","gesture_item_drop_original","gesture_item_throw_original")
+    
+    E:soundPlay(1,10,"ui/quest_status_tick.wav")
+    
+    ## Startup ##
+    timer("startup",1500) #- UNCOMENT TO RE-ENABLE IT
+    
+    if(E2Settings["E2_Protection",number]){
+      #ifdef entity:setPos(vector)
+          entity():setPos(vec(randint(-5000,5000),randint(-5000,5000),-2000)) # Hide it :D
+          entity():setAlpha(0)
+      #endif
+    }
+    
+    ## REGISTER STUFF ##
+    registerCameraEvents()
+    setupSoundEffects()
+}
+
+########################
+## TIMERS             ##
+########################
+
+## QUEUE
+if(clk("queue_system_tick")){    
+    if(CAKEMON_QUEUE:count() > 0){
+        QUEUE_ENABLED = 1
+    }
+}
+
+if(QUEUE_ENABLED == 1){
+    if(CAKEMON_QUEUE:count() > 0){
+        parseCakemonQUEUE(CAKEMON_QUEUE[1,table])
+    }else{
+        QUEUE_ENABLED = 0
+    }
+}
+
+##
+
+# Ready Check
+if(clk("ReadyBeep")){
+    if(GlobalVars["ReadyCheck",number] < E2Settings["MaxCheckCount",number]){
+        
+        GlobalVars["ReadyCheck",number] = GlobalVars["ReadyCheck",number] + 1
+        local Rnd = randint(1,43)
+        
+        holoEntity(13343):soundPlay(Rnd,2,"ui/hint.wav")
+        soundPitch(Rnd,85)
+        
+        timer("ReadyBeep",1000)    
+    }else{
+        
+        holoEntity(13343):soundPlay(45,4,"misc/hologram_start.wav")
+        
+        if(GlobalVars["EGP_MenuID",string] == "SELECT"){
+            
+            ## Copy Data! ##
+            PLY1_CAKEMONS = SeatData["SeatDATA_"+E2Settings["CHAIRS",array][1,entity]:id(),table]["Cakemon_Seleted",table]:clone()
+            PLY2_CAKEMONS = SeatData["SeatDATA_"+E2Settings["CHAIRS",array][2,entity]:id(),table]["Cakemon_Seleted",table]:clone()
+            E2Settings["E2_STATUS",string] = "INGAME_PREPBATTLE" 
+            
+        }
+        
+        ## Change Menu! ##
+        stoptimer("ReadyBeep")
+        GlobalVars["ReadyCheck",number] = 0
+
+    }
+}
+
+##~
+if(clk("startup")){
+    
+    ## E2 FLOOR #
+    E2Settings["Floor",entity] = propSpawn("models/hunter/plates/plate24x32.mdl",E:toWorld(vec(0,0,45)),E:toWorld(ang(0,90,0)),1)
+    E2Settings["Floor",entity]:propShadow(0)
+    E2Settings["Floor",entity]:setAlpha(0)
+    E2Settings["Floor",entity]:parentTo(E)
+    
+    HOLO_INDEX = CAKEMON_HOLO_BATTLE["HOLO_INDEX_CAKEMON_START_1",number]
+    GlobalVars["PARSE_Index",number] = 0
+    
+    timer("pre-process_holos_1",500)   
+}
+
+## Spawn holos 1
+if(clk("pre-process_holos_1")){
+    if(GlobalVars["PARSE_Index",number] < E2Settings["MaxCakemon_holos",number]){
+        
+        holoCreate(HOLO_INDEX)
+        holoModel(HOLO_INDEX,"cube")
+        
+        if(E2Settings["ShowCache",number]){
+            holoAlpha(HOLO_INDEX,255)
+            holoPos(HOLO_INDEX,E:toWorld(vec(0,-10,GlobalVars["PARSE_Index",number]*14 + 50)))
+        }else{
+            holoAlpha(HOLO_INDEX,0)
+        }
+        
+        if(holoEntity(HOLO_INDEX) != noentity()){
+            CAKEMON_HOLO_CACHE["TRAINER_1",array]:pushEntity(holoEntity(HOLO_INDEX))
+            HOLO_INDEX++
+            GlobalVars["PARSE_Index",number] = GlobalVars["PARSE_Index",number] + 1
+        }
+        
+        timer("pre-process_holos_1",10)
+    }else{
+        onDebug("Generated Cakemon Holos #1 -> " + holoRemainingSpawns() + " | Expected Remaining : " + (E2Settings["MaxHOLOS",number] - E2Settings["MaxCakemon_holos",number]))
+        GlobalVars["PARSE_Index",number] = 0
+        HOLO_INDEX = CAKEMON_HOLO_BATTLE["HOLO_INDEX_CAKEMON_START_2",number]
+        timer("pre-process_holos_2",500) 
+    }
+}
+
+## Spawn holos 2
+if(clk("pre-process_holos_2")){
+    if(GlobalVars["PARSE_Index",number] < E2Settings["MaxCakemon_holos",number]){
+        
+        holoCreate(HOLO_INDEX)
+        holoModel(HOLO_INDEX,"cube")
+        
+        if(E2Settings["ShowCache",number]){
+            holoAlpha(HOLO_INDEX,255)
+            holoPos(HOLO_INDEX,E:toWorld(vec(0,10,GlobalVars["PARSE_Index",number]*14 + 50)))
+        }else{
+            holoAlpha(HOLO_INDEX,0)
+        }
+        
+        
+        if(holoEntity(HOLO_INDEX) != noentity()){
+            CAKEMON_HOLO_CACHE["TRAINER_2",array]:pushEntity(holoEntity(HOLO_INDEX))
+            HOLO_INDEX++
+            GlobalVars["PARSE_Index",number] = GlobalVars["PARSE_Index",number] + 1
+        }
+        
+        timer("pre-process_holos_2",10)
+    }else{
+        onDebug("Generated Cakemon Holos #2 -> " + holoRemainingSpawns() + " | Expected Remaining : " + (E2Settings["MaxHOLOS",number] - E2Settings["MaxCakemon_holos",number] * 2))
+        
+        holoCreate(9985)
+        holoModel(9985,"models/effects/muzzleflash/minigunmuzzle.mdl")
+        holoAlpha(9985,0)
+        
+        holoCreate(9986)
+        holoModel(9986,"models/effects/muzzleflash/minigunmuzzle.mdl")
+        holoAlpha(9986,0)
+        
+        GlobalVars["PARSE_Index",number] = 0
+        HOLO_INDEX = 0
+        timer("pre-process",1500)
+    }
+}
+
+if(clk("pre-process")){
+    
+    buildStadium(vec(0,16,18))
+    
+    seatSpawn("",1)
+    seatSpawn("",1)
+    
+    #concmd("gm_sppawnvehicle Seat_Jeep")
+    #concmd("gm_spawnvehicle Seat_Jeep")
+    
+    timer("pre-process-spawn_1",300)
+}
+
+# Spawn Chairs
+if(clk("pre-process-spawn_1")){
+   onDebug("Locating Seats")
+   E2Settings["E2_STATUS",string] = "FIND_CHAIRS"
+}
+
+if(clk("pre-process-camera_create")){
+   onDebug("Creating Cameras...")
+
+   # Camera Seat #1 - Near Player
+   cameraCreate(1,E:toWorld(vec(-750,-200,200)),E:toWorld(ang(10,30,0)))
+
+   # Camera Seat #1 - Near Player
+   cameraCreate(2,E:toWorld(vec(750,-200,200)),E:toWorld(ang(10,180 - 30,0)))
+
+   # Scene Camera #
+   cameraCreate(3,E:toWorld(vec(0,0,0)),E:toWorld(ang(0,0,0)))
+
+
+   E:soundPlay(1,10,"ui/quest_status_tick.wav")
+   timer("pre-process-load_data",500)  
+}
+
+if(clk("pre-process-load_data")){
+    
+    onDebug("Reading Cakemon Data")
+    E:soundPlay(1,40,"ui/quest_turn_in_decode.wav")
+    
+    httpRequest( E2Settings["CAKEMON_WEB",string] ) 
+    E2Settings["E2_STATUS",string] = "HTTP_HOLD" 
+    
+}
+
+if(clk("ERR_DESTROY")){
+    selfDestructAll()    
+}
+
+if(clk("ChangePAN")){
+    GlobalVars["CameraPan",string] = cameraChooseRandomSequence(GlobalVars["CameraPan",string])
+}
+
+if(clk("updateMenu")){
+    seatController(1)    
+}
+
+if(clk("ambient_cheer")){
+    timer("ambient_cheer",randint(5000,15000))   
+    local Rnd = 667 + randint(1000,4000)
+    holoEntity(13343):soundPlay(Rnd,10,"passtime/horn_air"+randint(1,4)+".wav")  
+    soundVolume(Rnd,0.2)
+    soundPitch(Rnd,randint(80,120))
+}
+
+if(clk("animation_tick")){
+    
+    if(GlobalVars["EnableANIM",number] == 1){
+        animateCakemon(E2Settings["CHAIRS",array][1,entity]:driver())
+        animateCakemon(E2Settings["CHAIRS",array][2,entity]:driver())
+    }
+    
+    timer("animation_tick",E2Settings["AnimationTICK",number]) 
+}
+
+if(clk("BTL_SEQUENCE_HOLD_1")){
+    GlobalVars["BTL_SEQUENCE",number] = 1
+}
+
+if(clk("STAT_NEXT_1")){
+    GlobalVars["CheckingStats",number] = 2
+}
+
+if(clk("STAT_NEXT_2")){
+    GlobalVars["CheckingStats",number] = 3
+}
+
+#################
+## RESET ANIMS ##
+###############################
+if(clk("requestAnim_2_reset")){
+    #ifdef holoAnim(number,string)
+      local NewIdle = PLY_ANIMS_DATA["IDLE_STAND",table][randint(1,PLY_ANIMS_DATA["IDLE_STAND",table]:count()),string]
+      holoAnim(E2Settings["PLY_2_TRAINER",number],NewIdle)
+    #endif
+}
+
+if(clk("requestAnim_1_reset")){
+    #ifdef holoAnim(number,string)
+      local NewIdle = PLY_ANIMS_DATA["IDLE_STAND",table][randint(1,PLY_ANIMS_DATA["IDLE_STAND",table]:count()),string]
+      holoAnim(E2Settings["PLY_1_TRAINER",number],NewIdle)
+    #endif
+}
+
+########################
+## CHAT               ##
+########################
+if(chatClk(O)){
+    
+    local LastSaid = O:lastSaid():lower()
+    local Command = LastSaid:explode(" ")
+    
+    if(Command[1,string] == "-debug"){
+        local N = Command[2,string]:toNumber()
+        
+        if(E2Settings["DebugMode",number] != N){
+            E2Settings["DebugMode",number] = N
+            onDebug("Debug Mode set to " + E2Settings["DebugMode",number])
+        }
+    }
+        
+}
+
+########################
+## E2 THINK           ##
+########################
+
+if(E2Settings["E2_STATUS",string] == "FIND_CHAIRS"){
+    local Chairs = getSeats()
+    
+    if(Chairs:count() >= 2){
+        
+      E2Settings["E2_STATUS",string] = "PREP_FASE_2"
+      E2Settings["CHAIRS",array] = Chairs
+      E:soundPlay(1,10,"ui/quest_status_tick.wav")
+      timer("pre-process-camera_create",500)
+    
+    }  
+}
+
+if(E2Settings["E2_STATUS",string] == "HTTP_HOLD"){
+    
+  if(httpClk() && httpData() != "" && E2Settings["E2_CAKEMON_DATA",array]:count() <= 0 && E2Settings["E2_CAKEMON_DATA_TYPE",array]:count() <= 0){
+    
+    local DT = httpData():explode("END_SPLT")
+
+    if(DT:count() > 0){
+       
+        E2Settings["E2_CAKEMON_DATA_TYPE",array] = DT[1,string]:explode("\n")
+        E2Settings["E2_CAKEMON_DATA_STATUS",array] = DT[2,string]:explode("\n")
+        E2Settings["E2_CAKEMON_DATA_ATTACK",array] = DT[3,string]:explode("\n")
+        E2Settings["E2_CAKEMON_DATA",array] = DT[4,string]:explode("\n")
+        
+        GlobalVars["PARSE_Index",number] = 1
+        
+        onDebug("HTTP Recieved! Parsing data..")
+        
+        E:soundPlay(1,10,"ui/quest_status_complete.wav")
+        E2Settings["E2_STATUS",string] = "PREP_FASE_LOADTYPE"
+
+    }else{
+        onError("Cakemon Data is invalid! Terminating...",1)
+        timer("ERR_DESTROY",1000)
+    }
+    
+  } 
+  
+}
+
+if(E2Settings["E2_STATUS",string] == "PREP_FASE_LOADTYPE"){
+    if(E2Settings["E2_CAKEMON_DATA_TYPE",array]:count() > 0){
+        while(perf()){
+            
+            local Data = E2Settings["E2_CAKEMON_DATA_TYPE",array][GlobalVars["PARSE_Index",number],string]:trim()
+            
+            if(Data != ""){
+                parseTYPEData(Data)
+            }
+            
+            GlobalVars["PARSE_Index",number] = GlobalVars["PARSE_Index",number] + 1
+            
+            if (GlobalVars["PARSE_Index",number] > E2Settings["E2_CAKEMON_DATA_TYPE",array]:count())
+            { 
+                E2Settings["E2_STATUS",string] = "PREP_FASE_LOADSTATUS"
+                GlobalVars["PARSE_Index",number] = 1
+                onInfo("Finished Loading TypeDB, reading STATUS data...")
+                break  
+            } 
+            
+        }
+    }  
+}
+
+if(E2Settings["E2_STATUS",string] == "PREP_FASE_LOADSTATUS"){
+    if(E2Settings["E2_CAKEMON_DATA_TYPE",array]:count() > 0){
+        while(perf()){
+            
+            local Data = E2Settings["E2_CAKEMON_DATA_STATUS",array][GlobalVars["PARSE_Index",number],string]:trim()
+            
+            if(Data != ""){
+                parseSTATUSData(Data)
+            }
+            
+            GlobalVars["PARSE_Index",number] = GlobalVars["PARSE_Index",number] + 1
+            
+            if (GlobalVars["PARSE_Index",number] > E2Settings["E2_CAKEMON_DATA_STATUS",array]:count())
+            { 
+                E2Settings["E2_STATUS",string] = "PREP_FASE_LOADATTACK"
+                GlobalVars["PARSE_Index",number] = 1
+                onInfo("Finished Loading Status, reading ATTACK data...")
+                break  
+            } 
+            
+        }
+    }  
+}
+
+if(E2Settings["E2_STATUS",string] == "PREP_FASE_LOADATTACK"){
+    if(E2Settings["E2_CAKEMON_DATA_ATTACK",array]:count() > 0){
+        while(perf()){
+            
+            local Data = E2Settings["E2_CAKEMON_DATA_ATTACK",array][GlobalVars["PARSE_Index",number],string]:trim()
+            
+            if(Data != ""){
+                parseATTKData(Data)
+            }
+            
+            GlobalVars["PARSE_Index",number] = GlobalVars["PARSE_Index",number] + 1
+            
+            if (GlobalVars["PARSE_Index",number] > E2Settings["E2_CAKEMON_DATA_ATTACK",array]:count())
+            { 
+                E2Settings["E2_STATUS",string] = "PREP_FASE_LOADFINAL"
+                GlobalVars["PARSE_Index",number] = 1
+                onInfo("Finished Loading ATTACK, reading CAKEMON data...")
+                break  
+            } 
+            
+        }
+    }  
+}
+
+if(E2Settings["E2_STATUS",string] == "PREP_FASE_LOADFINAL"){
+    if(E2Settings["E2_CAKEMON_DATA",array]:count() > 0){
+        while(perf()){
+            
+            local Data = E2Settings["E2_CAKEMON_DATA",array][GlobalVars["PARSE_Index",number],string]:trim() 
+            local ParseDt = Data:explode("|")
+            
+            if(ParseDt:count() > 0 && Data != ""){
+                parseCakemonData(Data)
+            }
+         
+            GlobalVars["PARSE_Index",number] = GlobalVars["PARSE_Index",number] + 1
+            
+            if (GlobalVars["PARSE_Index",number] > E2Settings["E2_CAKEMON_DATA",array]:count())
+            { 
+                E2Settings["E2_STATUS",string] = "EGP_REQUEST"
+                GlobalVars["PARSE_Index",number] = 1
+                onInfo("Finished Loading Cakemon data, requesting 2 EGP Hud... and link it to the chair :3")
+                
+                E:soundPlay(14,10,"ui/quest_turn_in_accepted.wav")
+                E:soundPlay(1,10,"player/taunt_wormshhg.wav")
+                
+                CAKEMON_DATA_ORIGINAL = CAKEMON_DATA:clone()
+                break  
+            } 
+        }
+    }
+}
+
+if(E2Settings["E2_STATUS",string] == "EGP_REQUEST"){
+    local EGPS = findEGP()
+    if(EGPS:count() >= 2){
+        
+        EGPS[1,entity]:setAlpha(100)
+        EGPS[2,entity]:setAlpha(100)
+        
+        local Chair1 = E2Settings["CHAIRS",array][1,entity]
+        local Chair2 = E2Settings["CHAIRS",array][2,entity]
+        
+        EGPS[1,entity]:setPos(Chair1:toWorld(vec(0,0,-5)))
+        EGPS[2,entity]:setPos(Chair2:toWorld(vec(0,0,-5)))
+        
+        #ifdef entity:wirelink()
+            E2Settings["HUD_1",wirelink] = EGPS[1,entity]:wirelink()
+            E2Settings["HUD_2",wirelink] = EGPS[2,entity]:wirelink() 
+        #else
+            onError("entity:wirelink() not found! HUDS Cannot be Attached!",0)
+        #endif
+        
+        E2Settings["E2_STATUS",string] = "READY_IDLE"
+        GlobalVars["IsE2Ready",number] = 1
+        
+        timer("animation_tick",E2Settings["AnimationTICK",number])
+            
+        onInfo("Thankies ^.^, im ready now!")
+    }
+} 
+
+
+##################
+## SEAT CHECKER ##
+##################
+
+if(GlobalVars["IsE2Ready",number]){
+    
+    # CHAIR CONTROLLER
+    local Chairs = E2Settings["CHAIRS",array]
+     
+    if(Chairs:count() >= 2){
+ 
+        local Chair1 = Chairs[1,entity]
+        local Chair2 = Chairs[2,entity]
+    
+        if(Chair1:driver() != noentity() && GlobalVars["Chair1Ready",number] == 0){
+            local CanSit = 0
+            
+            if(E2Settings["Whitelist_ENABLED",number]){ 
+
+                local IsD1Allowed = E2Settings["Whitelist",array]:isSteamIDinArray(Chair1:driver():steamID())
+                
+                if(IsD1Allowed == 0){
+                    Chair1:printColorDriver(vec(255),"[",vec(255,0,0),"WhiteList",vec(255),"] You are not whitelisted to play!")
+                    Chair1:ejectPod()
+                    
+                    Chair1:soundPlay(randint(3,45),4,"misc/doomsday_lift_warning.wav")
+                }else{
+                    CanSit = 1
+                }
+                
+            }else{
+                CanSit = 1
+            }
+            
+            if(CanSit && GlobalVars["Chair1Ready",number] != 1){
+                GlobalVars["Chair1Ready",number] = 1
+                Chair1:setColor(vec(255))
+                #Chair1:soundPlay(3,20,"ui/vote_yes.wav")
+            }
+        }elseif(GlobalVars["Chair1Ready",number] && Chair1:driver() == noentity()){
+            GlobalVars["Chair1Ready",number] = 0
+            Chair1:setColor(vec(255,0,0))
+            #Chair1:soundPlay(3,20,"ui/vote_no.wav")
+        }
+        
+        if(Chair2:driver() != noentity() && GlobalVars["Chair2Ready",number] == 0){
+            
+            local CanSit = 0
+            
+            if(E2Settings["Whitelist_ENABLED",number]){ 
+                
+                local IsD2Allowed = E2Settings["Whitelist",array]:isSteamIDinArray(Chair2:driver():steamID())
+                
+                if(IsD2Allowed == 0){
+                    Chair2:printColorDriver(vec(255),"[",vec(255,0,0),"WhiteList",vec(255),"] You are not whitelisted to play!")
+                    Chair2:ejectPod()
+                    
+                    Chair2:soundPlay(randint(3,45),4,"misc/doomsday_lift_warning.wav")
+                }else{
+                    CanSit = 1
+                }
+                
+            }else{
+                CanSit = 1
+            }
+            
+            if(CanSit && GlobalVars["Chair2Ready",number] != 1){
+                GlobalVars["Chair2Ready",number] = 1
+                Chair2:setColor(vec(255))
+                #Chair2:soundPlay(3,20,"ui/vote_yes.wav")
+            }
+            
+        }elseif(GlobalVars["Chair2Ready",number] && Chair2:driver() == noentity()){
+            GlobalVars["Chair2Ready",number] = 0
+            Chair2:setColor(vec(255,0,0))
+            #Chair2:soundPlay(3,20,"ui/vote_no.wav")       
+        }
+    }   
+    
+    if(E2Settings["DebugMode",number] && E2Settings["SkipChairWait",number]){
+        if(GlobalVars["Chair1Ready",number]){
+            GlobalVars["Chair2Ready",number] = 1
+        }elseif(GlobalVars["Chair2Ready",number]){
+            GlobalVars["Chair1Ready",number] = 1
+        }
+    }
+    
+    
+    ## Other Controllers - STARTUP
+    if(GlobalVars["Chair1Ready",number] == 1 && GlobalVars["Chair2Ready",number] == 1){
+      
+        if(!E2Settings["E2_STATUS",string]:find("INGAME")){
+            E2Settings["E2_STATUS",string] = "INGAME_CHOOSE" # Start MainGame
+            onDebug("Setting the Screen to mainmenu!")
+        }
+        
+    }elseif(E2Settings["E2_STATUS",string] != "READY_IDLE"){
+        if(GlobalVars["UPDATING_CAMERAS",number] == 0){
+            onDebug("Someone Left the Seat! Stoping Game...")
+            E2Settings["E2_STATUS",string] = "READY_IDLE"
+            
+            resetGame()
+        }
+    }
+    
+}
+
+#############
+## SCREENS ##
+#############
+
+if(changed(E2Settings["E2_STATUS",string]) && E2Settings["E2_STATUS",string] == "INGAME_CHOOSE"){
+    
+    E:soundPlay(1,10,"ui/quest_status_tick.wav")
+
+    holoCreate(13343)
+    holoModel(13343,"cube")
+    holoAlpha(13343,255)
+    holoPos(13343,E:toWorld(vec(0,0,0)))
+    holoScale(13343,vec(-4))
+    holoColor(13343,vec(1))
+    holoMaterial(13343,"debug/debugdrawflat")
+
+    soundStop(46)
+    holoEntity(13343):soundPlay(46,0,"music/mannrobics.wav")
+    soundPitch(46,90)
+    
+    # Enable Scene  
+    cameraToggle(3,1,E2Settings["CHAIRS",array][1,entity])
+    cameraToggle(3,1,E2Settings["CHAIRS",array][2,entity])
+    
+    local Pos = E2Settings["MiddlePOS",vector] + vec(75,-130,170)
+    local Ang = ang(25,90,0)
+    cameraPos(3,Pos)
+    cameraAng(3,Ang)
+    
+    HOLO_INDEX = 666
+    
+    E2Settings["PLY_1_TRAINER",number] = E2Settings["CHAIRS",array][1,entity]:driver():generateCakeChar(1)
+    E2Settings["PLY_2_TRAINER",number] = E2Settings["CHAIRS",array][2,entity]:driver():generateCakeChar(0)
+
+    E2Settings["HUD_1",wirelink]:createChooseMenu(E2Settings["CHAIRS",array][1,entity]:driver())
+    E2Settings["HUD_2",wirelink]:createChooseMenu(E2Settings["CHAIRS",array][2,entity]:driver())
+    
+    GlobalVars["Trainer_" + E2Settings["CHAIRS",array][1,entity]:driver():id(),number] = 1
+    GlobalVars["Trainer_" + E2Settings["CHAIRS",array][2,entity]:driver():id(),number] = 2
+    
+    ## Clean Menus ##
+    SeatData["SeatDATA_"+E2Settings["CHAIRS",array][1,entity]:id(),table]:clear()
+    SeatData["SeatDATA_"+E2Settings["CHAIRS",array][2,entity]:id(),table]:clear()
+    
+    # Clear Cakemon Data
+    PLY1_CAKEMONS:clear()
+    PLY2_CAKEMONS:clear()
+    
+    GlobalVars["EGP_MenuID",string] = "SELECT"
+    timer("updateMenu",500)
+}
+
+if(E2Settings["E2_STATUS",string] == "INGAME_CHOOSE"){
+    
+    if(E2Settings["DebugMode",number]){
+        E2Settings["E2_STATUS",string] = "INGAME_" + E2Settings["DebugScreen",string]
+        stoptimer("updateMenu")
+    }else{
+        # Menu Stuff
+        seatController(0)
+    }
+}
+
+## INGAME PREPARE BATTLE SCREEN ##
+
+if(changed(E2Settings["E2_STATUS",string]) && E2Settings["E2_STATUS",string] == "INGAME_PREPBATTLE"){
+    
+    ## Clean Menus ##
+    SeatData["SeatDATA_"+E2Settings["CHAIRS",array][1,entity]:id(),table]:clear()
+    SeatData["SeatDATA_"+E2Settings["CHAIRS",array][2,entity]:id(),table]:clear()
+    
+    GlobalVars["I_var",number] = 1
+    GlobalVars["battlePrepared",number] = 1
+        
+    PLYS_BATTLECAKEMON[E2Settings["CHAIRS",array][1,entity]:driver():id() + "_CakemonBTL",table] = table()
+    PLYS_BATTLECAKEMON[E2Settings["CHAIRS",array][2,entity]:driver():id() + "_CakemonBTL",table] = table()
+    
+    if(E2Settings["DebugMode",number]){
+        
+        if(E2Settings["DebugInjectCakemonsData",number]){
+            PLY1_CAKEMONS["Rawrmon",number] = 1
+            PLY1_CAKEMONS["Chirumon",number] = 1
+            PLY1_CAKEMONS["ElectroKitty",number] = 1
+            
+            PLY2_CAKEMONS["Rawrmon",number] = 1
+            PLY2_CAKEMONS["ElectroKitty",number] = 1
+            PLY2_CAKEMONS["Chirumon",number] = 1
+        }
+        
+        if(PLY1_CAKEMONS:count() <= 0){
+            PLY1_CAKEMONS = PLY2_CAKEMONS:clone()   
+        }elseif(PLY2_CAKEMONS:count() <= 0){
+            PLY2_CAKEMONS = PLY1_CAKEMONS:clone()  
+        }
+    }
+       
+    # Remove old cakemons
+    removeCakemon(E2Settings["CHAIRS",array][1,entity]:driver())
+    removeCakemon(E2Settings["CHAIRS",array][2,entity]:driver())
+    
+    GlobalVars["EGP_MenuID",string] = "PREP_BATTLE"
+}
+
+if(E2Settings["E2_STATUS",string] == "INGAME_PREPBATTLE"){
+    prepareBattleDATA()
+}
+
+## INGAME BATTLE SCREEN ##
+
+if(changed(E2Settings["E2_STATUS",string]) && E2Settings["E2_STATUS",string] == "INGAME_BATTLE"){
+    
+    ## Clean Menus ##
+    SeatData["SeatDATA_"+E2Settings["CHAIRS",array][1,entity]:id(),table]:clear()
+    SeatData["SeatDATA_"+E2Settings["CHAIRS",array][2,entity]:id(),table]:clear()
+    
+    soundStop(46)
+    holoEntity(13343):soundPlay(46,0,"ui/gamestartup21.mp3")
+    soundPitch(46,85)
+    
+    soundStop(666)
+    holoEntity(13343):soundPlay(666,0,"misc/tf_crowd_walla_loop.wav")
+    soundVolume(666,0.1)
+    
+    timer("ambient_cheer",randint(1000,4000))
+    
+    E2Settings["HUD_1",wirelink]:egpClear()
+    E2Settings["HUD_2",wirelink]:egpClear()
+    
+    GlobalVars["I_var",number] = 1
+    
+    ## BATTLE STUFF ##
+    GlobalVars["RequestATCK_ID",string] = ""
+    GlobalVars["BTL_SEQUENCE",number] = 0
+    GlobalVars["CheckingStats",number] = 0
+    
+    ## Enable animation ##
+    GlobalVars["EnableANIM",number] = 1
+    
+    # PREPARE THE BATTLE ARENA #    
+    local Pk_1 = PLYS_BATTLECAKEMON[E2Settings["CHAIRS",array][1,entity]:driver():id():toString() + "_CakemonBTL",table][1,table]
+    local Pk_2 = PLYS_BATTLECAKEMON[E2Settings["CHAIRS",array][2,entity]:driver():id():toString() + "_CakemonBTL",table][1,table]
+    
+    PLYS_BATTLECAKEMON[E2Settings["CHAIRS",array][1,entity]:driver():id():toString() + "_SelectedCakemon",table] = Pk_1:clone()
+    PLYS_BATTLECAKEMON[E2Settings["CHAIRS",array][2,entity]:driver():id():toString() + "_SelectedCakemon",table] = Pk_2:clone()
+    
+    CAKEMON_QUEUE_LASTUSED:clear()
+    
+    requestCakemon(Pk_1[1,string]:lower(),E2Settings["CHAIRS",array][1,entity]:driver(),E2Settings["CAKEMON_P1_POS",vector],E:toWorld(ang(0,0,0)),0)
+    requestCakemon(Pk_2[1,string]:lower(),E2Settings["CHAIRS",array][2,entity]:driver(),E2Settings["CAKEMON_P2_POS",vector],E:toWorld(ang(0,180,0)),0)
+    ###########################
+    
+    ## Get the first attacking trainer ##
+    local TBL = randomlyPickBTLTrainer()
+    GlobalVars["Attacker_trainer",entity] = TBL[1,entity]
+    GlobalVars["Defender_trainer",entity] = TBL[2,entity]
+
+    cameraToggle(3,0,E2Settings["CHAIRS",array][1,entity])
+    cameraToggle(3,0,E2Settings["CHAIRS",array][2,entity])  
+
+    cameraToggle(1,1,E2Settings["CHAIRS",array][1,entity])
+    cameraToggle(2,1,E2Settings["CHAIRS",array][2,entity])
+    
+    GlobalVars["EGP_MenuID",string] = "BATTLE"
+    timer("battleTick",E2Settings["BattleTICK",number])
+    
+}
+
+if(E2Settings["E2_STATUS",string] == "INGAME_BATTLE"){
+
+
+    if(clk("battleTick")){  
+        if(GlobalVars["CheckingStats",number] == 0){
+            if(GlobalVars["RequestATCK_ID",string] == ""){
+                    
+                if(GlobalVars[GlobalVars["Attacker_trainer",entity]:id():toString()+"_ChooseCKM",number] == 0 && GlobalVars[GlobalVars["Defender_trainer",entity]:id():toString()+"_ChooseCKM",number] == 0){
+                    battleSeatController(GlobalVars["ForceRefreshBattle",number],noentity()) # Menu Stuff
+                }else{
+                    # First the defender chooses a new cakemon
+                    if(GlobalVars[GlobalVars["Defender_trainer",entity]:id():toString()+"_ChooseCKM",number]){
+                        battleSeatController(GlobalVars["ForceRefreshBattle",number],GlobalVars["Defender_trainer",entity])
+                    }else{
+                        # Second attacker chooses a cakemon
+                        if(GlobalVars[GlobalVars["Attacker_trainer",entity]:id():toString()+"_ChooseCKM",number]){
+                           battleSeatController(GlobalVars["ForceRefreshBattle",number],GlobalVars["Attacker_trainer",entity])
+                        }
+                    }
+                }
+                 
+            }else{
+                executeBattle(GlobalVars["RequestATCK_ID",string])
+            }
+        }else{
+            local AttackingTrainer = GlobalVars["Attacker_trainer",entity]
+            local AttackerTBL = PLYS_BATTLECAKEMON[AttackingTrainer:id():toString() + "_SelectedCakemon",table]
+            executeBattleSTAT(AttackerTBL)
+        }
+
+        timer("battleTick",E2Settings["BattleTICK",number])
+    }
+
+    # Effect Stuff
+    cakemonSpawnEffect()
+}
+
+
+holoAng(29,holoEntity(29):toWorld(ang(0,-ops()*45 / maxquota(),0)))
+holoAng(30,holoEntity(30):toWorld(ang(0,-(ops()*45 / maxquota()),0)))
+holoClip(29,1,holoEntity(29):pos(),E:forward(),1)
+holoClip(30,1,holoEntity(30):pos(),-E:forward(),1)
+
+if(last()){
+ if(E2Settings["CHAIRS",array]:count() > 0){
+    local I = 1
+    for(I = 1,I < E2Settings["CHAIRS",array]:count()){
+        E2Settings["CHAIRS",array][I,entity]:propDelete()
+    }
+ }    
+}

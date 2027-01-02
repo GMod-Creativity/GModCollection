@@ -9,12 +9,13 @@
 ### Publication Info
 
 - Title: [E2] The Roller!
+- Date (dd-mm-yyyy): 29-06-2010
 - Source: https://web.archive.org/web/20100709174705/http://www.wiremod.com:80/forum/finished-contraptions/21084-e2-roller.html
 - Source Accessed (dd-mm-yyyy): 29-12-2026
 
 ## Description
 
-> GModCollection Comment: The picture and the video of the author are lost.
+> GModCollection Comment: The picture and the video of the author are lost. The page only says "1 Week Ago", so the date is an estimate from the day that the page was archived and the numbers of other forum posts. It can be a few days off.
 
 This is my second E2 (uploaded to wiremod) so don't be too critical.
 

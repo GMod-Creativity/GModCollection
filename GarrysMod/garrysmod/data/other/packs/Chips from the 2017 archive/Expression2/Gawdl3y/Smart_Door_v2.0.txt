@@ -1,0 +1,688 @@
+# Smart Door created by Gawdl3y of The Morgue RP
+@name Smart Door v2.0
+@inputs Open EGP:wirelink
+@outputs OpenDoor DoorID DoorName:string
+@persist Owner:entity OwnerPMs HideCmds Whitelist:table WhitelistedCmds [Corner Offset OPM]:array DoorID DoorName:string ChatOpened InputOpened Holos ListLines
+
+if(clk("search")) {
+    if(!ChatOpened & !InputOpened) {
+        Players = findInBox(Corner[1, vector], Corner[2, vector])
+        
+        if(Players == 0) {
+            OpenDoor = 0
+        } else {
+            # Check if any of the players are allowed through
+            for(P = 1, Players) {
+                Player = findResult(P)
+                
+                # See if they're the owner or they're whitelisted
+                if(Player == Owner | Whitelist:exists(Player:steamID())) {
+                    # They're allowed in! Open up!
+                    OpenDoor = 1
+                    break
+                } else {
+                    # Negative, Oscar Mike.
+                    OpenDoor = 0
+                }
+            }
+        }
+        
+        # Change the colour of the background bar
+        if(->EGP) { EGP:egpColor(1, (OpenDoor ? vec(150, 0, 0) : vec(0, 150, 0))) }
+    }
+    
+    timer("search", 200)
+} else {
+    # Notify the owner of something
+    function notify(Text:string, Severity) {
+        if(Severity == 1) {
+            hint(Text, 4)
+        } elseif(Severity == 2) {
+            hint(Text, 6)
+        } elseif(Severity == 3) {
+            hint(Text, 4)
+            print(Text)
+        } else {
+            hint(Text, 6)
+            print(Text)
+        }
+        
+        # PM owner
+        if(OwnerPMs) {
+            OPM[OPM:count() + 1, string] = Text
+            stoptimer("opm")
+            timer("opm", 1500)
+        }
+    }
+    
+    # Make sure these functions aren't being defined for chat messages that aren't commands - for slight op reduction
+    if(!(chatClk() & lastSaid():sub(1, 1) != "!")) {
+        # Get what to call this door
+        function string doorName() {
+            if(DoorName) {
+                return "Smart Door \"" + DoorName + "\" (ID: " + DoorID:toString() + ")"
+            } else {
+                return "Smart Door " + DoorID:toString()
+            }
+        }
+        
+        # Draw EGP Screen
+        function void drawEGP(Clear) {
+            if(->EGP) {
+                if(Clear) {
+                    EGP:egpClear()
+                    
+                    # The background bar
+                    EGP:egpBox(1, vec2(0, 0), vec2(1200, 130))
+                    EGP:egpColor(1, (OpenDoor ? vec(150, 0, 0) : vec(0, 150, 0)))
+                    
+                    # The title
+                    EGP:egpText(2, "Smart Door", vec2(125, 5))
+                    EGP:egpSize(2, 50)
+                    
+                    # The owner label
+                    EGP:egpText(3, "Owner:", vec2(20, 65))
+                    EGP:egpSize(3, 40)
+                    
+                    # The owner
+                    EGP:egpText(4, Owner:name(), vec2(150, 73))
+                    EGP:egpSize(4, 30)
+                    EGP:egpColor(4, vec(0, 255, 0))
+                    
+                    # The door ID
+                    EGP:egpText(5, DoorID:toString(), vec2(420, 5))
+                    EGP:egpSize(5, 50)
+                    EGP:egpColor(5, vec(0, 190, 255))
+                    
+                    # The door name
+                    EGP:egpText(6, DoorName, vec2(20, 460))
+                    EGP:egpSize(6, 40)
+                    EGP:egpColor(6, vec(0, 190, 255))
+                    
+                    # The list label
+                    EGP:egpText(7, "Whitelisted Players:", vec2(20, 105))
+                    EGP:egpSize(7, 40)
+                }
+                
+                # Get the number of lines the list will take
+                ListLines = Whitelist:count()
+                
+                # Remove old players from the list
+                if($ListLines < 0) {
+                    for(I = ListLines + 1, ListLines + abs($ListLines)) {
+                        EGP:egpRemove(I + 7)
+                    }
+                }
+                
+                # List players in the list
+                if($ListLines != 0 | Clear) {
+                    I = 8
+                    foreach(K, V:entity = Whitelist) {
+                        # Draw text
+                        EGP:egpText(I, V:name(), vec2(40, I * 30 - 90))
+                        EGP:egpFont(I, "Coolvetica")
+                        EGP:egpSize(I, 30)
+                        EGP:egpColor(I, vec(0, 255, 0))
+                        
+                        # Increment line number
+                        I++
+                    }
+                }
+            }
+        }
+        
+        # Auto-detect trigger box range for welded prop
+        function void autoDetect(Notice) {
+            Prop = entity():isWeldedTo()
+            if(Prop) {
+                Local = Prop:boxSize()
+                
+                # Set corners to prop's bounding box's corners
+                if(inrange(Prop:boxCenterW(), Prop:pos() - vec(1), Prop:pos() + vec(1))) {
+                    # Origin of the prop is at the centre
+                    Corner[1, vector] = Prop:toWorld(-Local / 2)
+                    Corner[2, vector] = Prop:toWorld(Local / 2)
+                } else {
+                    # Origin of the prop is at the bottom
+                    Corner[1, vector] = Prop:toWorld(vec(-Local:x() / 2, -Local:y() / 2, 0))
+                    Corner[2, vector] = Prop:toWorld(vec(Local:x() / 2, Local:y() / 2, Local:z()))
+                }
+                
+                # Now extend the range outwards
+                Corner[1, vector] = Prop:toWorld(Prop:toLocal(Corner[1, vector]) - vec(80, 0, 0))
+                Corner[2, vector] = Prop:toWorld(Prop:toLocal(Corner[2, vector]) + vec(80, 0, 0))
+                
+                # Rebuild offsets
+                Offset[1, vector] = Corner[1, vector] - entity():pos()
+                Offset[2, vector] = Corner[2, vector] - entity():pos()
+                
+                # Update holo positions
+                if(Holos) {
+                    holoPos(1, Corner[1, vector])
+                    holoPos(2, Corner[2, vector])
+                }
+                
+                # Notify
+                notify("Autodetected trigger box for welded prop for " + doorName() + ".", 3)
+            } else {
+                if(Notice) {
+                    notify("Cannot autodetect trigger box for " + doorName() + " because the E2 chip is not welded to a prop.", 3)
+                }
+            }
+        }
+    }
+    
+    
+    # Chat commands
+    if(chatClk() & lastSaid():sub(1, 1) == "!") {
+        # See if the door identified is this one
+        function number thisDoorStrict(Door:string) {
+            return Door != "" & (Door:toNumber() == DoorID | Door:lower() == DoorName:lower() | Door:lower() == "all" | Door == "*")
+        }
+        
+        # See if the door identified is this one (with non-forced "all")
+        function number thisDoor(Door:string) {
+            if(!Door | Door == "") { Door = "all" }
+            return thisDoorStrict(Door)
+        }
+        
+        # Check if a player is whitelisted
+        function number whitelisted(Player:entity) {
+            return Player == Owner | Whitelist:exists(Player:steamID())
+        }
+        
+        
+        # Get who sent the chat message
+        Person = lastSpoke()
+        
+        # Split the chat command into arguments
+        Arguments = lastSaid():trim():sub(2):explode(" ")
+        Arguments[1, string] = Arguments[1, string]:lower()
+        
+        
+        # Whitelisted player commands
+        if(whitelisted(Person) & (WhitelistedCmds | Person == Owner) & thisDoor(Arguments[2, string])) {
+            # Set the player name
+            Name = Person == Owner ? "you" : Person:name()
+            
+            
+            # Toggle door
+            if(Arguments[1, string] == "toggle" | Arguments[1, string] == "t") {
+                if(!InputOpened) {
+                    # Switch state of ChatOpened
+                    ChatOpened = !ChatOpened
+                    
+                    # Open or close the door
+                    if(ChatOpened) {
+                        OpenDoor = 1
+                        notify(doorName() + " opened by " + Name + ".", 3)
+                    } else {
+                        OpenDoor = 0
+                        notify(doorName() + " closed by " + Name + ".", 3)
+                    }
+                } else {
+                    notify("Input is overriding chat command by " + Name + " for " + doorName() + ".", 4)
+                }
+                
+                Cmd = 1
+            }
+            
+            
+            # Open door
+            elseif(Arguments[1, string] == "open" | Arguments[1, string] == "o") {
+                if(!InputOpened) {
+                    OpenDoor = 1
+                    ChatOpened = 1
+                    notify(doorName() + " opened by " + Name + ".", 3)
+                } else {
+                    notify("Input is overriding chat command by " + Name + " for " + doorName() + ".", 4)
+                }
+                
+                Cmd = 1
+            }
+            
+            
+            # Close door
+            elseif(Arguments[1, string] == "close" | Arguments[1, string] == "c") {
+                if(!InputOpened) {
+                    OpenDoor = 0
+                    ChatOpened = 0
+                    notify(doorName() + " closed by " + Name + ".", 3)
+                } else {
+                    notify("Input is overriding chat command by " + Name + " for " + doorName() + ".", 4)
+                }
+                
+                Cmd = 1
+            }
+            
+            # Change the colour of the background bar
+            if(->EGP) { EGP:egpColor(1, (OpenDoor ? vec(150, 0, 0) : vec(0, 150, 0))) }
+        }
+        
+        
+        # Owner-only commands
+        if(Person == Owner | Person == owner()) {
+            # Add a player to the whitelist
+            if(Arguments[1, string] == "add") {
+                # Handle the different formats (!add DoorID Player, or !add Player)
+                if(Arguments[3, string])  {
+                    D = Arguments[2, string]
+                    N = 3
+                } else {
+                    D = "all"
+                    N = 2
+                }
+                
+                if(thisDoorStrict(D)) {
+                    Player = findPlayerByName(Arguments[N, string])
+                    
+                    if(Arguments[N, string] == "everyone") {
+                        # Add everyone currently on the server to the whitelist
+                        Players2 = players()
+                        P = 1
+                        for(P = 1, Players2:count()) {
+                            Player = Players2[P, entity]
+                            if(!Whitelist:exists(Player:steamID())) {
+                                Whitelist[Player:steamID(), entity] = Player
+                                notify("Added " + Player:name() + " to " + doorName() + "'s whitelist.", 4)
+                            }
+                        }
+                        
+                        drawEGP(0)
+                        notify(P:toString() + " player" + (P > 1 | P == 0 ? "s" : "") + " added to " + doorName() + "'s whitelist.", 4)
+                    } elseif(Arguments[N, string] == "friends") {
+                        # Add Steam friends to the whitelist
+                        Players2 = owner():steamFriends()
+                        for(P = 1, Players2:count()) {
+                            Player = Players2[P, entity]
+                            if(!Whitelist:exists(Player:steamID())) {
+                                Whitelist[Player:steamID(), entity] = Player
+                                notify("Added " + Player:name() + " to " + doorName() + "'s whitelist.", 4)
+                            }
+                        }
+                        
+                        drawEGP(0)
+                        notify(P:toString() + " player" + (P > 1 | P == 0 ? "s" : "") + " added to " + doorName() + "'s whitelist.", 4)
+                    } elseif(Player) {
+                        # Add them or show a notice
+                        if(Player == Owner) {
+                            notify("No need to whitelist yourself, silly!", 3)
+                        } elseif(Whitelist:exists(Player:steamID())) {
+                            notify(Player:name() + " is already on " + doorName() + "'s whitelist.", 4)
+                        } else {
+                            Whitelist[Player:steamID(), entity] = Player
+                            drawEGP(0)
+                            notify("Added " + Player:name() + " to " + doorName() + "'s whitelist.", 4)
+                        }
+                    } else {
+                        notify("Player not found.", 3)
+                    }
+                }
+                
+                Cmd = 1
+            }
+            
+            
+            # Remove a player from the whitelist
+            elseif(Arguments[1, string] == "remove" | Arguments[1, string] == "delete" | Arguments[1, string] == "del" | Arguments[1, string] == "rm") {
+                # Handle the different formats (!del DoorID Player, or !del Player)
+                if(Arguments[3, string])  {
+                    D = Arguments[2, string]
+                    N = 3
+                } else {
+                    D = "all"
+                    N = 2
+                }
+                
+                if(thisDoorStrict(D)) {
+                    Player = findPlayerByName(Arguments[N, string])
+                    
+                    if(Arguments[N, string] == "everyone") {
+                        Whitelist:clear()
+                        drawEGP(0)
+                        notify("Cleared " + doorName() + "'s whitelist.", 4)
+                    } elseif(Player) {
+                        # Delete them or show a notice if they're not whitelisted
+                        if(!Whitelist:exists(Player:steamID())) {
+                            notify(Player:name() + " isn't on " + doorName() + "'s whitelist.", 4)
+                        } else {
+                            Whitelist:remove(Player:steamID())
+                            drawEGP(0)
+                            notify("Removed " + Player:name() + " from " + doorName() + "'s whitelist.", 4)
+                        }   
+                    } else {
+                        notify("Player not found.", 3)
+                    }
+                }
+                
+                Cmd = 1
+            }
+            
+            
+            # Clear whitelist
+            elseif(Arguments[1, string] == "clear" & thisDoor(Arguments[2, string])) {
+                if(Arguments[3, string] == "confirm") {
+                    Whitelist:clear()
+                    drawEGP(0)
+                    notify("Cleared " + doorName() + "'s whitelist.", 4)
+                } else {
+                    notify("Didn't clear " + doorName() + "'s whitelist. Type !clear " + Arguments[2, string] + " confirm to clear.", 4)
+                }
+                
+                Cmd = 1
+            }
+            
+            
+            # Toggle whitelisted player commands
+            elseif((Arguments[1, string] == "whitelistedcmds" | Arguments[1, string] == "whitelistcmds" | Arguments[1, string] == "wcmds") & thisDoor(Arguments[2, string])) {
+                WhitelistedCmds = !WhitelistedCmds
+                if(WhitelistedCmds) {
+                    notify("Whitelisted players can now use door open/close/toggle commands on " + doorName() +".", 4)
+                } else {
+                    hint("Whitelisted players can no longer use door open/close/toggle commands on " + doorName() +".", 4)
+                }
+                
+                Cmd = 1
+            }
+            
+            
+            # Set owner
+            elseif(Arguments[1, string] == "owner" & thisDoorStrict(Arguments[2, string])) {
+                if(!Arguments[3, string] | Arguments[3, string] == "me") {
+                    Owner = owner()
+                    drawEGP(1)
+                    notify("Reset the owner of " + doorName() + " back to you.", 4)
+                } else {
+                    Player = findPlayerByName(Arguments[3, string])
+                    
+                    if(Player) {
+                        # Change the owner to the player
+                        Owner = Player
+                        drawEGP(1)
+                        notify("Changed the owner of " + doorName() + " to " + Player:name(), 4)
+                    } else {
+                        notify("Player not found.", 3)
+                    }
+                }
+                
+                Cmd = 1
+            }
+            
+            
+            # Toggle owner PMs
+            elseif((Arguments[1, string] == "ownerpms" | Arguments[1, string] == "opms") & thisDoor(Arguments[2, string])) {
+                OwnerPMs = !OwnerPMs
+                
+                if(OwnerPMs) {
+                    notify("Enabled PMing owner for notifications for " + doorName() + ".", 4)
+                    if(!convar("wire_expression2_concmd")) { notify("Please type \"wire_expression2_concmd 1\" in the console in order for these to work.", 4) }
+                } else {
+                    notify("Disabled PMing owner for notifications for " + doorName() + ".", 4)
+                }
+                
+                Cmd = 1
+            }
+            
+            
+            # Toggle command hiding
+            elseif((Arguments[1, string] == "hidecommands" | Arguments[1, string] == "hidecmds" | Arguments[1, string] == "hcmds") & thisDoor(Arguments[2, string])) {
+                HideCmds = !HideCmds
+                
+                if(HideCmds) {
+                    notify("Enabled command hiding for " + doorName() + ".", 4)
+                } else {
+                    notify("Disabled command hiding for " + doorName() + ".", 4)
+                }
+                
+                Cmd = 1
+            }
+            
+            
+            # Set trigger box corner positions
+            elseif(Arguments[1, string] == "corner" & thisDoorStrict(Arguments[2, string])) {
+                # Get the corner we're operating on
+                C = Arguments[3, string]:toNumber()
+                
+                if(C == 1 | C == 2) {
+                    # Set the position of the corner
+                    Corner[C, vector] = Owner:aimPos()
+                    Offset[C, vector] = Corner[C, vector] - entity():pos()
+                    
+                    # Update holo positions
+                    if(Holos) {
+                        holoPos(1, Corner[1, vector])
+                        holoPos(2, Corner[2, vector])
+                    }
+                    
+                    notify("Set the trigger box corner " + C:toString() + " of " + doorName() + " to your aim position.", 4)
+                } else {
+                    # Invalid corner number
+                    notify("Invalid corner number. Must be either 1 or 2. Format: !range DoorID Corner", 3)
+                }
+                
+                Cmd = 1
+            }
+            
+            
+            # Auto-detect trigger box corner positions if welded to a prop
+            elseif(Arguments[1, string] == "auto" & thisDoorStrict(Arguments[2, string])) {
+                autoDetect(1)
+                Cmd = 1
+            }
+            
+            
+            # Update range
+            elseif((Arguments[1, string] == "update" | Arguments[1, string] == "u") & thisDoor(Arguments[2, string])) {
+                Corner[1, vector] = entity():pos() + Offset[1, vector]
+                Corner[2, vector] = entity():pos() + Offset[2, vector]
+                
+                # Update holo positions
+                if(Holos) {
+                    holoPos(1, Corner[1, vector])
+                    holoPos(2, Corner[2, vector])
+                }
+                
+                notify("Updated the trigger box for " + doorName() + ".", 3)
+                Cmd = 1
+            }
+            
+            
+            # Toggle range holos
+            elseif((Arguments[1, string] == "holos" | Arguments[1, string] == "h") & thisDoor(Arguments[2, string])) {
+                Holos = !Holos
+                
+                if(Holos) {
+                    holoCreate(1, Corner[1, vector], vec(0.3, 0.3, 0.3))
+                    holoModel(1, "sphere3")
+                    holoColor(2, vec(255, 255, 255))
+                    holoDisableShading(1, 1)
+                    
+                    holoCreate(2, Corner[2, vector], vec(0.3, 0.3, 0.3))
+                    holoModel(2, "sphere3")
+                    holoColor(2, vec(0, 0, 0))
+                    holoDisableShading(2, 1)
+                    
+                    notify("Displaying range holos for " + doorName() + ".", 3)
+                } else {
+                    holoDeleteAll()
+                    notify("Removing range holos for " + doorName() + ".", 3)
+                }
+                
+                Cmd = 1
+            }
+            
+            
+            # Name this door
+            elseif(Arguments[1, string] == "name" & thisDoor(Arguments[2, string])) {
+                if(Arguments[3, string]) {
+                    DoorName = Arguments[3, string]
+                    setName(doorName())
+                    notify("Set the name for Smart Door " + DoorID:toString() + " to \"" + DoorName + "\".", 4)
+                    drawEGP(1)
+                } else {
+                    notify("Missing name parameter.", 3)
+                }
+                
+                Cmd = 1
+            }
+            
+            
+            # Get the name/ID of door
+            elseif(Arguments[1, string] == "what" | Arguments[1, string] == "door") {
+                Prop = Owner:aimEntity()
+                if(Prop == entity():isWeldedTo() | Prop == entity()) {
+                    notify("That is part of " + doorName() + ".", 3)
+                }
+                
+                Cmd = 1
+            }
+            
+            
+            # Save configuration to a file
+            elseif(Arguments[1, string] == "save" & thisDoorStrict(Arguments[2, string])) {
+                if(Arguments[3, string]) {
+                    if(fileCanWrite()) {
+                        # Build the configuration table
+                        Config = table()
+                        Config["name", string] = DoorName
+                        Config["owner", string] = Owner:name()
+                        Config["pm", number] = OwnerPMs
+                        Config["hide", number] = HideCmds
+                        Config["cmds", number] = WhitelistedCmds
+                        
+                        Config["offset1", vector] = Offset[1, vector]
+                        Config["offset2", vector] = Offset[2, vector]
+                        Config["corner1", vector] = Corner[1, vector]
+                        Config["corner2", vector] = Corner[2, vector]
+                        
+                        # Save whitelist
+                        WL = array()
+                        W = 1
+                        foreach(ID, E:entity = Whitelist) {
+                            WL[W, string] = E:name()
+                            W++
+                        }
+                        Config["whitelist", string] = WL:concat("{{!42!}}")
+                        
+                        # Save to file
+                        File = "SmartDoor-" + Arguments[3, string] + ".txt"
+                        fileWrite(File, vonEncode(Config))
+                        
+                        # Notify
+                        notify("Saved configuration of " + doorName() + " to file \"" + File + "\".", 4)
+                    } else {
+                        notify("Cannot write configuration to file.", 3)
+                    }
+                } else {
+                    notify("Please specify a name for the configuration.", 3)
+                }
+                
+                Cmd = 1
+            }
+            
+            
+            # Load configuration from a file
+            elseif(Arguments[1, string] == "load" & thisDoorStrict(Arguments[2, string])) {
+                if(Arguments[3, string]) {
+                    if(fileCanLoad()) {
+                        # Begin loading file
+                        File = "SmartDoor-" + Arguments[3, string] + ".txt"
+                        fileLoad(File)
+                        runOnFile(1)
+                        
+                        # Notify
+                        notify("Loading configuration for " + doorName() + " from file \"" + File + "\".", 4)
+                    } else {
+                        notify("Cannot load configuration from file.", 4)
+                    }
+                } else {
+                    notify("Please specify the name of the saved configuration.", 3)
+                }
+                
+                Cmd = 1
+            }
+        }
+        
+        # Hide the chat command
+        if(Cmd & HideCmds & Person == owner() & Owner == owner()) { hideChat(1) }
+    } elseif(~Open) {
+        if(Open) { InputOpened = 1 } else { InputOpened = 0 }
+        
+        # Change the colour of the background bar
+        if(->EGP) { EGP:egpColor(1, (OpenDoor ? vec(150, 0, 0) : vec(0, 150, 0))) }
+    } elseif(~EGP & ->EGP) {
+        drawEGP(1)
+    } elseif(fileClk()) {
+        # Configuration file has finished loading
+        Config = vonDecodeTable(fileRead())
+        
+        # Load configuration from table
+        DoorName = Config["name", string]
+        Owner = findPlayerByName(Config["owner", string]) ?: owner()
+        OwnerPMs = Config["pm", number]
+        HideCmds = Config["hide", number]
+        WhitelistedCmds = Config["cmds", number]
+        
+        Offset[1, vector] = Config["offset1", vector]
+        Offset[2, vector] = Config["offset2", vector]
+        Corner[1, vector] = Config["corner1", vector]
+        Corner[2, vector] = Config["corner2", vector]
+        
+        # Load Whitelist
+        WL = Config["whitelist", string]:explode("{{!42!}}")
+        for(I = 1, WL:count()) {
+            Player = findPlayerByName(WL[I, string])
+            if(Player) {
+                Whitelist[Player:steamID(), entity] = Player
+            }
+        }
+        
+        # Finalise
+        setName(doorName())
+        drawEGP(1)
+        notify("Finished loading configuration for " + doorName() + ".", 4)
+    } elseif(clk("opm")) {
+        if(OwnerPMs) {
+            PN = Owner:name():explode(" ")[1, string]
+            #DN = DoorName & DoorName != "" ? "\"" + DoorName + "\" (ID: " + DoorID:toString() + ")" : DoorID:toString()
+            #concmd("say /pm " + PN + " Smart Door " + DN + ": " + OPM:shiftString())
+            concmd("say /pm " + PN + " " + OPM:shiftString())
+            if(OPM:count() > 0) { timer("opm", 1500) }
+        } else {
+            OPM:clear()
+        }
+    } elseif(first()) {
+        # Set default values
+        Owner = owner()
+        OwnerPMs = 0
+        HideCmds = 1
+        WhitelistedCmds = 1
+        
+        Offset[1, vector] = vec(40, 50, 0)
+        Offset[2, vector] = vec(-40, -50, 50)
+        Corner[1, vector] = entity():pos() + Offset[1, vector]
+        Corner[2, vector] = entity():pos() + Offset[2, vector]
+        
+        # Get a new Door ID
+        DoorID = gGetNum("LastSmartDoor") + 1
+        gSetNum("LastSmartDoor", DoorID)
+        
+        # Output info and Door ID
+        notify("Smart Door created by Gawdl3y of The Morgue RP", 2)
+        notify("This door is ID " + DoorID:toString() + ".", 4)
+        setName(doorName())
+        
+        # Make sure we only search for player entities
+        findIncludeClass("player")
+        
+        # Trigger on chat, and start the search timer
+        runOnChat(1)
+        timer("search", 200)
+        
+        # Draw the EGP Screen if it's wired
+        drawEGP(1)
+        
+        # If the chip is welded to an object, detect the trigger box for it
+        autoDetect(0)
+    }
+}

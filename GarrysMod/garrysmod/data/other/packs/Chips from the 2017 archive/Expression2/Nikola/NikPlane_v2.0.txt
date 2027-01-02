@@ -1,0 +1,184 @@
+@name NikPlane v2.0
+@inputs Active Chair:entity CamDir:vector ThrottleUp ThrottleDown EGP:wirelink HoloTarget:entity R ResetHolo
+@outputs Throttle Ops Position:vector Angles:angle
+@persist Throttle Mass Inertia:vector PYRate PYTrim RollRate RollTrim MaxSpeed AeroEff ThrotTrim Base:entity Smoothness Debug
+@persist CamDirLock:vector Dir:vector RollDir:vector DV:vector Up:vector DeadMin:vector DeadMax:vector Deadzone:vector
+@persist CamActive Interval
+@trigger
+@model models/sprops/rectangles_thin/size_4_5/rect_42x192x1_5.mdl
+ 
+ 
+#Setup before the jet flies
+ 
+if( changed(Active) & Active )
+{
+    #
+    #This E2 provides no lift, use Wing Tool on the chip with with an efficiency of 2 or something, this helps with level flight.
+    #Baseplate mass should be something like 250-950 depending on the weight of weapons you want to attach
+    #Ignore EGP and HoloTarget if you dont use something that needs it
+    #View unlock isnt working, ignore it for now
+    #Make sure your baseplate is facing the direction you want the plane to go, and it isnt upside down
+    #Turn on debug mode to see which directions are up and front, holos display while the e2 is active.
+    #If the plate goes backwards when you throttle up its backwards
+    #You need a pod controller, and a cam pod. The Cam Pod should have clientisde options turned on, the rest is at your dicretion
+    #If it doesnt take off add some landing gear or a fin with lift, if its flat on the ground it probably wont take off
+    #View Unlock should be wired to something like Alt for now, it doesnt do anything but just to be safe
+    #Use a baseplate model for the e2 that is as large as possible while still fitting in the plane body
+    #Should use sprops thin plates, other stuff might have odd origin angles
+   
+    #Made By Nikola
+   
+    #Variables      TWEAK THESE THINGS IF IT DOESNT WORK
+   
+    PYRate = 1.5        #Turn rate for pitch/yaw
+    PYTrim = 65      #Trim value for Pitch/yaw force, increase if it wobbles decrease if spazz
+    RollRate = 6     #Roll rate
+    RollTrim = 68    #Trim for the roll force, increase if roll wobbles too much decrease if it spazzes
+    MaxSpeed = 1200   #Maximum speed, ought to be in inches/sec
+    AeroEff = 0.10    #Efficiency of e2 fin in percent
+    ThrotTrim = 1     #Trim for thrust, in percent
+    Smoothness = 0.03 #smoothing for target roll vector, probably shouldnt touch
+    Deadzone = vec(0.02, 0.02, 0.02) #Roll Deadzone where the aircraft rolls to level. Bigger means you can move more without the aircraft rolling
+    Debug = 1           #Displays debug holos and turns on debug outputs. Shows which way is front.
+    Base = entity()
+    Interval = 40
+   
+    #Roll Deadzone size, vectors
+    DeadMin = -Deadzone
+    DeadMax = Deadzone
+   
+   
+    #Setting camera position and angle at the beginning
+    Position = Chair:pos() + vec(0,0,36)  
+    Angle = Chair:angles() + ang(0,90,0)
+   
+    #Base = entity()
+    Ar = Base:getConstraints() #For Mass Calculations
+    Mass = Base:mass() #Base Mass
+    Inertia = Base:inertia()
+   
+    #Sum mass and inertia for all physical props
+    foreach ( K , V:entity = Ar ) { if ( !V:parent() ) { Mass += V:mass() , Inertia += V:inertia() } }
+   
+    #EGP things for missile fire control system, ignore if you dont use this e2 with the FCS e2
+    Col3 = vec(255,255,255)
+   
+    EGP:egpBox(28,vec2(),vec2())
+    EGP:egp3DTracker(28,vec())
+    EGP:egpBoxOutline(29,vec2(), vec2(15,15))
+    EGP:egpColor(29, Col3)
+    EGP:egpParent(28,HoloTarget)
+    EGP:egpParent(29,28)
+   
+    #Debug Holograms
+    if(Debug)
+    {
+        holoCreate(1, Base:pos())
+        holoModel(1, "cube")
+        holoParent(1, Base)
+        holoScale(1, vec(8,0.1,0.1))
+   
+        holoCreate(2, Base:pos())
+        holoModel(2, "cube")
+        holoParent(2, Base)
+        holoScale(2, vec(8,0.1,0.1))
+        holoColor(2, vec(0,255,0))
+   
+        holoCreate(3, Base:pos())
+        holoModel(3, "cube")
+        holoParent(3, Base)
+        holoScale(3, vec(12,0.1,0.1))
+        holoColor(3, vec(255,0,0))
+       
+        holoCreate(4, Base:toWorld(vec(50,0,0)))
+        holoModel(4, "cone")
+        holoParent(4, Base)
+        holoColor(4, vec(255,0,0))
+        holoAng(4, Base:toWorld(ang(90,0,0)))
+       
+        holoCreate(5, Base:toWorld(vec(0,0,24)))
+        holoModel(5, "cone")
+        holoParent(5, Base)
+        holoColor(5, vec(0,0,255))
+        holoAng(5, Base:toWorld(ang(0,0,0)))
+    }
+   
+}
+ 
+#Active things
+if(Active)
+{
+    interval(Interval)
+   
+    #Get the right forward direction for e2 model
+    Forward = Base:forward()
+   
+    #Camera toggle
+    if( changed(R) & R )
+    {
+        CamActive = !CamActive
+    }
+   
+    #Target Vector
+    if( CamActive )
+    {
+        Dir = CamDir
+    }
+   
+    DV = (Forward - Dir)
+   
+    if(!inrange(DV, DeadMin, DeadMax))
+    {
+        RollDir = mix(DV, RollDir, Smoothness * 2)
+    }
+    else
+    {
+        RollDir = mix(Up, RollDir, Smoothness)
+    }
+   
+    #Up Direction
+    Up = Base:angles():setRoll(90):right()
+   
+    #Pitch Yaw Force
+    ForcePY = (Base:toLocalAxis(Forward:cross(Dir:normalized()):normalized()*clamp(acos(Forward:dot(Dir)), 0, PYRate))*(Mass/2) - Base:angVelVector() * PYTrim) * Inertia
+   
+    #Roll Force
+    ForceR = (Base:toLocalAxis((-Base:up()):cross(RollDir:normalized()):normalized()*clamp(acos((-Base:up()):dot(RollDir:normalized())), 0, RollRate)) * (Mass/2) - Base:angVelVector() * RollTrim) * Inertia
+   
+    #Apply the force
+    Base:applyTorque(ForcePY:setX(0) + ForceR:setY(0):setZ(0))
+   
+    #Forward Velocity clamping
+    LocVel = Base:velL()
+   
+    Base:applyForce(Base:toWorldAxis(-LocVel:setX(max(0, LocVel:x() - MaxSpeed)) * Mass * AeroEff))
+   
+    #Throttle
+    Throttle = clamp(Throttle+ThrottleUp-ThrottleDown,0,100)
+   
+    if( Throttle ) {
+        Base:applyForce((Forward) * Throttle * Mass * ThrotTrim)
+    }
+   
+    #Active code for debug holograms
+    if( Debug )
+    {
+        Ops = ops()
+       
+        holoAng(1, DV:toAngle())
+        holoAng(2, RollDir:toAngle())
+        holoAng(3, Up:toAngle())
+    }
+   
+    if( ResetHolo )
+    {
+        EGP:egpParent(28,HoloTarget)
+        EGP:egpParent(29,28)
+    }
+   
+}
+#Reset E2 once it isnt active
+elseif( !Active )
+{
+    reset()
+}

@@ -9,6 +9,7 @@
 ### Publication Info
 
 - Title: Flying Truck
+- Date (dd-mm-yyyy): 25-01-2011
 - Source: https://web.archive.org/web/20110128203718/http://www.wiremod.com:80/forum/finished-contraptions/24550-flying-truck.html
 - Source Accessed (dd-mm-yyyy): 29-12-2026
 
@@ -22,7 +23,7 @@
 > - `4` and `6`: turn
 > - `+` and `-`: up and down
 >
-> The dupe and the pictures of the author are lost.
+> The dupe and the pictures of the author are lost. The page only says "3 Days Ago" for the date, so the date is counted back from the day that the page was archived.
 
 Based on the concept of disequilibrium to make it moving like an unstable chopper fly, I proudly present you: the E2 "**Kenny's Truck**"!
 

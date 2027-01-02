@@ -1,0 +1,285 @@
+@name mech walker by dimeji
+#[
+    TODO list:
+        walking optimization
+        running implementation
+        physics implementation
+]#
+
+@inputs Pod:wirelink 
+@outputs
+@persist E:entity EP:vector FWD RGT SpeedX SpeedY Ang:angle Yaw P3:vector
+@persist [AFL AFR AHL AHR]:entity [ShoulderL ShoulderR HipL HipR KneeL KneeR]:entity OffsetF OffsetR C Interval CurrentGait:table
+@persist UArm LArm [TFL TFR TFLold TFRold]:vector
+@persist Thigh Shank Foot [THL THR THLold THRold]:vector
+@persist [AFLpos AFRpos AHLpos AHRpos]:vector
+
+#runOnTick(1)
+interval(20)
+runOnChat(1)
+
+if(first())
+{
+    #include "dimejiwalkeriK"
+    #include "Dimejiwalkergaits"
+    
+    #Interval = tickInterval()
+    Interval = 0.02
+    
+    
+    
+    OffsetR = 30
+    OffsetF = 60
+    E = entity()
+    E:setMass(50000)
+    SC = vec(0.3,0.3,0.3)
+    
+    UArm = 50
+    LArm = 50
+    
+    Thigh = 40
+    Shank = 45
+    Foot = 20
+    
+    SpeedX = 200
+    SpeedY = 70
+    
+    #[
+        AFL: Anchor Front Left
+        AHL: Anchor Hind Left
+        ...
+    ]#
+    Interval = ceil(Interval/tickInterval()) * tickInterval()
+    AFL = holoCreate(0, E:toWorld(vec(OffsetF, OffsetR,0)), SC) #anchor1
+    AFR = holoCreate(1, E:toWorld(vec(OffsetF, -OffsetR,0)), SC) #anchor2
+    ShoulderL = holoCreate(2, E:toWorld(vec(OffsetF, OffsetR,0)), SC) #shoulder1
+    ShoulderR = holoCreate(3, E:toWorld(vec(OffsetF, -OffsetR,0)), SC) #shoulder2
+    holoCreate(4, holoEntity(2):toWorld(vec(0, 0, -UArm)), SC) #elbow1
+    holoCreate(5, holoEntity(3):toWorld(vec(0, 0, -UArm)), SC) #elbow2
+    holoCreate(6, holoEntity(4):toWorld(vec(0, 0, -LArm)), SC) #wrist1
+    holoCreate(7, holoEntity(5):toWorld(vec(0, 0, -LArm)), SC) #wrist2
+    
+    holoParent(0, E)
+    holoParent(1, E)
+    holoParent(2, holoEntity(0))
+    holoParent(3, holoEntity(1))
+    holoParent(4, holoEntity(2))
+    holoParent(6, holoEntity(4))
+    holoParent(5, holoEntity(3))
+    holoParent(7, holoEntity(5))
+    
+    AHL = holoCreate(10, E:toWorld(vec(-OffsetF, OffsetR,0)), SC) #anchor1
+    AHR = holoCreate(11, E:toWorld(vec(-OffsetF, -OffsetR,0)), SC) #anchor2
+    HipL = holoCreate(12, E:toWorld(vec(-OffsetF, OffsetR,0)), SC) #hip1
+    HipR = holoCreate(13, E:toWorld(vec(-OffsetF, -OffsetR,0)), SC) #hip2
+    KneeL = holoCreate(14, holoEntity(12):toWorld(vec(0, 0, -Thigh)), SC) #knee1
+    KneeR = holoCreate(15, holoEntity(13):toWorld(vec(0, 0, -Thigh)), SC) #knee2
+    holoCreate(16, holoEntity(14):toWorld(vec(0, 0, -Shank)), SC) #ankle1
+    holoCreate(17, holoEntity(15):toWorld(vec(0, 0, -Shank)), SC) #ankle2
+    holoCreate(18, holoEntity(16):toWorld(vec(0, 0, -Foot)), SC) #Foot1
+    holoCreate(19, holoEntity(17):toWorld(vec(0, 0, -Foot)), SC) #Foot1
+    
+    holoParent(10, E)
+    holoParent(11, E)
+    holoParent(12, holoEntity(10))
+    holoParent(13, holoEntity(11))
+    holoParent(14, holoEntity(12))
+    holoParent(16, holoEntity(14))
+    holoParent(15, holoEntity(13))
+    holoParent(17, holoEntity(15))
+    holoParent(18, holoEntity(16))
+    holoParent(19, holoEntity(17))
+    
+    
+    Stage = 0
+    Stage2= 0
+    C = 0
+    C2= 0.8
+    C3= 0.6
+    C4= 0.4
+    
+    GaitRGpercent = 0.2
+    Cmult = 1/(1-GaitRGpercent)
+    
+    
+}
+
+
+if(chatClk(owner()))
+{
+    LastSaid = owner():lastSaid():explode(" ")
+    print(LastSaid)
+    if(LastSaid[1, string] == ".gait")
+    {
+        CurrentGait = Gaits[LastSaid[2, string], table]
+        setName(LastSaid[2, string])
+    }  
+}
+
+
+
+ikArm(2, 4, ShoulderL, UArm, LArm, AFL, TFL) #left
+ikArm(3, 5, ShoulderR, UArm, LArm, AFR, TFR) #right
+ikLeg(12, 14, 16, HipL, KneeL, Thigh, Shank, Foot, AHL, THL) #left
+ikLeg(13, 15, 17, HipR, KneeR, Thigh, Shank, Foot, AHR, THR) #right
+
+
+
+
+AFLpos = AFL:pos()
+AFRpos = AFR:pos()
+AHLpos = AHL:pos()
+AHRpos = AHR:pos()
+
+##################
+# gait = walking #
+##################
+#CurrentGait = Gaits[Gait, table]
+
+Frequency = CurrentGait["Fa", number] * E:vel():setZ(0):length() + CurrentGait["Fb", number]
+SL = CurrentGait["stridelength", number]
+FLs = CurrentGait["FLstart", number]
+FRs = CurrentGait["FRstart", number]
+HLs = CurrentGait["HLstart", number]
+HRs = CurrentGait["HRstart", number]
+FLe = (FLs + SL)%1
+FRe = (FRs + SL)%1
+HLe = (HLs + SL)%1
+HRe = (HRs + SL)%1
+
+
+
+if(C > 1){C = C-1}
+
+#### front left
+if(FLe > FLs)
+{
+    if(C > FLe)
+    {
+        TFL = bezierAnim(AFL, E:toWorld(TFLold), getTarget3(AFL, $AFLpos/Interval, Frequency, SL), (C-FLe)/(1-SL))
+    }
+    elseif(C< FLs)
+    {
+        TFL = bezierAnim(AFL, E:toWorld(TFLold), getTarget3(AFL, $AFLpos/Interval, Frequency, SL), (C+1-FLe)/(1-SL))
+    }
+    else
+    {
+        TFLold = E:toLocal(TFL)
+    }
+}
+else
+{
+    if(C > FLe && C < FLs)
+    {
+        TFL = bezierAnim(AFL, E:toWorld(TFLold), getTarget3(AFL, $AFLpos/Interval, Frequency, SL), (C-FLe)/(1-SL))
+    }
+    else
+    {
+        TFLold = E:toLocal(TFL)
+    }
+}
+
+#### front right
+if(FRe > FRs)
+{
+    if(C > FRe)
+    {
+        TFR = bezierAnim(AFR, E:toWorld(TFRold), getTarget3(AFR, $AFRpos/Interval, Frequency, SL), (C-FRe)/(1-SL))
+    }
+    elseif(C< FRs)
+    {
+        TFR = bezierAnim(AFR, E:toWorld(TFRold), getTarget3(AFR, $AFRpos/Interval, Frequency, SL), (C+1-FRe)/(1-SL))
+    }
+    else
+    {
+        TFRold = E:toLocal(TFR)
+    }
+}
+else
+{
+    if(C > FRe && C < FRs)
+    {
+        TFR = bezierAnim(AFR, E:toWorld(TFRold), getTarget3(AFR, $AFRpos/Interval, Frequency, SL), (C-FRe)/(1-SL))
+    }
+    else
+    {
+        TFRold = E:toLocal(TFR)
+    }
+}
+
+#### hind left
+if(HLe > HLs)
+{
+    if(C > HLe)
+    {
+        THL = bezierAnim(AHL, E:toWorld(THLold), getTarget3(AHL, $AHLpos/Interval, Frequency, SL), (C-HLe)/(1-SL))
+    }
+    elseif(C< HLs)
+    {
+        THL = bezierAnim(AHL, E:toWorld(THLold), getTarget3(AHL, $AHLpos/Interval, Frequency, SL), (C+1-HLe)/(1-SL))
+    }
+    else
+    {
+        THLold = E:toLocal(THL)
+    }
+}
+else
+{
+    if(C > HLe && C < HLs)
+    {
+        THL = bezierAnim(AHL, E:toWorld(THLold), getTarget3(AHL, $AHLpos/Interval, Frequency, SL), (C-HLe)/(1-SL))
+    }
+    else
+    {
+        THLold = E:toLocal(THL)
+    }
+}
+#### hind right
+if(HRe > HRs)
+{
+    if(C > HRe)
+    {
+        THR = bezierAnim(AHR, E:toWorld(THRold), getTarget3(AHR, $AHRpos/Interval, Frequency, SL), (C-HRe)/(1-SL))
+    }
+    elseif(C< HRs)
+    {
+        THR = bezierAnim(AHR, E:toWorld(THRold), getTarget3(AHR, $AHRpos/Interval, Frequency, SL), (C + 1-HRe)/(1-SL))
+    }
+    else
+    {
+        THRold = E:toLocal(THR)
+    }
+}
+else
+{
+    if(C > HRe && C < HRs)
+    {
+        THR = bezierAnim(AHR, E:toWorld(THRold), getTarget3(AHR, $AHRpos/Interval, Frequency, SL), (C-HRe)/(1-SL))
+    }
+    else
+    {
+        THRold = E:toLocal(THR)
+    }       
+}
+
+C += Frequency*Interval
+
+
+W = Pod["W", number]
+S = Pod["S", number]
+A = Pod["A", number]
+D = Pod["D", number]
+Mouse1 = Pod["Mouse1", number]
+Mouse2 = Pod["Mouse2", number]
+
+FWD += ((W-S)*SpeedX-FWD)*0.03
+RGT += ((Mouse2-Mouse1)*SpeedY-RGT)*0.03
+R = rangerOffset(1000, E:toWorld(vec(0,0,-1)), -vec(0,0,1))
+Test =80-R:distance()
+EP = vec(0,0, Test)*10
+E:applyForce((EP+$EP*5)*E:mass()+(E:forward()*FWD + E:right()*RGT - E:vel()):setZ(0)*E:mass())
+
+Yaw = E:angles():yaw()+(A-D)*6
+Ang = (ang(0,Yaw,0)-E:angles())*10
+
+E:applyAngForce((Ang-E:angVel())*2000)

@@ -38,7 +38,8 @@ TYPES = {
     "data/adv_duplicator": ("Advanced Duplicator", "garrysmod/data/adv_duplicator"),
     "data/pac3": ("PAC3", "garrysmod/data/pac3"),
     "data/starfall": ("Starfall", "garrysmod/data/starfall"),
-    "data/gpuchip": ("GPU", "garrysmod/data/gpuchip"),
+    "data/cpuchip": ("ZCPU", "garrysmod/data/cpuchip"),
+    "data/gpuchip": ("ZGPU", "garrysmod/data/gpuchip"),
     "data/expadv2": ("Expression Advanced", "garrysmod/data/expadv2"),
     "data/expadv3": ("Expression Advanced", "garrysmod/data/expadv3"),
     "dupes": ("Dupe", "garrysmod/dupes"),
@@ -51,11 +52,11 @@ CONTENTS = {
     "expressiongate": "Expression 1",
     "advdupe2": "Advanced Duplicator 2", "adv_duplicator": "Advanced Duplicator",
     "starfall": "Starfall", "pac3": "PAC3", "pac3_editor": "PAC3", "expadv": "Expression Advanced",
-    "expadv2": "Expression Advanced", "cpuchip": "CPU", "gpuchip": "GPU", "spuchip": "SPU",
+    "expadv2": "Expression Advanced", "cpuchip": "ZCPU", "gpuchip": "ZGPU", "spuchip": "ZSPU",
     "fpgachip": "FPGA", "maps": "Map", "lua": "Lua", "php": "PHP", "python": "Python",
     "obj": "3D model", "textures": "Textures",
 }
-CODE_TYPES = {"Expression 2", "Starfall", "GPU", "Expression Advanced"}
+CODE_TYPES = {"Expression 2", "Starfall", "ZCPU", "ZGPU", "Expression Advanced"}
 VERSION = re.compile(
     r"^(v?\d+(\.\d+)*( beta)?|var\d+|original|early version|repurposed|fix(ed\b.*)?|updated?_edit"
     r"|edit.*|.*_edit|v\d+_edit.*)$", re.I)
@@ -399,7 +400,7 @@ NO_DESCRIPTION = "NoDescriptionByTheAuthor"
 def parse_info(rel, files, warn):
     text = read(rel)
     folder = os.path.dirname(rel)
-    pack = "/packs/" in rel or "/addon-packs/" in rel or "/archive/" in rel
+    pack = "/packs/" in rel or "/addon-packs/" in rel or "/archive/" in rel or text.startswith("# Packs - ")
     heading = re.search(r"^# (.+)$", text, re.M)
     if not heading:
         warn(rel, "has no '# Type - Title' heading")
@@ -859,7 +860,7 @@ def collect():
     aliases = combine_aliases(infos, warn)
     groups = collections.defaultdict(list)
     for folder, info in infos.items():
-        versioned = VERSION.match(os.path.basename(folder)) and not info["pack"]
+        versioned = VERSION.match(os.path.basename(folder)) and (not info["pack"] or "/addon-packs/" in folder)
         groups[os.path.dirname(folder) if versioned else folder].append(info)
 
     projects, details = [], {}

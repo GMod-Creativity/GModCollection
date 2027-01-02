@@ -13,12 +13,13 @@
 ### Publication Info
 
 - Title: Holo Gearbox (6 Speed)
+- Date (dd-mm-yyyy): 30-06-2015
 - Source: https://web.archive.org/web/20150717194441/http://www.wiremod.com:80/forum/finished-contraptions/34558-holo-gearbox-6-speed.html
 - Source Accessed (dd-mm-yyyy): 29-12-2026
 
 ## Description
 
-> GModCollection Comment: Wire `GearUp` and `GearDown` to the keys that you want to use. The time to change gears and the sounds can be set at the top of the code. It also needs SProps for the models. The part "Instructions" is the author's own, from the code. The pictures of the author are lost.
+> GModCollection Comment: Wire `GearUp` and `GearDown` to the keys that you want to use. The time to change gears and the sounds can be set at the top of the code. It also needs SProps for the models. The part "Instructions" is the author's own, from the code. The pictures of the author are lost. The page only says "2 Weeks Ago", so the date is an estimate from the day that the page was archived. It can be a few days off.
 
 Hey there, a while back I made a holo gearbox which is semi realistic, as in the clutch is automatically engaged when you change gears, you don't need to manually control it, this is perfect for acf engines, but your e2 engines can easily be adapted to use it.
 

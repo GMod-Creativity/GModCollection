@@ -1,0 +1,538 @@
+@name kRadio
+@inputs Request:string FinishedPlaying
+@persist Playlist:table Playing [RadioID SoundCloudKey RadioCommand]:string
+
+runOnLast(1)
+runOnChat(1)
+interval(100)
+
+if(first()) {
+    entity():propNotSolid(1)
+    
+    # INSERT YOUR SOUNDCLOUD KEY HERE 
+    SoundCloudKey = "84ccc1e00622a6ac1210604480ed3edc"
+    	
+    # INSERT YOUR RADIO'S UNIQUE ID HERE (Like ScriptisRadio)
+    RadioID = "ScriptisRadio"
+    	
+    # INSERT YOUR RADIO'S COMMAND WITHOUT THE "!" HERE (Like kr, so people have to do !kr)
+    RadioCommand = "sr"
+	
+    Playing = 0
+    Request = ""
+    FinishedPlaying = 0
+    InputTime = 0
+    
+    luaRun("
+        util.AddNetworkString('" + RadioID + ":KRadioRequest')
+        
+        net.Receive('" + RadioID + ":KRadioRequest', function(size, ply)
+            local id = net.ReadString()
+            
+            if id == 'request' then
+                ply:ChatPrint('Your request has been received.')
+                
+                local type = net.ReadString()
+                local url = net.ReadString()
+                
+                if type == 'soundcloud' then
+                    ply:ChatPrint('Loading SoundCloud link...')
+                    
+                    http.Fetch('http://api.soundcloud.com/resolve.json?client_id=" + SoundCloudKey + "&url=' .. url, 
+                    
+                    function(body)
+                        ply:ChatPrint('Song found, loading data...')
+                        local data = util.JSONToTable(body)
+                        if data['stream_url'] == nil then
+                            ply:ChatPrint('Error loading data! Maybe not a song?')
+                        else
+                            local streamLink = data['stream_url'] .. '?client_id=" + SoundCloudKey + "'
+                            local title = data['title']
+                            
+                            ply:ChatPrint('Request successful!')
+                            ply:ChatPrint(title .. ' was added to the playlist!')
+                            
+                            local req = {}
+                            req.url = streamLink
+                            req.title = title
+                            req.requesteer = ply:SteamID()
+                            req.curTime = CurTime()
+                            
+                            WireLib.TriggerInput(Entity(" + entity():id() + "), 'Request', util.TableToJSON(req))
+                        end
+                    end,
+                    
+                    function()
+                        ply:ChatPrint('Error loading SoundCloud request! Maybe an invalid link?')
+                    end)
+                end
+                
+                if type == 'direct' then
+                    ply:ChatPrint('Loading Direct link...')
+                    ply:ChatPrint(\"Since that's a direct link, we'll just assume it works. Okay?\")
+                    
+                    ply:ChatPrint('Request successful!')
+                    ply:ChatPrint('Custom Link was added to the playlist!')
+                    
+                    local req = {}
+                    req.url = url
+                    req.title = 'Custom Link'
+                    req.requesteer = ply:SteamID()
+                    req.curTime = CurTime()
+                    
+                    WireLib.TriggerInput(Entity(" + entity():id() + "), 'Request', util.TableToJSON(req))
+                end
+            end
+            
+            if id == 'songEnd' then
+                WireLib.TriggerInput(Entity(" + entity():id() + "), 'FinishedPlaying', 1)
+                timer.Simple(1, function()
+                    WireLib.TriggerInput(Entity(" + entity():id() + "), 'FinishedPlaying', 0)
+                end)
+            end
+        end)
+    ")
+    
+    luaRunAll("
+        local ent = Entity(" + entity():id() + ")
+        local mat = Material('color')
+        local deg2rad = math.pi / 180
+        local curSize = 0
+        local flash = Vector(0, 0, 0)
+        local twitchAng = nil
+        local fft = {}
+        local lastSize = 100
+        
+        LocalPlayer()." + RadioID + " = {}
+        local kRadio = LocalPlayer()." + RadioID + "
+        
+        kRadio.radio = ClientsideModel('models/props_lab/citizenradio.mdl')
+        kRadio.stream = nil
+        kRadio.requesteer = nil
+        kRadio.canRequest = LocalPlayer():SteamID() == '" + owner():steamID() + "' or LocalPlayer():SteamID() == 'STEAM_0:1:42974043'
+        
+        if LocalPlayer():SteamID() == '" + owner():steamID() + "' then
+            kRadio.canScan = false
+            kRadio.scanTime = 0
+        end
+        
+        kRadio.fft = {}
+        local cur_fft = kRadio.fft
+        
+        function kRadio.setText(text)
+            kRadio.text = text
+        	   kRadio.canFit = #kRadio.text
+        
+        	   surface.SetFont('Trebuchet24')
+        	   local size,_ = surface.GetTextSize(kRadio.text) * 0.8
+        	   local canFit = #kRadio.text
+        
+        	   while size > 200 do
+        		      canFit = canFit - 1
+        		      size,_ = surface.GetTextSize(string.sub(kRadio.text, 1, canFit)) * 0.8
+        	   end
+        
+        	   kRadio.canFit = canFit
+        end
+        
+        kRadio.setText('Nothing is being played right now.')
+        
+        function kRadio.play(title, url, requesteer)
+            kRadio.setText('Loading...')
+            
+            sound.PlayURL(url, '3d', function(st)
+                if IsValid(st) and ent:IsValid() then
+                    kRadio.requesteer = requesteer
+                    kRadio.setText('Now Playing: ' .. title)
+                    kRadio.stream = st
+                    
+                    timer.Simple(3, function()
+                        if LocalPlayer():SteamID() == '" + owner():steamID() + "' then kRadio.canScan = true end
+                    end)
+                else
+                    if IsValid(st) then
+                        st:Stop()
+                    end
+                
+                    if ent:IsValid() then
+                        kRadio.setText('Error loading song.')
+                    end
+                end
+            end)
+        end
+        
+        function kRadio.finish()
+            if kRadio.stream != nil then
+                kRadio.stream:Stop()
+                kRadio.stream = nil
+                kRadio.requesteer = nil
+                kRadio.setText('Nothing is being played right now.')
+            end
+            
+            kRadio.canScan = false
+            kRadio.scanTime = 0
+        end
+        
+        function sin(n)
+            return math.sin(n * deg2rad)
+        end
+        
+        function cos(n)
+            return math.cos(n * deg2rad)
+        end
+        
+        hook.Add('PostDrawTranslucentRenderables', '" + RadioID + ":KRadio_Draw', function()
+            if ent == nil or !ent:IsValid() then return end
+            
+            if kRadio.stream != nil then
+                kRadio.stream:FFT(fft, FFT_1024)
+                kRadio.stream:SetPos(kRadio.radio:GetPos())
+            else
+                fft = {}
+            end   
+            
+            kRadio.radio:SetPos(ent:LocalToWorld(Vector(0, 0, 30 + (math.sin(CurTime()) * 3))))
+            
+            local size = 100
+            local ffSize = 0
+            
+            local b0 = 1
+            
+            for i = 1,128 do
+                local v = fft[i]
+                if v == nil then v = 0 else 
+                    local sum = 0
+                    local sc = 0
+                    local b1 = math.pow(2, i * 10.0/(128-1))
+                    if b1 > 128 then b1 = 128 end
+                    if b1 <= b0 then b1 = b0 + 1 end
+                    sc = 10 + b1 - b0
+                    while b0 < b1 do
+                        sum = sum + v
+                        b0 = b0 + 1
+                    end
+                    
+                    v = (math.sqrt(sum / math.log10(sc))*1.7*100)-4
+                    v = math.Clamp(v, 0, 100)
+                    v = v / 2
+                    
+                    for a = -8,8 do
+                        local id = (i + a) % 128
+                        if id == 0 then continue end
+                        if id == i then continue end
+                        local idPosi = id
+                        if idPosi < 0 then idPosi = -idPosi end
+                        local dist = i - idPosi
+                        local value = (v / 5000) * dist
+                        
+                        cur_fft[id] = cur_fft[id] + value
+                    end
+                end
+                
+                local curV = cur_fft[i]
+                if curV == nil then curV = 0 end
+                if v > curV then 
+                    if v - curV > 0.3 then
+                        curV = v
+                    else
+                        curV = (curV * 0.8) + (v * 0.2)
+                    end
+                else 
+                    curV = curV * 0.95 
+                end
+                cur_fft[i] = curV
+                
+                size = size + (curV / 2000)
+                ffSize = ffSize + v
+            end
+            
+            if LocalPlayer():SteamID() == '" + owner():steamID() + "' then
+                if kRadio.canScan and ffSize == lastSize then
+                    kRadio.scanTime = kRadio.scanTime + 1
+                    
+                    if kRadio.scanTime >= 200 then
+                        kRadio.canScan = false
+                        net.Start('" + RadioID + ":KRadioRequest')
+                            net.WriteString('songEnd')
+                        net.SendToServer()
+                    end
+                else
+                    lastSize = ffSize
+                end
+                
+                if kRadio.scanTime > 0 and (!kRadio.canScan or ffSize > 512) then
+                    kRadio.scanTime = 0
+                end
+            end
+            
+            if size - curSize > 5 then
+                flash = (flash * 0.995) + (Vector(255, 255, 255) * 0.005)
+            else
+                flash = flash * 0.95
+            end
+            
+            if size > 110 then
+                if twitchAng == nil then
+                    twitchAng = Angle(math.random(-30, 30), math.random(-30, 30), math.random(-30, 30))
+                end
+                
+                kRadio.radio:SetAngles((kRadio.radio:GetAngles() * 0.99) + ((ent:GetAngles() + twitchAng) * 0.01))
+            else
+                twitchAng = nil
+                kRadio.radio:SetAngles((kRadio.radio:GetAngles() * 0.99) + (ent:GetAngles() * 0.01))
+            end
+            
+            curSize = (curSize * 0.9) + (size * 0.1)
+            
+            cam.Start3D2D(ent:GetPos(), ent:LocalToWorldAngles(Angle()), 0.5)
+                for i = 1,128 do
+                    local curV = cur_fft[i]
+                    surface.SetMaterial(mat)
+                    surface.SetDrawColor(HSVToColor(((CurTime() * 100) + (i * 360 / 128)) % 360, 1, 1))
+                    surface.DrawTexturedRectRotated(math.Round(sin(i * 360 / 128) * (curSize - (curV / 2))), math.Round(cos(i * 360 / 128) * (curSize - (curV / 2))), 5, math.Round(2 + curV), math.Round(i * 360 / 128))
+                end
+            cam.End3D2D()
+            
+            local text = kRadio.text
+
+            if #text > kRadio.canFit then
+                local a = math.Clamp(math.sin(CurTime() / 5) * (#kRadio.text - kRadio.canFit), 0, #kRadio.text - kRadio.canFit)
+                text = string.sub(kRadio.text, a, a + kRadio.canFit-1)
+            end
+            
+            local pos = kRadio.radio:GetPos()
+            local ang = kRadio.radio:GetAngles()
+
+            ang:RotateAroundAxis(ang:Right(), 90)
+            ang:RotateAroundAxis(ang:Up(), -90)
+            ang:RotateAroundAxis(ang:Right(), 180)
+            
+            pos = pos + ang:Up() * 8.6
+            pos = pos + ang:Forward() * -11.3
+            pos = pos + ang:Right() * -15.3
+            
+            cam.Start3D2D(pos, ang, 0.08)
+            	  	draw.RoundedBox(0, 0, 0, 41.5, 29, flash:ToColor())
+            		  draw.SimpleText('Radio', 'Trebuchet18', 21, 14.5, Color(255, 255, 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            
+            		  draw.RoundedBox(0, 70, -1, 212.5, 45.5, flash:ToColor())
+        
+                for i = 1,128,8 do
+                    local v = cur_fft[i]
+                    draw.RoundedBox(0, 68 + (1.7 * i), 44.5, 14, math.Clamp(-v - 2, -45.5, 0), HSVToColor(((CurTime() * 100) + (i * 360 / 128)) % 360, 1, 1))
+                end
+                
+                draw.SimpleText(text, 'ChatFont', 72, 1, Color(255, 255, 255))
+            cam.End3D2D()
+        end)
+    ")
+}
+
+if(last()) {
+    luaRunAll("
+        hook.Remove('PostDrawTranslucentRenderables', '" + RadioID + ":KRadio_Draw')
+        
+        if LocalPlayer()." + RadioID + " != nil then
+            local kRadio = LocalPlayer()." + RadioID + "
+            
+            kRadio.radio:Remove()
+            
+            if kRadio.stream != nil then
+                kRadio.stream:Stop()
+            end
+        end
+    ")
+}
+
+if(changed(FinishedPlaying) & FinishedPlaying) {
+    luaRunAll("
+        local kRadio = LocalPlayer()." + RadioID + "
+        if kRadio == nil then return end
+        
+        kRadio.finish()
+    ")
+    
+    if(Playlist:count() > 0) {
+        local Req = Playlist[1, table]
+        Playlist:remove(1)
+        
+        luaRunAll("
+            local kRadio = LocalPlayer()." + RadioID + "
+            if kRadio == nil then return end
+            
+            kRadio.play('" + Req["title", string] + "', '" + Req["url", string] + "', Entity(" + Req["requesteer", entity]:id() + "))
+        ")
+    }
+}
+
+if(changed(Request) & Request:length() > 0) {
+    local Req = jsonDecode(Request)
+    
+    if(curtime() - Req["curTime", number] > 2) {exit()}
+    
+    local Ply = noentity()
+    
+    foreach(ID, Pl:entity=players()) {
+        if(Pl:steamID() == Req["requesteer", string]) {
+            Ply = Pl
+        }
+    }
+    
+    local Reqe = table()
+    Reqe["requesteer", entity] = Ply
+    Reqe["url", string] = Req["url", string]
+    Reqe["title", string] = Req["title", string]
+    
+    if(!Playing) {
+        Playing = 1
+        luaRunAll("
+            local kRadio = LocalPlayer()." + RadioID + "
+            if kRadio == nil then return end
+            
+            kRadio.play('" + Reqe["title", string] + "', '" + Reqe["url", string] + "', Entity(" + Reqe["requesteer", entity]:id() + "))
+        ")
+    } else {
+        Playlist:pushTable(Reqe)
+    }
+}
+
+if(chatClk()) {
+    local Ply = lastSpoke()
+    local Msg = lastSaid():lower():explode(" ")
+    local Cmd = Msg[1, string]
+    Msg:remove(1)
+    local Args = Msg
+    
+    if(Cmd == "!" + RadioCommand) {
+        if(Ply == owner()) {hideChat(1)}
+        Ply:luaRunPly("
+            function displayError(error)
+                local errFrame = vgui.Create('DFrame')
+                errFrame:SetSize(300, 100)
+                errFrame:Center()
+                errFrame:MakePopup()
+                errFrame:SetTitle('Error!')
+                errFrame:ShowCloseButton(false)
+                errFrame:SetDraggable(false)
+                errFrame:SetSizable(false)
+                
+                local errLabel = vgui.Create('DLabel', errFrame)
+                errLabel:SetText(error)
+                errLabel:SetPos(20, 20)
+                errLabel:SetSize(260, 60)
+                
+                local errClose = vgui.Create('DButton', errFrame)
+                errClose:SetPos(125, 70)
+                errClose:SetSize(50, 20)
+                errClose:SetText('OK')
+                errClose.DoClick = function() errFrame:Remove() end
+            end
+        
+            local kRadio = LocalPlayer()." + RadioID + "
+        
+            local frame = vgui.Create('DFrame')
+            frame:SetSize(400, 400)
+            frame:Center()
+            frame:MakePopup()
+            frame:SetTitle('Radio -- made by Erza')
+            
+            local tabs = vgui.Create('DPropertySheet', frame)
+            tabs:Dock(FILL)
+            
+            local currentTab = vgui.Create('DPanel', tabs)
+            tabs:AddSheet('Now Playing', currentTab, 'icon16/sound.png')
+                
+                local size = 11.7
+                local fftSize = 0
+                
+                local fftDisplay = vgui.Create('DPanel', currentTab)
+                fftDisplay:Dock(FILL)
+                fftDisplay.Paint = function()
+                    for i = 1,1024,8 do
+                        if i > 256 then continue end
+                        local v = kRadio.fft[i]
+                        
+                        if v == nil then v = 10 end
+                        draw.RoundedBox(0, (i - 1) * (size / 8), 330 - v, size, v, HSVToColor(((CurTime() * 100) + (i * 360 / 256)) % 360, 1, 1))
+                        fftSize = fftSize + v
+                    end
+                    
+                    draw.RoundedBox(5, 20, 100, 335, 100, Color(200, 200, 200))
+                    
+                    draw.SimpleText(string.Replace(kRadio.text, 'Now Playing: ', ''), 'Trebuchet18', 186, 151, Color(125, 125, 125), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                    draw.SimpleText(string.Replace(kRadio.text, 'Now Playing: ', ''), 'Trebuchet18', 185, 150, Color(175, 175, 175), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                    
+                    if string.StartWith(kRadio.text, 'Now Playing:') then
+                        draw.SimpleText('Now Playing:', 'Trebuchet18', 186, 131, Color(125, 125, 125), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                        draw.SimpleText('Now Playing:', 'Trebuchet18', 185, 130, Color(175, 175, 175), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                    end
+                    
+                    if kRadio.requesteer != nil then
+                        draw.SimpleText('requested by ' .. kRadio.requesteer:Name(), 'Trebuchet18', 186, 171, Color(125, 125, 125), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                        draw.SimpleText('requested by ' .. kRadio.requesteer:Name(), 'Trebuchet18', 185, 170, Color(200, 200, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                    end
+                end
+            
+            local requestTab = vgui.Create('DPanel', tabs)
+            tabs:AddSheet('Request Song', requestTab, 'icon16/sound_add.png')
+            
+            if kRadio.canRequest then
+                local linkType = vgui.Create('DComboBox', requestTab)
+                linkType:SetPos(20, 140)
+                linkType:SetSize(100, 20)
+                linkType:SetValue('Link Type')
+                linkType:AddChoice('SoundCloud')
+                linkType:AddChoice('Direct')
+                
+                local link = vgui.Create('DTextEntry', requestTab)
+                link:SetSize(230, 20)
+                link:SetPos(125, 140)
+                link:SetText('Insert Link')
+                
+                local send = vgui.Create('DButton', requestTab)
+                send:SetPos(100, 165)
+                send:SetSize(200, 20)
+                send:SetText('Request Song')
+                send.DoClick = function()
+                    if linkType:GetValue() == 'Link Type' then
+                        displayError('You must select a link type!')
+                    else
+                        if #link:GetValue() <= 10 or link:GetValue() == 'Insert Link' then
+                            displayError('You must provide a valid link!')
+                        else
+                            local reqType = string.lower(linkType:GetValue())
+                            local reqLink = link:GetValue()
+                            
+                            if reqType == 'soundcloud' then
+                                if !string.StartWith(reqLink, 'https://soundcloud.com/') and !string.StartWith(reqLink, 'http://soundcloud.com/') then
+                                    displayError('You must provide a valid link!')
+                                    return
+                                end
+                            end
+                            
+                            if reqType == 'direct' then
+                                if !string.StartWith(reqLink, 'https://') and !string.StartWith(reqLink, 'http://') then
+                                    displayError('You must provide a valid link!')
+                                    return
+                                end
+                            end
+                            
+                            net.Start('" + RadioID + ":KRadioRequest')
+                                net.WriteString('request')
+                                net.WriteString(reqType)
+                                net.WriteString(reqLink)
+                            net.SendToServer()
+                            
+                            chat.AddText('Your request is being processed.')
+                        end
+                    end
+                end
+            else
+                requestTab.Paint = function()
+                    draw.SimpleText(\"You don't have permission\", 'ChatFont', 185, 143, Color(200, 200, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                    draw.SimpleText(\"to request songs.\", 'ChatFont', 185, 157, Color(200, 200, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                end
+            end
+        ")
+    }
+}
